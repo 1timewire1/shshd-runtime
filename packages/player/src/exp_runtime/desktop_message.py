@@ -10,6 +10,7 @@ from .desktop_pause import draw_pause_gear
 
 from .fonts import TextStyle
 from .menu import MenuStrings
+from .on_first_use import on_first_use
 from .ui_assets import Rect, read_ui
 
 
@@ -23,11 +24,10 @@ class MessageRenderer:
     # story layer, resampled once to the window as the dialogue is: text drawn at 1x and scaled twice looked soft.
     hd_layer = True
 
+    canvas = on_first_use(lambda self: pygame.Surface((320 * self.scale, 480 * self.scale), pygame.SRCALPHA).convert_alpha())
+
     def __init__(self, resources, text_renderer, artwork, scale=1):
         self.resources, self.text, self.art, self.scale = resources, text_renderer, artwork, scale
-        # SRCALPHA: the background is composited separately by Desktop, at
-        # real window resolution -- see desktop_dialogue.py's DialogueRenderer.
-        self.canvas = pygame.Surface((320 * scale, 480 * scale), pygame.SRCALPHA).convert_alpha()
         self.pending_background = None
         self.pending_background_origin = (160, 240)
         self.footer_text = ''

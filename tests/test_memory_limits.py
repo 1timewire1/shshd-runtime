@@ -245,5 +245,43 @@ class FirstImportTests(Library):
         self.assertTrue(FAKE_NATIVE)
 
 
+class FirstUseTests(unittest.TestCase):
+    """Audit SPD-3 (owner, 2026-12-29): a story's screens are made when they're first drawn, and let go at the main menu."""
+
+    def test_a_picture_is_made_when_asked_for_kept_and_made_again_once_let_go(self):
+        from exp_runtime.on_first_use import let_go, on_first_use
+        made = []
+
+        class Renderer:
+            canvas = on_first_use(lambda self: made.append(self.size) or [self.size])
+
+            def __init__(self, size):
+                self.size = size
+
+        class Taller(Renderer):
+            layer = on_first_use(lambda self: ['layer'])
+        one = Taller(5)
+        self.assertEqual((made, vars(one)), ([], {'size': 5}))
+        held = one.canvas
+        self.assertIs(one.canvas, held)
+        self.assertEqual((one.layer, made), (['layer'], [5]))
+        one.canvas = ['another']                        # (a frame of another size: the renderers assign theirs)
+        self.assertEqual(one.canvas, ['another'])
+        let_go(one)
+        self.assertEqual(vars(one), {'size': 5})
+        self.assertEqual((one.canvas, made), ([5], [5, 5]))
+        for other in (None, 3, 'text', SimpleNamespace(canvas=1)):
+            let_go(other)                               # (a view's other attributes)
+
+    def test_no_storys_screen_renderer_makes_its_canvas_as_the_story_opens(self):
+        from exp_runtime import (desktop_football_hd, desktop_input, desktop_loading, desktop_message, desktop_message_hd,
+                                 desktop_nr_arena, desktop_picker, desktop_title)
+        from exp_runtime.on_first_use import on_first_use
+        for owner in (desktop_football_hd.HdFootballRenderer, desktop_input.InputRenderer, desktop_loading.LoadingRenderer,
+                      desktop_loading.HdLoadingRenderer, desktop_message.MessageRenderer, desktop_message_hd.HdMessageRenderer,
+                      desktop_nr_arena.NRArenaRenderer, desktop_picker.HdCharacterPickerRenderer, desktop_title.HdTitleRenderer):
+            self.assertIsInstance(vars(owner)['canvas'], on_first_use, owner.__name__)
+
+
 if __name__ == '__main__':
     unittest.main()

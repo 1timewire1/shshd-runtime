@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import sys
 import tempfile
+import time
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
@@ -13,7 +14,7 @@ from unittest.mock import Mock, patch
 from exp_runtime import unread
 from exp_runtime.content import ContentLibrary, digest, finished_save, import_game
 from exp_runtime.dtview_faceplace import DTView
-from exp_runtime.menu import MenuState
+from exp_runtime.menu import SPARE_COPIES, MenuState
 from exp_runtime.replays import ReplayStore
 from exp_runtime.runtime import SaveError, Session, read_packed_save
 from exp_runtime.undo import UndoChain
@@ -301,6 +302,89 @@ class InALibrary(unittest.TestCase):
         session.scene_loads = 0
         state.checkpoint(session)
         self.assertEqual(state.session(state.selected, resume=True).pending.name, 'choice')
+
+    def test_a_refused_save_says_what_is_left(self):
+        library = self.forks()
+        state = MenuState(library)
+        session = state.session(state.selected)
+        session.advance()
+        path = state.checkpoint(session)
+        self.assertIsNone(state.save_refused)
+        os.utime(path, (time.time() - 7300,) * 2)
+        with patch.object(type(session), 'save_fault', return_value=RuntimeError('of another kind')), self.assertLogs(level='ERROR'):
+            state.checkpoint(session)
+            self.assertIn('last good save, made 2 hours ago', state.save_refused)
+            path.write_text('{', encoding='utf-8')
+            state.checkpoint(session)
+            self.assertIn('you may lose your place', state.save_refused)
+        state.checkpoint(session)
+        self.assertIsNone(state.save_refused)
+
+    def test_a_check_that_fails_in_any_way_keeps_the_last_save(self):
+        library = self.forks()
+        state = MenuState(library)
+        session = state.session(state.selected)
+        session.advance()
+        with patch('exp_runtime.runtime._SaveCheck.from_snapshot', side_effect=IndexError('a kind no one named')):
+            self.assertIsInstance(session.save_fault(), IndexError)
+
+    def spoil(self, path):
+        path.write_text(json.dumps(dict(json.loads(path.read_text(encoding='utf-8')), scene=65000)), encoding='utf-8')
+
+    @unittest.skipUnless(importlib.util.find_spec('pygame'), 'desktop extra is not installed')
+    def test_a_damaged_autosave_opens_the_newest_other_copy_and_says_so(self):
+        # Audit WIP-9 (owner, 2026-12-29): the story began again with an hour-old good save beside it.
+        for kind in ('save', 'undo', 'scene'):
+            with self.subTest(kind=kind):
+                library = self.forks(tree=True)
+                app = self.app(library)
+                self.addCleanup(setattr, app, 'library', None)
+                session = app.game.session
+                session.answer(0)
+                slot = app.state.save_path(app.selected)
+                chain = UndoChain(library.directory / 'saves' / f'{app.selected}.shs-undo')
+                if kind == 'save':
+                    session.save(slot)
+                elif kind == 'undo':
+                    chain.record(session, force=True)
+                spoken = session.pending.details
+                autosave = app.state.checkpoint(session)
+                self.spoil(autosave)
+                if kind != 'scene':                                 # (the scene's own saves are the older ones)
+                    for scene in (library.directory / 'dtsaves').rglob('*.json.gz'):
+                        os.utime(scene, (1e9, 1e9))
+                app.drop_game()
+                app.start()
+                self.assertEqual((app.screen, app.message), ('game', ''))
+                self.assertEqual(app.game.session.pending.details, spoken)
+                self.assertEqual(app.game.message if app.game.notice_stack is None else '', SPARE_COPIES[kind])
+                self.assertTrue(autosave.with_name(autosave.name + '.corrupt').exists())
+                self.assertIsNotNone(Session.load(library.open_episode(app.selected), autosave).pending)
+
+    @unittest.skipUnless(importlib.util.find_spec('pygame'), 'desktop extra is not installed')
+    def test_a_story_left_unsaved_tells_the_player_on_the_main_menu(self):
+        library = self.forks()
+        app = self.app(library)
+        self.addCleanup(setattr, app, 'library', None)
+        app.state.checkpoint(app.game.session)
+        app.game.session.answer(0)
+        with patch.object(type(app.game.session), 'save_fault', return_value=SaveError('no')), self.assertLogs(level='ERROR'):
+            app.return_to_menu()
+        self.assertIn("can't be saved", app.save_notice_due or app.message)
+        app.shell = SimpleNamespace(stage='main', overlay_active=False, pause_open=False, fading=False, notify=Mock())
+        app.save_notice_due, app.screen = 'why', 'main'
+        Application = type(app)
+        with patch.object(Application, 'show_warp_notice') as warp, patch.object(Application, 'show_save_notice') as save:
+            try:
+                app.tick(16)
+            except AttributeError:
+                pass                                            # (the stand-in shell has no more)
+        warp.assert_not_called()
+        save.assert_called_once_with()
+        app.show_save_notice()
+        app.shell.notify.assert_called_once_with('Not Saved', 'why')
+        self.assertIsNone(app.save_notice_due)
+        app.shell = None
 
     def test_checking_a_save_writes_nothing_and_leaves_the_story_as_it_was(self):
         library = self.forks(tree=True)

@@ -17,6 +17,7 @@ from . import motion as ui_motion
 
 from . import hd_scale
 from .content import ContentError
+from .on_first_use import on_first_use
 
 SKIN = {'skin.json': 26174, 'static.png': 26175, 'tile.png': 26176, 'atlas.png': 26177}
 FRAME_PICTURE = 26178                   # the dialogue screens' frame without its bars (addon revision 3), if present
@@ -350,14 +351,17 @@ class NRArenaRenderer:
     top_pad = 0
     spread = (0, 0, 0)                  # (height added, top group's move, lower group's move): draw sets it
 
+    native = on_first_use(lambda self: pygame.Surface(NATIVE).convert())
+
+    layer = on_first_use(lambda self: pygame.Surface(NATIVE, pygame.SRCALPHA))
+
+    canvas = on_first_use(lambda self: pygame.Surface((NATIVE[0] * 2, NATIVE[1] * 2)).convert())
+
     def __init__(self, resources):
         self.resources = resources
-        self.native = pygame.Surface(NATIVE).convert()
-        self.layer = pygame.Surface(NATIVE, pygame.SRCALPHA)     # the arena over the frame's picture
         self._frame_scaled = None                               # (size, the frame's picture at that size)
         self._layer_scaled = None                               # the arena's layer at the canvas's size, kept
         self.target_height = FRAME[1]       # the frame's height in the window (Desktop sets it): the scale to reach
-        self.canvas = pygame.Surface((NATIVE[0] * 2, NATIVE[1] * 2)).convert()
         self.hd_layer = True
         self.edge_bar = 'bar'               # the gear on its bar, as on the story's screens (owner, 2026-10-31)
         self.menu_focus = None            # (the action, the focused option) on New Rules' menu

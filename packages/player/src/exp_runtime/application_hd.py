@@ -844,7 +844,7 @@ class HdShell:
         key = None if pause.animating() or getattr(fling, 'moving', False) else (
             repr(sorted(settings.items())), dark_mode.on(), state.screen, state.scroll, state.drag, state.focus, pause.pressed,
             pause.frame_height, getattr(pause, 'top_pad', 0), getattr(pause, 'bottom_pad', 0), id(getattr(pause, 'ui', None)),
-            repr(pause.row_pages), repr(pause.text_pages),
+            repr(pause.row_pages), repr(pause.row_texts), repr(pause.text_pages),
             pause.entry.look() if getattr(pause, 'entry', None) is not None else None)
         kept = self._options_page
         if key is not None and kept is not None and kept[0] == key:
@@ -962,7 +962,7 @@ class HdShell:
             self.close_window()
             return True
         if self.pause_open:
-            if self.pause.back():
+            if not self.name_pages().leaving() and self.pause.back():
                 self.pause_open = False
             return True
         return False
@@ -1022,7 +1022,7 @@ class HdShell:
             self.body_scroll = 0.0
             self.stack.press(self.data.action(int(command[1][6:])))
         elif kind == 'pause_back':
-            if self.pause.back():
+            if not self.name_pages().leaving() and self.pause.back():
                 self.pause_open = False
         elif kind == 'pause_toggle':
             self.toggle(command[1])

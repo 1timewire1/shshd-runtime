@@ -101,6 +101,23 @@ class ImportTests(LibraryCase):
         self.add(episode(1, text=b'two'))
         self.assertEqual(len(self.ids()), 2)
 
+    def test_a_creator_story_of_the_number_they_all_shared_replaces_one_of_its_title_alone(self):
+        # Audit FXD-7 (owner, 2026-12-29): every Creator story of before v1.3.0 is pack 30000's episode 1.
+        def story(version, text, title, number=1):
+            return episode(version, pack=30000, number=number, text=text, title=title)
+
+        def titles():
+            with ContentLibrary(self.target) as library:
+                return sorted((e['titles'][0], e.get('revision')) for e in library.episodes if e['pack_id'] == 30000)
+        self.add(story(1, b'one', 'The Big Day'))
+        self.add(story(2, b'two', 'Another Story'))
+        self.assertEqual(titles(), [('Another Story', 2), ('The Big Day', 1)])
+        self.add(story(3, b'three', 'the  big day'))
+        self.assertEqual(titles(), [('Another Story', 2), ('the  big day', 3)])
+        self.add(story(1, b'four', 'Mine', number=7))
+        self.add(story(2, b'five', 'Mine, Renamed', number=7))          # (a number of its own: as every other episode)
+        self.assertEqual(titles(), [('Another Story', 2), ('Mine, Renamed', 2), ('the  big day', 3)])
+
     def test_a_copy_with_a_saved_game_is_asked_about(self):
         old = digest(episode(text=b'one'))
         self.add(episode(text=b'one'))

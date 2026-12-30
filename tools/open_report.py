@@ -269,7 +269,7 @@ def scratch(library, folder):
     (folder.parent / MARK).write_text('tools/open_report.py clears this folder.\n', encoding='utf-8')
     for path in sorted(Path(library).rglob('*')):
         name = path.relative_to(library)
-        if path.is_dir() or name.parts[0] in ('saves', 'dtsaves', 'player.json', 'ended_saves.json', 'dtsaves.zip') \
+        if path.is_dir() or name.parts[0] in ('saves', 'dtsaves', 'player.json', 'favorites.json', 'ended_saves.json', 'dtsaves.zip') \
                 or path.name.startswith('library.json.'):
             continue
         to = folder / name

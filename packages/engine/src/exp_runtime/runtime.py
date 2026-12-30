@@ -3500,12 +3500,22 @@ class Session:
 
     def save_fault(self):
         """What stops a save made now from being loaded again, or None: MenuState.checkpoint asks before it replaces the last
-        one. (Its own copy, which writes nothing.)"""
+        one. (Its own copy, which writes nothing.) Any error at all: one of another kind left `checkpoint` before anything was
+        written, not even the copy kept aside (audit FXD-1)."""
         try:
             _SaveCheck.from_snapshot(self.resources, json.loads(json.dumps(self.snapshot())))
-        except (SaveError, VMError, ContentError, OSError) as error:
+        except Exception as error:
             return error
         return None
+
+    @classmethod
+    def loads(cls, resources, path):
+        """Whether the save at `path` can be loaded (a copy that writes nothing)."""
+        try:
+            _SaveCheck.load(resources, path)
+        except Exception:
+            return False
+        return True
 
     @classmethod
     def load(cls, resources: EpisodeResources, path: Path):

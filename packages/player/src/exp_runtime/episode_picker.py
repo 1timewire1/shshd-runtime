@@ -270,9 +270,18 @@ class PickerModel:
         return FULLY if read >= total else PARTLY
 
     def unread_settled(self):
-        """Whether every episode Unread put in Partly Read for want of its count is counted now (the app then builds the
-        list again)."""
+        """Whether every episode Unread put in Partly Read for want of its count is counted now."""
         return all(unread.known(self.library, self.by_id[i]) is not None for i in self.unread_waiting if i in self.by_id)
+
+    _waited_at = None
+
+    def unread_due(self):
+        """Whether the list is to be built again: some episodes waited for their counts, and now all are in. Asked every
+        frame, so it looks only when another count was made (audit FXP-6: the list was built again each frame until then)."""
+        if not self.unread_waiting or self.counted == self._waited_at:
+            return False
+        self._waited_at = self.counted
+        return self.unread_settled()
 
     def _measure_wanted(self):
         from . import dsi

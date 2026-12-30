@@ -643,8 +643,11 @@ keeps the app shut.
 ### Saves that must load again (this fork, 2026-12-28)
 
 - `MenuState.checkpoint` loads a new autosave back before it replaces the last one (`Session.save_fault`: a copy that writes
-  nothing). One that would be refused is kept beside it as `.corrupt`, logged, and the last save stays. The autosave each minute
-  skips it (`check=False`: about 10 ms on a PC, a stalled frame on a phone).
+  nothing). One that would be refused is kept beside it as `.corrupt`, logged, and the last save stays; `save_refused` has what the player is told, as the
+  story or the app is left (2026-12-29). A phone's autosave each minute skips it (`check=False`: a stalled frame there, about
+  10 ms on a PC).
+- **An autosave that can't be loaded** is set aside, and the story opens from the newest other copy that can
+  (`MenuState.spare_session`: the save slots, the Undo chain, the Decision Tree's scenes), saying which (2026-12-29).
 - A saved dialogue page whose end differs from today's layout is laid out again from its read offset, in every game. It used
   to be refused where no Story UI skin existed. Speaker name fonts are still checked strictly.
 - Packed saves (the tree's scenes, Undo's, replays') are read by `read_packed_save`, which turns every kind of damage into

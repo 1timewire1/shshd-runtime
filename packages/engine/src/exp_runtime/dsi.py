@@ -24,6 +24,7 @@ from pathlib import Path
 import re
 import threading
 
+from .authored import SHARED_PACKS
 from .episode_languages import drawable
 
 ADDON = 'shsdsi'
@@ -105,10 +106,11 @@ TRANSLATED_PACKS = 30000     # a translated game's packs (31000 and up) draw the
 
 
 def smartphone_episode(resources):
-    """Whether an episode is SHS's own (smartphone or HD): not a translation from another game, which draws its add-on's
-    pictures, nor one made in the Creator on an add-on."""
-    record = getattr(resources, 'record', None) or {}
-    return (record.get('pack_id') or 0) < TRANSLATED_PACKS and not getattr(resources, 'required_addons', ())
+    """Whether an episode is SHS's own (smartphone or HD), or made in the Creator on its locations, whichever version made it
+    (owner, 2026-12-29; audit FXT-4: those of before v1.3.0 share a few packs up there): not a translation from another
+    game, which draws its add-on's pictures, nor one made in the Creator on an add-on."""
+    pack = (getattr(resources, 'record', None) or {}).get('pack_id') or 0
+    return (pack < TRANSLATED_PACKS or pack in SHARED_PACKS) and not getattr(resources, 'required_addons', ())
 
 
 def picture_for(resources, background):
@@ -323,7 +325,8 @@ def episode_title(library, record, language):
 # ---------- which episodes qualify, kept for the episode list (its DSi tag) ----------
 
 COVERAGE_FILE = 'dsi_backgrounds.json'     # in the library's folder: {"addon": its file, "rule": RULE, "episodes": {id: bool}}
-RULE = 2            # which episodes qualify: 1 the eight stories' stand-ins only, 2 every episode's (2026-11-18)
+# Which episodes qualify: 1 the eight stories' stand-ins only, 2 every episode's (2026-11-18), 3 the Creator's too (2026-12-29)
+RULE = 3
 _coverage_lock = threading.Lock()
 
 

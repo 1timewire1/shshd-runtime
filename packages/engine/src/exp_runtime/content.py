@@ -580,8 +580,20 @@ SHRUNK = 4                      # a new add-on under a quarter of the one it rep
 
 
 def _same_episode(a, b):
-    """shshd-runtime: copies of one episode, for versions (episode_version.py): the same pack, number and release."""
-    return (a['pack_id'], a['episode_id'], a.get('variant')) == (b['pack_id'], b['episode_id'], b.get('variant'))
+    """shshd-runtime: copies of one episode, for versions (episode_version.py): the same pack, number and release. Every
+    Creator story of before v1.3.0 has SHARED_EPISODE's, so of those the title must be the same too: another writer's took
+    the place of one with it (owner, 2026-12-29; audit FXD-7)."""
+    place = a['pack_id'], a['episode_id']
+    if (*place, a.get('variant')) != (b['pack_id'], b['episode_id'], b.get('variant')):
+        return False
+    return place != SHARED_EPISODE or _plain_title(a) == _plain_title(b)
+
+
+SHARED_EPISODE = 30000, 1
+
+
+def _plain_title(record):
+    return ' '.join(str((record.get('titles') or [''])[0]).split()).casefold()
 
 
 def _finished_save(path):

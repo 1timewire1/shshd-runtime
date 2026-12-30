@@ -10,6 +10,7 @@ from .animation_curves import ease_in_out
 from .fonts import TextStyle
 from .hd_scale import S as HD_SCALE
 from .menu import MenuStrings
+from .on_first_use import on_first_use
 from .ui_assets import Rect, read_ui
 
 
@@ -17,11 +18,10 @@ LOADING_CLOSE_MS = 400      # `hideLoadingScreen`: animateView 0x17, back to sca
 
 
 class LoadingRenderer:
+    canvas = on_first_use(lambda self: pygame.Surface((320, 480), pygame.SRCALPHA).convert_alpha())
+
     def __init__(self, resources, text_renderer, artwork):
         self.resources, self.text, self.art = resources, text_renderer, artwork
-        # SRCALPHA: the background is composited separately by Desktop, at
-        # real window resolution -- see desktop_dialogue.py's DialogueRenderer.
-        self.canvas = pygame.Surface((320, 480), pygame.SRCALPHA).convert_alpha()
         self.pending_background = None
         self.pending_background_origin = (160, 180)
 
@@ -87,9 +87,10 @@ class HdLoadingRenderer:
     MESSAGE = dict(width=188, ink_top=531, ink_bottom=546)   # "Please wait...": cap top and baseline
     WHEEL_CENTER, WHEEL_RADIUS = (384, 621), 59
 
+    canvas = on_first_use(lambda self: pygame.Surface((self.FRAME[0] * self.S, self.FRAME[1] * self.S), pygame.SRCALPHA).convert_alpha())
+
     def __init__(self, resources, art):
         self.resources, self.art = resources, art
-        self.canvas = pygame.Surface((self.FRAME[0] * self.S, self.FRAME[1] * self.S), pygame.SRCALPHA).convert_alpha()
         self.pending_background = None
         self.pending_background_origin = (160, 180)
 

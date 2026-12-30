@@ -28,6 +28,7 @@ from .graphics import faded, opaque
 from .shs.football import SELECTED_FRAMES, PLAY_FRAMES as ANDROID_PLAY_FRAMES
 from .shs.football_layout import feedback_text, footer_id, heading_id, help_motion, legend_codes, team_name
 from .hd_gl import GLAtlas, ImageFont
+from .on_first_use import on_first_use
 
 FRAME = (768, 1024)
 MAIN, FIELD_ATLAS, TURF = 333, 471, 509
@@ -85,9 +86,10 @@ class HdStrings:
 
 
 class HdFootballRenderer:
+    canvas = on_first_use(lambda self: pygame.Surface(FRAME).convert())
+
     def __init__(self, resources):
         self.resources = resources
-        self.canvas = pygame.Surface(FRAME).convert()
         self.edge_bar = 'gear'
         self.hd_layer = True
         self.cosmetic = random.Random(0)

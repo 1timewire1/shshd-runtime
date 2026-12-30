@@ -12,16 +12,16 @@ from .content import ContentError
 from .fonts import TextStyle, layout_label
 from .frame_shape import COLUMN_WIDTH as COLUMN_UNITS, FRAME_WIDTH as FRAME_WIDTH_UNITS
 from .menu import MenuStrings
+from .on_first_use import on_first_use
 from .title_screen import title_labels
 from .ui_assets import Rect, read_ui
 
 
 class TitleRenderer:
+    canvas = on_first_use(lambda self: pygame.Surface((320, 480), pygame.SRCALPHA).convert_alpha())
+
     def __init__(self, resources, text_renderer, artwork):
         self.resources, self.text, self.art = resources, text_renderer, artwork
-        # SRCALPHA: the background is composited separately by Desktop, at
-        # real window resolution -- see desktop_dialogue.py's DialogueRenderer.
-        self.canvas = pygame.Surface((320, 480), pygame.SRCALPHA).convert_alpha()
         self.pending_background = None
         self.pending_background_origin = None  # stretch to fill, not centered-crop
 
@@ -139,9 +139,10 @@ class HdTitleRenderer:
         return round(self.NARROW_NUDGE * max(0., min(1., narrow)))
     WIPE_S, BLACK_HOLD_S, BLACK_END_S, SUBTITLE_FROM_S, SUBTITLE_TO_S = 2., 1.8, 3., 1., 2.
 
+    canvas = on_first_use(lambda self: pygame.Surface(self.FRAME, pygame.SRCALPHA).convert_alpha())
+
     def __init__(self, resources, art):
         self.resources, self.art = resources, art
-        self.canvas = pygame.Surface(self.FRAME, pygame.SRCALPHA).convert_alpha()
         self.pending_background = None
         self.pending_background_origin = None      # stretched to the frame
         self.pending_background_alpha = 255

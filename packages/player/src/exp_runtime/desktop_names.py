@@ -198,6 +198,24 @@ class NamePages:
         if self.typing:
             pygame.key.start_text_input()
 
+    def leaving(self):
+        """Back from the name page: whether it stays up to ask, as a name changed there would go without a word (owner,
+        2026-12-29). One left as it was, or emptied where there's no name to go back to, just goes."""
+        entry = self.entry
+        if entry is None:
+            return False
+        value = entry.draft or entry.default
+        if not value or value == (stored(self.app.state, entry.set, entry.key) or entry.default):
+            return False
+
+        def leave():
+            self.pause.back()
+            self.tick()
+        self.shell.confirm('Save Name?', f'You changed this name to {value}.', 'Save', self.save, cancel=leave,
+                           decline="Don't Save")
+        self.tick()                             # (the phone's keyboard goes down under the window)
+        return True
+
     def save(self):
         entry, state = self.pause.entry, self.app.state
         value = entry.draft or entry.default

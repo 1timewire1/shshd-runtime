@@ -30,7 +30,7 @@ FORBIDDEN_SUFFIXES = {'.apk', '.ipa', '.exp', '.rar', '.kiw', '.sav', '.c', '.as
 NOTICES = 'THIRD_PARTY_NOTICES.txt'         # (decision 2: in both apps)
 FORBIDDEN_NAMES = {
     'libshs09.so', 'surviving_hs', 'surviving_hs.app', 'cod.app', 'res_generated',
-    'library.json', 'player.json', 'launcher.json',
+    'library.json', 'player.json', 'favorites.json', 'launcher.json',
     '.shs-library', 'episodes', 'extract', 'game-assets', 'original-screenshots',
     'converted_assets', 'debug_images', 'saves', 'renpy',
 }

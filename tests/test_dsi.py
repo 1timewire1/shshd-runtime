@@ -223,6 +223,12 @@ class EligibilityTests(unittest.TestCase):
         self.assertIsNone(dsi.episode_pictures(resources(*host_call(11, 0, 1015), pack=31300)))
         self.assertIsNone(dsi.episode_pictures(resources(*host_call(11, 0, 1015), requires=(('shsnr', 3),))))
 
+    def test_a_creator_story_takes_them_whichever_version_made_it(self):
+        # Audit FXT-4 (owner, 2026-12-29): one of before v1.3.0 has pack 30000, a new one a number under 20000.
+        for pack in (30000, 30998, 30999, 13001):
+            self.assertEqual(dsi.episode_pictures(resources(*host_call(11, 0, 1015), pack=pack)), {1015: 'GuyBedRoom_Day'}, pack)
+        self.assertIsNone(dsi.episode_pictures(resources(*host_call(11, 0, 1015), pack=30000, requires=(('shsnr', 3),))))
+
     def test_a_background_chosen_at_run_time_is_looked_up_too(self):
         found = resources(*host_call(11, 0, 1015))
         self.assertEqual(dsi.picture_for(found, 1010), 'Backyard_Night')    # exact: any episode that qualifies

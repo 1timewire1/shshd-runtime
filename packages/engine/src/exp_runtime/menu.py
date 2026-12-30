@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import shutil
 import tempfile
+import time
 
 from .content import is_bundled, progress_ids
 from .episode_index import section_place
@@ -20,7 +21,7 @@ from .launcher import default_library, remember_library
 from .dialogue_animation import TEXT_ANIMATIONS
 from .text_size import SIZES as TEXT_SIZES
 from .reading import read_patiently
-from .runtime import FileInUse, SaveError, Session
+from .runtime import FileInUse, SaveError, Session, read_packed_save
 from .process import RuntimeProcess
 from .menu_assets import MenuFont, MenuStrings
 from .ui_assets import Rect
@@ -294,6 +295,52 @@ def read_favorites(data):
             if isinstance(key, str) and type(when) in (int, float) and 0 < abs(when) < 1e11}
 
 
+# shshd-runtime (owner, 2026-12-29; audit NEW-1): the stars' own file, beside player.json. In player.json, a v1.2.2 opened
+# once on the same folder wrote them away: it keeps only the keys it knows.
+FAVORITES_FILE = 'favorites.json'
+
+
+def load_favorites(directory, player):
+    """The library's stars: FAVORITES_FILE's, with any in `player` (player.json's data: a build before the file). FileInUse
+    if the file is there and can't be read just now; a damaged one is set aside, and the stars start afresh."""
+    path, kept = Path(directory) / FAVORITES_FILE, read_favorites(player)
+    try:
+        raw = read_patiently(path)
+    except FileNotFoundError:
+        return kept
+    except OSError as error:
+        logging.warning('Could not read %s: %s', path, error)
+        raise FileInUse(IN_USE.replace('player.json', FAVORITES_FILE)) from error
+    try:
+        data = json.loads(raw.decode('utf-8'))
+        if not isinstance(data, dict):
+            raise ValueError('not a list of favorites')
+        merge_favorites(kept, read_favorites(data))
+    except (ValueError, RecursionError) as error:
+        logging.warning('%s is damaged, and is set aside: %s', path.name, error)
+        try:
+            path.replace(path.with_name(path.name + '.corrupt'))
+        except OSError as failed:
+            logging.warning('Could not set it aside: %s', failed)
+    return kept
+
+
+def write_text(path, text, prefix):
+    """`text` as the file `path`, whole or not at all, forced to disk."""
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=path.parent, prefix=prefix, delete=False) as stream:
+            temporary = Path(stream.name)
+            stream.write(text)
+            stream.write('\n')
+            stream.flush()
+            os.fsync(stream.fileno())
+        temporary.replace(path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
 def merge_favorites(favorites, other):
     """`other`'s stars into `favorites`, the later tap of the two for an episode both have (a sync)."""
     for key, when in other.items():
@@ -427,9 +474,10 @@ class MenuState:
             # Not opened at all: it opened as new, and the next save wrote that over every name, mark and trophy (audit WIP-1).
             logging.warning('Could not read %s: %s', self.path, error)
             raise FileInUse(IN_USE) from error
+        player = {}
         if raw is not None:
             try:
-                data = json.loads(raw.decode('utf-8'))
+                data = player = json.loads(raw.decode('utf-8'))
                 version = data.get('version') if isinstance(data, dict) else None
                 if type(version) is not int or version < 1:
                     raise ValueError('Invalid player preferences')
@@ -456,7 +504,6 @@ class MenuState:
                     self.finished = {key for key in data['finished'] if isinstance(key, str)}
                 self.trophies, self.chapter_trophies = read_trophies(data)
                 self.played = read_played(data)
-                self.favorites = read_favorites(data)
                 self.read_lines = read_lines(data)
                 if data.get('show_trophies') in ('off', 'earned', 'all'):
                     self.show_trophies = data['show_trophies']
@@ -590,6 +637,8 @@ class MenuState:
             except (ValueError, RecursionError) as error:
                 self.warning = f'Could not read preferences: {error}'
                 self._keep_copy('.corrupt')     # (the names, trophies and lines read in it: the next save writes over it)
+        self.favorites = load_favorites(library.directory, player if isinstance(player, dict) else {})
+        self._favorites_kept = None             # (as FAVORITES_FILE has them: persist)
         try:
             self.split_names()                  # (once per library: each add-on game its own names table)
         except Exception as error:              # (a manifest that can't be read: the tables stay as they were)
@@ -910,7 +959,6 @@ class MenuState:
                     music_volume=self.music_volume, sound_volume=self.sound_volume, logging_disabled=self.logging_disabled,
                     warp_unlocked=self.warp_unlocked, split_offered=self.split_offered, finished=sorted(self.finished),
                     **write_trophies(self.trophies, self.chapter_trophies), played=dict(sorted(self.played.items())),
-                    favorites=dict(sorted(self.favorites.items())),
                     **write_lines(self.read_lines),
                     show_trophies=self.show_trophies,
                     bonus_scenes=self.bonus_scenes,
@@ -930,19 +978,13 @@ class MenuState:
                     # may store under any text, an empty one too.)
                     names=kept_names(self.names)[0], name_sets=kept_tables(self.name_sets), names_split=self.names_split,
                     stores={key: table for key, table in kept_tables(self.stores, kept_store).items() if table})
-        temporary = None
-        try:
-            with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=self.library.directory,
-                                             prefix='.player-', delete=False) as stream:
-                temporary = Path(stream.name)
-                stream.write(json.dumps(data))         # (dumps encodes in C; dump token by token in Python)
-                stream.write('\n')
-                stream.flush()
-                os.fsync(stream.fileno())
-            temporary.replace(self.path)
-        finally:
-            if temporary is not None:
-                temporary.unlink(missing_ok=True)
+        # The stars first (FAVORITES_FILE): player.json, written next, no longer holds them.
+        starred = dict(sorted(self.favorites.items()))
+        path = self.library.directory / FAVORITES_FILE
+        if starred != self._favorites_kept and (starred or path.exists()):
+            write_text(path, json.dumps(dict(version=1, favorites=starred)), '.player-')
+            self._favorites_kept = starred
+        write_text(self.path, json.dumps(data), '.player-')     # (dumps encodes in C; dump token by token in Python)
         if self.shared is not None:
             # (a game's own values go to it, and the shared ones stay what a game opened for the first time takes)
             per_game = self.game_key is not None and hasattr(self.shared, 'set_game_preferences')
@@ -950,6 +992,8 @@ class MenuState:
                                          if not (per_game and key in PER_GAME_PREFERENCES)})
             if per_game:
                 self.shared.set_game_preferences(self.game_key, {key: getattr(self, key) for key in PER_GAME_PREFERENCES})
+
+    _favorites_kept = None
 
     game_key = None                 # the game the library is open as (a chooser key), whose own values these are
 
@@ -987,15 +1031,50 @@ class MenuState:
                 value = own_tune or 'default'
             setattr(self, name, value)
 
-    def session(self, episode, *, resume=True):
+    def spare_session(self, episode):
+        """The story from the newest other copy of it that loads, when its latest save doesn't (owner, 2026-12-29; audit
+        WIP-9): (the session, what the copy was: SPARE_COPIES' key), or None. Its two save slots, Undo's saves and the
+        Decision Tree's of each scene, by when each was written; one at a story's end or that can't be read is passed over."""
+        from .undo import directory
         resources = self.library.open_episode(episode)
+        record_id = resources.record['id']
+        copies = [('save', self.save_path(record_id, automatic=auto)) for auto in (True, False)]
+        copies += [('undo', path) for path in directory(self.library.directory, record_id).glob('*.json.gz')]
+        try:
+            copies += [('scene', path) for path in Session.tree_files(resources)[1].glob('*.json.gz')]
+        except (AttributeError, KeyError):
+            pass                                # (an episode with no place for a tree)
+        dated = []
+        for kind, path in copies:
+            try:
+                dated.append((path.stat().st_mtime_ns, kind, path))
+            except OSError:
+                continue
+        for _, kind, path in sorted(dated, key=lambda copy: copy[0], reverse=True):
+            try:
+                if kind == 'save':
+                    session = Session.load(resources, path)
+                else:
+                    held = read_packed_save(path)
+                    session = Session.from_snapshot(resources, held['save'] if kind == 'undo' else held)
+                    if kind == 'scene':
+                        session.advance()       # (saved before the scene's first screen: Session.warp)
+                if session.pending is not None and not session.episode_ended:
+                    return session, kind
+            except Exception as error:          # noqa: BLE001 -- the next one down may do
+                logging.warning('Another copy of the story, %s, cannot be loaded: %s', path.name, error)
+        return None
+
+    def session(self, episode, *, resume=True, loaded=None):
+        """The episode's session, from its latest save or (without `resume`) from the start; `loaded`: spare_session's."""
+        resources = loaded.resources if loaded is not None else self.library.open_episode(episode)
         if hasattr(resources, 'check_addons'):
             resources.check_addons()            # shshd-runtime: a clear message, not missing art, without its addon
-        path = self.resume_path(episode) if resume else None
-        if path is None:
+        path = self.resume_path(episode) if resume and loaded is None else None
+        if path is None and loaded is None:
             from .undo import clear
             clear(self.library.directory, resources.record['id'])     # a fresh start: the last playthrough's undo chain goes
-        session = Session.load(resources, path) if path else Session(resources)
+        session = loaded if loaded is not None else Session.load(resources, path) if path else Session(resources)
         # Shared before the intro skips below run the opening script: a name it sets there ("$matt" back to "you" in
         # Hector's Guide) must reach the table, not lose to the last playthrough's value when the window shares it.
         session.share_names(self.names_for(resources.record, resources))
@@ -1022,7 +1101,7 @@ class MenuState:
         self.adopt_carried(resources.record)
         session.earned_chapters = frozenset(self.chapter_trophies.get(resources.record['id'], ()))
         # (High School Story's ad opening: Skip Promos' Surveys & Link Questions passes it as the episode plays.)
-        self.process.attach(session, restored=path is not None)
+        self.process.attach(session, restored=path is not None or loaded is not None)
         self.selected = resources.record['id']
         try:
             self.persist()
@@ -1118,26 +1197,57 @@ class MenuState:
             if complete(name, chapters):
                 self.trophies.add(record_id)
 
+    save_refused = None     # what to tell the player of the last checkpoint, when its save was one that wouldn't load again
+
     def checkpoint(self, session, *, check=True):
-        """Write the episode's autosave. With `check` (leaving a story or the app; the save each minute goes without: about
-        10 ms on a PC, several times that on a phone), a save that this build could not load again never takes the place of
-        the one before, which stays the one to continue; the new one is kept beside it as `.corrupt`."""
+        """Write the episode's autosave. With `check` (leaving a story or the app, and a computer's save each minute; a
+        phone's goes without: about 10 ms on a PC, several times that there), a save that this build could not load again
+        never takes the place of the one before, which stays the one to continue; the new one is kept beside it as
+        `.corrupt`, and `save_refused` says so."""
         if getattr(session, 'arcade', None) is not None:
             return None             # (an Endless mini-game keeps its own run: arcade.py)
         if getattr(session, 'broken', False) is True or session.pending is None:
             return None             # (stopped halfway through a step by an error: its last save stays)
         self.keep_trophies(session)
         path = self.save_path(session.resources.record['id'], automatic=True)
+        self.save_refused = None
         fault = session.save_fault() if check and path.is_file() and isinstance(session, Session) else None
         if fault is not None:
             logging.error('The new save cannot be loaded again, so the one before is kept: %s', fault)
             session.save(path.with_name(path.name + '.corrupt'))
+            self.save_refused = refused_text(path.stat().st_mtime if Session.loads(session.resources, path) else None)
         else:
             session.save(path)
             keep_newest(path, self.save_path(session.resources.record['id'], automatic=False))
         self.selected = session.resources.record['id']
         self.persist()
         return path
+
+
+# What the player is told of the copy a damaged save's story was opened from (MenuState.spare_session)
+SPARE_COPIES = {
+    'save': "This story's latest save is damaged, so it was opened from your other saved game.",
+    'undo': "This story's latest save is damaged, so it was opened from a point shortly before it.",
+    'scene': "This story's latest save is damaged, so it was opened from the last scene in its Decision Tree."}
+
+
+def ago(seconds):
+    """How long ago something was, in words: "less than a minute ago", "5 minutes ago", "3 days ago"."""
+    for size, unit in ((86400, 'day'), (3600, 'hour'), (60, 'minute')):
+        if seconds >= size:
+            count = int(seconds // size)
+            return f'{count} {unit}{"s" if count != 1 else ""} ago'
+    return 'less than a minute ago'
+
+
+def refused_text(kept):
+    """What the player is told when a story's save would not load again (owner, 2026-12-29; audit FXD-1). `kept`: when the
+    save that stays was made (Unix seconds), None if there is no good one. (Until the app closes, the story itself waits.)"""
+    text = "This point in the story can't be saved."
+    if kept is None:
+        return text + ' Continue past it before you close the app, or you may lose your place.'
+    return (f'{text} Continue past it before you close the app, or the story will go back to your last good save, made '
+            f'{ago(max(0, time.time() - kept))}.')
 
 
 def keep_newest(path, other):

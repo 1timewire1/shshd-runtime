@@ -189,8 +189,16 @@ class ModelTests(unittest.TestCase):
             self.assertEqual(self.ids(model)[0], ('Partly Read', ['01: Making Some Dough']))
             self.assertIsNone(model.read_percent(self.records[0], {'25001:5'}))
             self.assertFalse(model.unread_settled())
+            with patch.object(type(model), 'counted', 7):
+                self.assertFalse(model.unread_due())
+                with patch.object(model, 'unread_settled', side_effect=AssertionError('asked each frame')):
+                    self.assertFalse(model.unread_due())                    # (nothing counted since)
             counts[dough] = unread.Count(frozenset({5}), frozenset())
             self.assertTrue(model.unread_settled())
+            with patch.object(type(model), 'counted', 8):
+                self.assertTrue(model.unread_due())
+            again = self.model('unread', reading=({dough: {'25001:5'}}, frozenset({dough})))
+            self.assertFalse(again.unread_due())                            # (built with every count: that's the last time)
             # (each count made in the background is told to the list, whose kept rows then draw again: g54, 2026-12-06)
             for _ in range(200):
                 if model.counted:

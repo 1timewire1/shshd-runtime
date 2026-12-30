@@ -40,6 +40,9 @@ GAMES_LABEL = 'Games'
 DEVICE_OPTIONS = ('vibration', 'device_vibration', 'controller_confirm', 'grid_controls', 'limited_animations', 'dark_mode',
                   'text_size', 'menu_text_size')
 SEND_PAGE, FIND_PAGE, RECEIVE_PAGE, SYNC_PAGE = 'data:send', 'data:find', 'data:receive', 'data:sync'
+HINT_S = 15         # Find Receiver looking this long with none found says what to check (owner, 2026-12-29)
+FIND_HINT = ('Still looking. Open Receive on the other device, and put both on the same Wi-Fi. Guest networks often keep devices '
+             'from finding each other.')
 QUESTIONS = ('confirm', 'confirm_full')         # a session's statuses while its people are asked
 
 
@@ -167,6 +170,7 @@ class SyncFlow:
         self.provider = None            # the sender's SendProvider (its folder holds the bundles it packed)
         self.pending = {}               # game -> (names data, options) for the UI thread to apply, from the receiver
         self.came = []                  # what the receiver has synced so far, as sentences
+        self.finding_since = 0.         # when Find Receiver began to look (time.monotonic)
         self.stale = None               # a stage still being read when the app closed
         self.result = None              # (title, message) of the last sync's notice (the test channel's `sync status`)
 
@@ -230,7 +234,7 @@ class SyncFlow:
             ui.notify('Cannot Search', 'This device cannot listen on the network right now. Close any other copy of '
                       'SHSHD Runtime and try again.')
             return
-        self.devices = []
+        self.devices, self.finding_since = [], time.monotonic()
         ui.menu.show_rows(FIND_PAGE, 'Choose Receiver', self.device_rows(), SEND_PAGE)
 
     def device_rows(self):
@@ -311,8 +315,11 @@ class SyncFlow:
             devices = self.finder.devices()
             if [d.key for d in devices] != [d.key for d in self.devices]:
                 self.devices = devices
+                ui.menu.row_texts = dict(ui.menu.row_texts, **{FIND_PAGE: None})
                 ui.menu.row_pages = dict(ui.menu.row_pages, **{FIND_PAGE: ('Choose Receiver', tuple(self.device_rows()),
                                                                            SEND_PAGE)})
+            elif not devices and ui.menu.row_texts.get(FIND_PAGE) is None and time.monotonic() - self.finding_since >= HINT_S:
+                ui.menu.row_texts = dict(ui.menu.row_texts, **{FIND_PAGE: FIND_HINT})
         if self.receiver is not None and session is None and screen != RECEIVE_PAGE:
             self.stop()
             return

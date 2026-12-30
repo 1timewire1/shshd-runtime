@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from exp_runtime.sync_flow import DEVICE_OPTIONS, ReceiveHost, SendProvider, SyncFlow
 
@@ -75,6 +75,27 @@ class SyncFlowTests(unittest.TestCase):
         flow.devices, flow.finder, flow.session = [SimpleNamespace(name='Phone')], None, 'connecting'
         flow.choose('sync_device:0')                    # (it stopped a finder already gone, and closed the app)
         self.assertEqual(flow.session, 'connecting')
+
+    def test_a_search_that_finds_none_says_what_to_check_after_a_while(self):
+        # (owner, 2026-12-29: "Looking for receivers..." stood there for good)
+        from exp_runtime.sync_flow import FIND_HINT, FIND_PAGE, HINT_S
+        flow = SyncFlow(app_with(self.root))
+        menu = SimpleNamespace(row_pages={}, row_texts={}, show_rows=Mock())
+        flow.ui = SimpleNamespace(menu=menu, screen=lambda: FIND_PAGE)
+        found = []
+        finder = SimpleNamespace(devices=lambda: found, stop=Mock())
+        with patch('exp_runtime.sync_flow.lan_sync.Finder', return_value=finder), patch('exp_runtime.sync_flow.time.monotonic') as now:
+            now.return_value = 100.
+            flow.find()
+            for seconds, text in ((1, None), (HINT_S - 1, None), (HINT_S, FIND_HINT), (HINT_S + 40, FIND_HINT)):
+                now.return_value = 100. + seconds
+                flow.tick()
+                self.assertEqual(menu.row_texts.get(FIND_PAGE), text, seconds)
+            found.append(SimpleNamespace(key='a', name='Phone'))
+            flow.tick()
+            self.assertIsNone(menu.row_texts[FIND_PAGE])
+            self.assertEqual(menu.row_pages[FIND_PAGE][1], (('sync_device:0', 'Phone'),))
+        flow.stop()
 
     def test_a_finished_sync_leaves_the_search_or_waiting_page_it_ended(self):
         # The g54 and the PC (2026-11-19): after a sync the Choose Receiver row did nothing and Receive still said

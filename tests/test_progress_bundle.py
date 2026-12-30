@@ -38,6 +38,30 @@ class BundleTests(unittest.TestCase):
         second = write_bundle(source, 'shs', {}, {}, self.root / 'second.zip', note='before restore')
         self.assertLess(first['created'], second['created'])
 
+    def test_the_newest_ten_automatic_backups_of_each_game_are_kept(self):
+        # (owner, 2026-12-29: each sync and restore made one, and nothing ever removed them)
+        from exp_runtime.progress_bundle import AUTOMATIC_KEPT, drop_old_backups
+        source = library_folder(self.root / 'one', {'a.shs-auto.json': 'A'})
+        folder = self.root / 'Backups'
+        scope = dict(key='brew07', title='SHS 07', packs=[31000])
+
+        def make(name, note='before sync', game='shs', **more):
+            path = folder / f'{name}.zip'
+            return path, write_bundle(source, game, {}, {}, path, note=note, **more)
+        own = [make(f'SHS 2026-12-01 1000{n:02}', note='')[0] for n in range(12)]
+        renamed = make('Keep this one')[0]
+        other = [make('CoD 2026-12-01 110000 (before sync)', game='cod')[0],
+                 make('SHS 07 2026-12-01 110000 (before sync)', keep=lambda name: True, scope=scope)[0]]
+        damaged = folder / 'SHS 2026-01-01 110000 (before sync).zip'
+        damaged.write_bytes(b'not a zip')
+        made = [make(f'SHS 2026-12-02 1000{n:02} ({note})', note=note)
+                for n in range(13) for note in (('before sync', 'before restore')[n % 2],)]
+        path, manifest = made[-1]
+        drop_old_backups(path, manifest, restoring=made[1][0])
+        left = {p for p in folder.iterdir()}
+        kept = {p for p, _ in made[-AUTOMATIC_KEPT:]} | {made[1][0]}
+        self.assertEqual(left, {*own, renamed, *other, damaged, *kept})
+
     def test_a_save_dated_before_1980_is_bundled_as_of_1980(self):
         # (g54, 2026-11-24: restored saves dated 1970 made every Back Up Progress and sync from it fail, "ZIP does not support
         # timestamps before 1980".)

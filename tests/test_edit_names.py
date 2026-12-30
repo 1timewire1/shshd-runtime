@@ -103,6 +103,23 @@ class EditNamesTests(unittest.TestCase):
         self.assertIn(('name::$ZOE', 'The New Girl', 'named', 'Bella'), self.pause.row_pages['data:names'][1])
         self.assertIsNone(self.pages.entry)
 
+    def test_back_asks_before_a_changed_name_goes(self):
+        asked = []
+        self.shell.confirm = lambda title, text, verb, action, cancel, decline: asked.append((title, text, verb, decline, action, cancel))
+        self.assertFalse(self.pages.leaving())                                  # (no name page up)
+        entry = self.open(None, None, '$ZOE')
+        self.assertFalse(self.pages.leaving())                                  # as it was
+        entry.draft = 'Bella'
+        self.assertTrue(self.pages.leaving())
+        self.assertEqual(asked[0][:4], ('Save Name?', 'You changed this name to Bella.', 'Save', "Don't Save"))
+        self.assertEqual((self.pause.state.screen, self.saved), ('data:name', 0))
+        asked[0][5]()                                                           # Don't Save
+        self.assertEqual((self.pause.state.screen, self.state.names['$ZOE'], self.saved), ('data:names', 'Ann', 0))
+        self.open(None, None, '$ZOE').draft = 'Bella'
+        self.assertTrue(self.pages.leaving())
+        asked[1][4]()                                                           # Save
+        self.assertEqual((self.pause.state.screen, self.state.names['$ZOE'], self.saved), ('data:names', 'Bella', 1))
+
     def test_an_add_on_games_name_leaves_the_librarys_alone(self):
         self.open('new_rules', 31300, '$Emily')
         self.type('my')

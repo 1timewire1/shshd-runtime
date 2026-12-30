@@ -765,7 +765,8 @@ class ShellActionTests(unittest.TestCase):
         shell, state = self.shell, self.shell.app.state
         state.music_volume, state.sound_volume = 50, 25
         shell.settings = lambda: dict(music_volume=state.music_volume / 100, sound_volume=state.sound_volume / 100)
-        shell.app.ui_sound = lambda *args, **kwargs: None
+        shell.app.ui_sound, shell.app.screen = lambda *args, **kwargs: None, 'main'
+        shell.app.shell = shell
         shell.fade, shell.pause_open, shell.stage = None, True, 'main'
         shell.pause = SimpleNamespace(state=PauseState(), buttons=[
             (pygame.Rect(0, 0, 1, 1), ('pause_toggle', 'sound')),

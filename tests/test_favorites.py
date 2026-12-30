@@ -38,12 +38,49 @@ class KeptTests(unittest.TestCase):
         self.assertEqual(state.favorites, {})
         state.favorites.update(b=20.5, a=-10.)
         state.persist()
-        path = shelf.directory / 'player.json'
+        path = shelf.directory / 'favorites.json'
         data = json.loads(path.read_text(encoding='utf-8'))
         self.assertEqual(data['favorites'], {'a': -10., 'b': 20.5})
+        self.assertNotIn('favorites', json.loads((shelf.directory / 'player.json').read_text(encoding='utf-8')))
         data['favorites'].update(c='yes', d=True, e=0, f=1e300)
         path.write_text(json.dumps(data), encoding='utf-8')
         self.assertEqual(self.state(shelf).favorites, {'a': -10., 'b': 20.5})
+
+    def test_an_older_version_run_on_the_library_does_not_lose_them(self):
+        # Audit NEW-1: v1.2.2 writes player.json with the keys it knows alone.
+        shelf = library(self.root, 'shs', music_volume=50)
+        state = self.state(shelf)
+        state.favorites['a'] = 30.
+        state.persist()
+        path = shelf.directory / 'player.json'
+        data = json.loads(path.read_text(encoding='utf-8'))
+        path.write_text(json.dumps(data), encoding='utf-8')
+        self.assertEqual(self.state(shelf).favorites, {'a': 30.})
+        # ...and a build that kept them in player.json hands them over, the later tap of each.
+        path.write_text(json.dumps(dict(data, favorites={'a': -40., 'b': 5.})), encoding='utf-8')
+        state = self.state(shelf)
+        self.assertEqual(state.favorites, {'a': -40., 'b': 5.})
+        state.persist()
+        self.assertEqual(self.state(shelf).favorites, {'a': -40., 'b': 5.})
+
+    def test_a_damaged_file_is_set_aside_and_one_in_use_is_never_written_over(self):
+        from exp_runtime.runtime import FileInUse
+        shelf = library(self.root, 'shs', music_volume=50)
+        state = self.state(shelf)
+        state.favorites['a'] = 30.
+        state.persist()
+        path = shelf.directory / 'favorites.json'
+        good = path.read_bytes()
+        with patch('exp_runtime.menu.read_patiently', side_effect=lambda p: (_ for _ in ()).throw(PermissionError('in use'))
+                   if Path(p).name == 'favorites.json' else Path(p).read_bytes()), self.assertLogs(level='WARNING'):
+            with self.assertRaisesRegex(FileInUse, 'favorites.json'):
+                self.state(shelf)
+        self.assertEqual(path.read_bytes(), good)
+        for raw in (b'{"favorites": {"a"', b'[]', b'\xff\xfe'):
+            path.write_bytes(raw)
+            with self.assertLogs(level='WARNING'):
+                self.assertEqual(self.state(shelf).favorites, {})
+            self.assertEqual(path.with_name('favorites.json.corrupt').read_bytes(), raw)
 
     def test_a_star_is_the_last_tap_a_newer_copys_or_the_one_it_replaced(self):
         from exp_runtime.application import Application

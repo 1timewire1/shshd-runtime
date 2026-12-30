@@ -10,7 +10,7 @@ app hadn't drawn a frame for STILL_S. A C thread writes that one, so it works wh
 
 No question after the computer restarted or the player signed out (the system closed it then), after an update of the app, or when
 Android says the player or an update closed it, unless it stood still. What is asked about waits in `stopped.json` until it is
-answered; after "Not Now" nothing is asked for QUIET_S."""
+answered; "No Thanks" drops it, and nothing is asked for QUIET_S."""
 import faulthandler
 import json
 import logging
@@ -24,7 +24,7 @@ RUNNING, AWAY, FAILED = 'running', 'away', 'failed'
 CRASHED, FROZE, ENDED = 'crashed', 'froze', 'closed by itself'
 STILL_S = 10                        # no frame for this long: the crash record says where the app stands
 BEAT_S = 2                          # how often a frame says the app is alive, and where the player is if that changed
-QUIET_S = 24 * 3600                 # after "Not Now"
+QUIET_S = 24 * 3600                 # after "No Thanks"
 KEEP_S = 14 * 24 * 3600             # an old one isn't asked about any more
 BOOT_SLACK_S = 120                  # two readings of one start of the device can differ by a clock set right in between
 DUMP_MOST = 12_000                  # characters of the crash record in a report
@@ -172,7 +172,7 @@ class CrashWatch:
             self.stopped = waiting
 
     def answered(self, *, declined=False):
-        """The question about the last run is dealt with: nothing of it is kept but when the player said "Not Now"."""
+        """The question about the last run is dealt with: nothing of it is kept but when the player said "No Thanks"."""
         self.stopped = None
         path = self.folder / STOPPED_NAME
         try:

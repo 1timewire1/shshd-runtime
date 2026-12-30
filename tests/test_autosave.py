@@ -41,7 +41,8 @@ class AutosaveTests(unittest.TestCase):
         game = SimpleNamespace(session=session, handle_event=Mock(return_value=True), tick=Mock())
         self.app = SimpleNamespace(
             game=game, screen='game', active=True, pressed=None, busy=False, message='', job=None, autosave_age=0, autosaves_failed=0,
-            unsaved_entry=True, state=SimpleNamespace(checkpoint=Mock(return_value='path')), save_screenshot=Mock(),
+            unsaved_entry=True, state=SimpleNamespace(checkpoint=Mock(return_value='path'), save_refused=None),
+            fixed_window=False, save_screenshot=Mock(),
             refresh_saves=Mock(), flush_drops=Mock(), return_to_menu=Mock(), cancel_pointer=Mock(),
             _sync_menu_music=Mock(), settings=SimpleNamespace(check_for_updates=False), update_prompt=None)
         self.app.autosave = lambda **kwargs: self.module.Application.autosave(self.app, **kwargs)
@@ -54,11 +55,21 @@ class AutosaveTests(unittest.TestCase):
         self.tick(59000)
         self.app.state.checkpoint.assert_not_called()
         self.tick(1500)
-        self.app.state.checkpoint.assert_called_once_with(self.app.game.session, check=False)
+        self.app.state.checkpoint.assert_called_once_with(self.app.game.session, check=True)
         self.assertEqual(self.app.autosave_age, 0)
         self.app.save_screenshot.assert_not_called()                 # only leaving the app photographs the game
         self.tick(30000)
         self.app.state.checkpoint.assert_called_once()
+
+    def test_a_phones_save_each_minute_is_not_read_back_and_leaving_says_when_it_was_refused(self):
+        self.app.fixed_window, self.app.game.tell = True, Mock()
+        self.tick(61000)
+        self.app.state.checkpoint.assert_called_once_with(self.app.game.session, check=False)
+        self.app.state.save_refused = 'why'
+        self.app.autosave()
+        self.app.game.tell.assert_not_called()
+        self.app.autosave(screenshot=True)
+        self.app.game.tell.assert_called_once_with('Not Saved', 'why')
 
     def test_a_save_due_in_a_minigame_waits_for_its_end(self):
         """Not native (owner, 2026-11-16): a save is a stalled frame, 109 ms on the g54 in the Diss Battle."""
@@ -70,7 +81,7 @@ class AutosaveTests(unittest.TestCase):
             self.app.state.checkpoint.assert_not_called()
             self.app.game.session.pending = SimpleNamespace(name='dialogue')
             self.tick(16)                                             # the game over: saved at once
-            self.app.state.checkpoint.assert_called_once_with(self.app.game.session, check=False)
+            self.app.state.checkpoint.assert_called_once_with(self.app.game.session, check=True)
             self.assertEqual(self.app.autosave_age, 0)
             self.app.state.checkpoint.reset_mock()
 

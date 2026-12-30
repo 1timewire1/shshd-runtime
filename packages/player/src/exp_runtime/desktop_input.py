@@ -16,6 +16,7 @@ from .fonts import TextStyle, layout_label
 from .hd_layout import FRAME_TO_COLUMN, HdLayouts
 from .input_hints import preview_answer
 from .menu import MenuStrings
+from .on_first_use import on_first_use
 from .text_input import CURSOR_FONT, NAME_FONT
 from .ui_assets import Rect, read_ui
 
@@ -81,10 +82,11 @@ def prompt_scale(name):
 
 
 class InputRenderer:
+    canvas = on_first_use(lambda self: pygame.Surface((320 * self.scale, 480 * self.scale), pygame.SRCALPHA).convert_alpha())
+
     def __init__(self, resources, text_renderer, artwork, scale=1):
         self.resources, self.text, self.art = resources, text_renderer, artwork
         self.scale = scale
-        self.canvas = pygame.Surface((320 * scale, 480 * scale), pygame.SRCALPHA).convert_alpha()
         self.pending_background = None
         self.pending_background_origin = (160, 180)
         self.edge_bar = None

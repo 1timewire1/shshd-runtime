@@ -8,6 +8,7 @@ from .desktop_pause import draw_pause_gear
 
 from .fonts import TextStyle
 from .menu import MenuStrings
+from .on_first_use import on_first_use
 from .ui_assets import Rect, read_ui
 
 
@@ -23,11 +24,10 @@ def panel_theme(session):
 
 
 class CharacterPickerRenderer:
+    canvas = on_first_use(lambda self: pygame.Surface((320, 480), pygame.SRCALPHA).convert_alpha())
+
     def __init__(self, resources, text_renderer, artwork):
         self.resources, self.text, self.art = resources, text_renderer, artwork
-        # SRCALPHA: the background is composited separately by Desktop, at
-        # real window resolution -- see desktop_dialogue.py's DialogueRenderer.
-        self.canvas = pygame.Surface((320, 480), pygame.SRCALPHA).convert_alpha()
         self.hint = None
         self.pending_background = None
         self.pending_background_origin = (160, 180)
@@ -108,9 +108,10 @@ class HdCharacterPickerRenderer:
     TITLE_CENTER = (384, 233)
     PANEL = (0, 120, 384, 240)          # frame units
 
+    canvas = on_first_use(lambda self: pygame.Surface((768, 1024), pygame.SRCALPHA).convert_alpha())
+
     def __init__(self, resources, text_renderer, artwork):
         self.resources, self.text, self.art = resources, text_renderer, artwork
-        self.canvas = pygame.Surface((768, 1024), pygame.SRCALPHA).convert_alpha()
         self.footer_text = ''
         self.pending_background = None
         self.pending_background_origin = (160, 180)
@@ -277,9 +278,10 @@ class CodCharacterPickerRenderer(CharacterPickerRenderer):
         from .desktop_ch_ui import ChUi
         return ChUi.of(self.resources)
 
+    canvas = on_first_use(lambda self: pygame.Surface((320 * self.U, 480 * self.U), pygame.SRCALPHA).convert_alpha())
+
     def __init__(self, resources, text_renderer, artwork):
         super().__init__(resources, text_renderer, artwork)
-        self.canvas = pygame.Surface((320 * self.U, 480 * self.U), pygame.SRCALPHA).convert_alpha()
         self.footer_text = ''
 
     def available(self):

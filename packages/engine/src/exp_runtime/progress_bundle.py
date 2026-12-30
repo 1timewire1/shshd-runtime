@@ -313,6 +313,36 @@ def find_backups(folders, read, wanted):
     return sorted(found, key=when, reverse=True), sorted(newer, key=when, reverse=True)
 
 
+# shshd-runtime (owner, 2026-12-29): the backups the app makes by itself, before a sync or a restore, of which the newest of
+# each game's are kept. By their own file name, so that one a player renamed to keep is theirs.
+AUTOMATIC = re.compile(r'.+ \d{4}-\d\d-\d\d \d{6} \((before sync|before restore)\)\.zip')
+AUTOMATIC_KEPT = 10
+
+
+def drop_old_backups(made, manifest, restoring=None):
+    """Delete the oldest of the automatic backups of `made`'s game (its own, or a library's whole ones) beside it, past
+    AUTOMATIC_KEPT; never `made`, nor `restoring`, a backup about to be put back. A backup the player made stays, and one
+    that can't be read or deleted."""
+    whose = lambda other: (other.get('game'), other.get('scope'))
+    spared = {Path(path).resolve() for path in (made, restoring) if path is not None}
+    kept = []
+    for path in Path(made).parent.glob('*.zip'):
+        try:
+            if AUTOMATIC.fullmatch(path.name) and path.resolve() != Path(made).resolve():
+                other = read_manifest(path)
+                if other.get('note') in ('before sync', 'before restore') and whose(other) == whose(manifest):
+                    kept.append((str(other.get('created')), path))
+        except (OSError, BundleError):
+            continue
+    for _, path in sorted(kept, key=lambda item: item[0], reverse=True)[AUTOMATIC_KEPT - 1:]:
+        if path.resolve() in spared:
+            continue
+        try:
+            path.unlink()
+        except OSError as error:
+            logging.warning('Could not delete the old backup %s: %s', path.name, error)
+
+
 def read_manifest(path):
     """A bundle's manifest, checked; BundleError if it is not a progress bundle this version reads."""
     try:

@@ -640,7 +640,7 @@ class ReportPage:
             card.text(layer, line, 384, body + 35 + index * px * 1.25, px, card.TEXT_COLOR, center=True)
         foot = top + height - 71
         if self.stage in ('ask', 'offer'):
-            two = (('Send Without', WITHOUT), ('Include Episode', INCLUDE)) if self.stage == 'ask' else (('Not Now', LATER_ON), ('Report It', START))
+            two = (('Send Without', WITHOUT), ('Include Episode', INCLUDE)) if self.stage == 'ask' else (('No Thanks', LATER_ON), ('Report It', START))
             for x, width, (label, command) in ((PANEL_X + 14, 262, two[0]), (PANEL_X + PANEL_W - 14 - 290, 290, two[1])):
                 buttons.append((card.button(layer, pygame.Rect(x, foot, width, 58), label, orange=command in (INCLUDE, START),
                                             lit=self.lit(command)), (command,)))

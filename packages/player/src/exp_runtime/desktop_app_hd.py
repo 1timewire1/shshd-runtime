@@ -345,7 +345,7 @@ class AppOptions:
         menu, state = self.menu, self.menu.state
         return (repr(sorted(settings.items())), dark_mode.on(), state.screen, state.scroll, state.drag, state.focus, menu.pressed,
                 menu.frame_height, getattr(menu, 'top_pad', 0), getattr(menu, 'bottom_pad', 0),
-                repr(menu.row_pages), repr(menu.text_pages))
+                repr(menu.row_pages), repr(menu.row_texts), repr(menu.text_pages))
 
     # -- what a row does ---------------------------------------------------------------------------------------
 
@@ -743,7 +743,7 @@ class AppOptions:
                     restored_options = bundle_options(bundle) or {}
                     with app.opened_library(game) as (library, state):
                         kept = {key: current[key] for key in restored_options if key in current}
-                        app.back_up_progress(library, app.player_data(state), note='before restore',
+                        app.back_up_progress(library, app.player_data(state), note='before restore', restoring=path,
                                              options=kept or None)
                         into = newer_copies(library.episodes)
                         restored, player = restore_bundle(library.directory, bundle, game, into)

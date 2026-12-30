@@ -36,6 +36,7 @@ from .ui_assets import UIAssetError
 from .vector_text import system_font_path
 
 from .hd_scale import S
+from .on_first_use import on_first_use
 FRAME = (768, 1024)
 BLUE = (41, 104, 221)
 # Arial Bold (the fallback when Arial Rounded MT Bold is not installed) sets the same text about 1% narrower
@@ -74,9 +75,10 @@ class HdMessageRenderer:
     BUBBLE_THEME = 1                            # setBubbleSex(1)
     TITLE_FADE = False
 
+    canvas = on_first_use(lambda self: pygame.Surface((FRAME[0] * S, FRAME[1] * S), pygame.SRCALPHA).convert_alpha())
+
     def __init__(self, resources, art):
         self.resources, self.art = resources, art
-        self.canvas = pygame.Surface((FRAME[0] * S, FRAME[1] * S), pygame.SRCALPHA).convert_alpha()
         self.pending_background = None
         self.pending_background_origin = (160, 180)
         self.footer_text = ''

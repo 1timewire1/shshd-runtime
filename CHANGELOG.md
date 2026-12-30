@@ -50,6 +50,8 @@
 
 ### Changed
 
+- The backups made by themselves before a sync or a restore: the newest 10 of each game are kept. Yours are never removed.
+- Favorites have a file of their own (`favorites.json`), so opening an older version on the same library doesn't lose them.
 - Less memory after looking through an episode list in several sorts: each one shown kept its rows' pictures until the
   game was left (seven sorts and a story took 1 GB on a PC; about half that now).
 - Less memory in a long sitting, on phones and iPad above all: only the last 80 episode pictures, the last 32 MB read from
@@ -98,6 +100,16 @@
 
 ### Fixed
 
+- A damaged autosave no longer begins the story again while another good copy is there: Continue opens the newest one (your
+  other saved game, Undo's or the Decision Tree's), and says so.
+- A place in a story that can't be saved says so as you leave it, with how old your last good save is.
+- A story uses less memory (about 70 MB less while it's played, 100 MB less once left, on a PC): each kind of screen is made
+  when it's first shown, and the main menu no longer holds the last story's pictures.
+- The Unread sort no longer stutters while lines are still being counted.
+- Find Receiver says what to check when nothing is found after 15 seconds.
+- Edit Names asks before a changed name is dropped by Back.
+- DSi Backgrounds covers every Creator story on the game's own locations, whichever version made it.
+- A Creator story made before v1.3.0 only replaces another of the same title: they all had one episode number.
 - Episode lists: a button tapped while the list still glides answers, instead of only stopping the list.
 - Android: the app no longer moves down by the status bar's height while the keyboard is up in Edit Names.
 - One damaged entry in a game's saved names or options costs that entry alone, not every name (or the trophies and finished

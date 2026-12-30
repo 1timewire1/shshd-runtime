@@ -109,6 +109,7 @@ from .addon_features import game_table
 
 # G3 (owner, 2026-11-29): this player's own questions over a story, in the game's window: their menus and Yes actions
 LOAD_ASK, SAVE_ASK, REWIND_ASK, ASK_ACTIONS = CUSTOM_MENUS + 10, CUSTOM_MENUS + 11, CUSTOM_MENUS + 12, 90000
+TOLD = CUSTOM_MENUS + 14            # Desktop.tell
 OPEN_ASK = CUSTOM_MENUS + 13        # a cross-game link's "Open <game>?" (ROADMAP 3.67)
 REWIND_WARNING = 'Your game goes back to this choice. Progress since then will be lost.'
 LOAD_WARNING = 'Your game goes back to where you saved it. Progress since then will be lost.'
@@ -1290,6 +1291,22 @@ class Desktop:
         if leash is not None and (leash.holds_cast or leash._prefetch is not None):
             leash.drop_cast()
             leash._cast_look = None
+
+    def release_pictures(self):
+        """Let go of the pictures a story left for Resume holds (audit SPD-3; owner, 2026-12-29: about 90 MB of them stood
+        at the main menu until the next story): its backgrounds and portraits, the screens' canvases, the pause menu's last
+        page. The story itself stays as it is, and draws them again if it's resumed."""
+        from .episode_thumbnails import release_episode_caches
+        from .on_first_use import let_go
+        self.images.clear()
+        self.__dict__.pop('_dsi_screens', None)
+        self._background_layer_cache, self._frame_backdrop_cache, self._pause_card = None, (None, {}), None
+        for renderer in list(vars(self).values()):
+            let_go(renderer)
+        for arena in (self.nr_arena_renderer, self.x360_arena_renderer):
+            arena._frame_scaled = arena._layer_scaled = None
+        self.pause_hd.shown = self.pause_hd.drawn = None
+        release_episode_caches()
 
     def take_pause_song(self):
         """The menu's song if the pause menu is playing it (not fading): the main menu keeps it going, where the
@@ -7552,6 +7569,16 @@ class Desktop:
         self._asked = {number: action}
         self.notice_ms, self.notice_focus = 0, None
         self.notice_stack.queue(menu)
+
+    def tell(self, title, message):
+        """Something the player should know, in the game's window with an OK; without the game's windows, as a notice."""
+        if self.notice_stack is None:
+            self._notice(message)
+            return
+        self.notice_data.add_window(TOLD, title, message, (('OK', ((BACK, 0),)),))
+        self.notice_ms, self.notice_focus = 0, None
+        if TOLD not in self.notice_stack.stack:
+            self.notice_stack.queue(TOLD)
 
     def save_ready(self):
         """F6: whether Save Progress is offered: a story under way (not ended, not stopped by an error)."""

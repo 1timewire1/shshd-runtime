@@ -43,7 +43,7 @@ from .launcher import APP_NAME
 from .games import GAMES, game_id, has_translated_minigames
 from .ui_sound import UiSounds
 from .music_stream import FADE_MS
-from .menu import (EPISODE_HEADER_HEIGHT, EPISODE_ROW_HEIGHT, MenuState, kept_names, kept_store, kept_tables,
+from .menu import (EPISODE_HEADER_HEIGHT, EPISODE_ROW_HEIGHT, SPARE_COPIES, MenuState, kept_names, kept_store, kept_tables,
                    SHARED_PREFERENCES, accepted_preferences, default_library, group_episodes, preference_defaults,
                    remember_library, shared_preference)
 from .minigames import MINIGAMES
@@ -104,7 +104,7 @@ def folder_lines(path, width=34):
 
 
 # Storage's parts of a library folder: (label, its names in the folder); `content/` is split by its files' kind.
-STORAGE_PARTS = (('Episodes', ('library.json',)), ('Saved games', ('saves', 'player.json', 'replays', 'arcade.json', 'arcade-log.jsonl')), ('Decision Tree', ('dtsaves', 'dtview', 'dtview_tree.json')),
+STORAGE_PARTS = (('Episodes', ('library.json',)), ('Saved games', ('saves', 'player.json', 'favorites.json', 'replays', 'arcade.json', 'arcade-log.jsonl')), ('Decision Tree', ('dtsaves', 'dtview', 'dtview_tree.json')),
                  ('Previews', ('thumbs',)), ('HD art', ('hd_twins',)), ('Fonts', ('fonts',)))
 # Verify Library's names for the manifest's own files (not episodes).
 APP_FILES = (('apk', 'The Android app'), ('ipa', 'The iOS app'), ('hd_ipa', 'The SHS HD app'),
@@ -149,7 +149,7 @@ FOLDER_LABEL = 22               # the rows' value: a longer folder name is short
 # already has a library. Nothing was imported.", the iPad, 2026-11-22).
 LIBRARY_PARTS = ('library.json', 'content', 'saves', 'dtsaves', 'dtview', 'dtview_tree.json', 'player.json', 'thumbs',
                  'hd_twins', 'sd_portraits', 'fonts', 'derived', 'dsi_backgrounds.json', 'content_checks.json', 'ended_saves.json',
-                 'player.json.corrupt', 'player.json.newer', 'arcade.json', 'arcade.json.corrupt', 'arcade-log.jsonl', 'replays',
+                 'player.json.corrupt', 'player.json.newer', 'favorites.json', 'favorites.json.corrupt', 'arcade.json', 'arcade.json.corrupt', 'arcade-log.jsonl', 'replays',
                  'split-pending.json', 'set_aside')      # (Mini-Games: Endless' scores, the games kept to play again)
 LIBRARY_STAGES = ('.sync-', '.sync-send-', '.restore-', '.merge-', '.exp-import-', '.player-', '.library-', '.checks-',
                   '.ended-', '.arcade-', '.dtview-')
@@ -1833,14 +1833,16 @@ class Application:
             data['warp_unlocked'] = state.warp_unlocked
         return data
 
-    def back_up_progress(self, library, player, note='', scope=None, **bundle):
+    def back_up_progress(self, library, player, note='', scope=None, restoring=None, **bundle):
         """Back Up Progress: the library's saved games, Decision Trees and names into a new file in backup_folder.
         `bundle` passes write_bundle's keep / options (a sync's backup of what it overwrites). With a game's `scope`
         (Back Up Progress in a game; owner, 2026-12-09, ROADMAP 3.69), that game's files alone, named after it, a
-        version 2 bundle (`player`: player_data's part of it). Returns (its file, its manifest)."""
+        version 2 bundle (`player`: player_data's part of it). One made before a sync or a restore (`note`) takes the place
+        of the oldest of those kept (progress_bundle.drop_old_backups), never of `restoring`, the backup about to be put
+        back. Returns (its file, its manifest)."""
         from datetime import datetime
         from .data_scope import file_title
-        from .progress_bundle import write_bundle
+        from .progress_bundle import drop_old_backups, write_bundle
         self.progress_text = 'Packing saved games...'
         stamp = datetime.now().strftime('%Y-%m-%d %H%M%S')
         own = scope is not None and not scope.whole
@@ -1853,7 +1855,10 @@ class Application:
                 bundle['mini_games'] = scope.owns_mini_game
             bundle.update(keep=scope.owns if keep is None else (lambda name: keep(name) and scope.owns(name)),
                           scope=dict(key=scope.key, title=scope.title, packs=scope.packs))
-        return target, write_bundle(library.directory, library.game_id, player, titles, target, note=note, **bundle)
+        manifest = write_bundle(library.directory, library.game_id, player, titles, target, note=note, **bundle)
+        if note:
+            drop_old_backups(target, manifest, restoring)
+        return target, manifest
 
     def start_back_up(self):
         scope = self.data_scope('back_up')
@@ -1975,12 +1980,12 @@ class Application:
         check_bundle(path, library.game_id)             # (a damaged one: said, before anything is written)
         into = newer_copies(library.episodes)
         if scope is not None and not scope.whole:
-            self.back_up_progress(library, player, note='before restore', scope=scope)
+            self.back_up_progress(library, player, note='before restore', scope=scope, restoring=path)
             self.progress_text = 'Restoring...'
             return (*restore_part(library.directory, path, library.game_id, scope.owns, scope.owns_mini_game,
                                   into=into), None, scope)
         restored = bundle_options(path)
-        self.back_up_progress(library, player, note='before restore',
+        self.back_up_progress(library, player, note='before restore', restoring=path,
                               options={key: options[key] for key in restored if key in options}
                               if restored and options else None)
         self.progress_text = 'Restoring...'
@@ -3756,8 +3761,8 @@ class Application:
             self.picker = None                          # (Trophies, built before a trophy was won since)
         reading = Application.unread_reading(self) if sort == UNREAD else None
         if old is not None and reading is not None and (getattr(old.model, 'reading_signature', None) != reading[2]
-                                                        or not old.model.unread_settled()):
-            self.picker = None                          # (Unread, built before more was read, or before every count was in)
+                                                        or old.model.unread_due()):
+            self.picker = None                          # (Unread, built before more was read, or before the last count was in)
         favorites = frozenset(Application.favorite_ids(self)) if sort == FAVORITES else None
         if (old is not None and favorites is not None and self.screen != 'picker'
                 and getattr(old.model, 'starred', None) != favorites):
@@ -4858,7 +4863,7 @@ class Application:
                     self.refresh_saves()
                     self.message = STORY_IN_USE if episode in self.saves_waiting else SAVE_BACK
                     return
-                path = self.state.resume_path(episode) if resume else None
+                path, spare = self.state.resume_path(episode) if resume else None, None
                 try:
                     session = self.state.session(episode, resume=resume)
                 except NewerSaveError:
@@ -4876,7 +4881,13 @@ class Application:
                     if path is None:
                         raise
                     self.discard_unloadable_save(path)
-                    return
+                    # (another copy of the story opens in its place, and says so; owner, 2026-12-29: audit WIP-9)
+                    found = self.state.spare_session(episode)
+                    if found is None:
+                        return
+                    session, spare = self.state.session(episode, loaded=found[0]), SPARE_COPIES[found[1]]
+                    self.message = ''
+                    self._attempt(lambda: self.state.checkpoint(session))       # (a save of its own again, from now)
             # A fresh renderer per episode prevents local image IDs from
             # accidentally reusing the previous episode's cached artwork; the last episode's view and art leave the
             # renderers' method caches with it (episode_thumbnails.release_episode_caches).
@@ -4902,6 +4913,8 @@ class Application:
                                 device_vibration_enabled=self.state.device_vibration,
                                 episode_title=(session.resources.record['titles'][0] if isinstance(arcade, str)
                                                else self.state.title(session.resources.record)), on_menu_page=self.show)
+            if not arcade and not load_path and spare:
+                self.game.tell('Earlier Save', spare)
         arcade = plays_arcade(self.game)
         self.stop_menu_music()
         read = getattr(self.state, 'read_lines', None)
@@ -5037,8 +5050,11 @@ class Application:
                 or getattr(session, 'broken', False) is True):
             return None
         try:
-            path = self.state.checkpoint(session, check=screenshot)     # (as the app is left; not each minute's)
+            # (as the app is left; each minute's on a computer too: about 10 ms, which a phone would show)
+            path = self.state.checkpoint(session, check=screenshot or not self.fixed_window)
             if screenshot:
+                if isinstance(self.state.save_refused, str):
+                    self.game.tell('Not Saved', self.state.save_refused)
                 self.save_screenshot()
             self.refresh_saves(only=session.resources.record['id'])     # (its own save alone changed)
             self.autosaves_failed = 0
@@ -5166,6 +5182,16 @@ class Application:
         self.warp_notice_due = False
         return True
 
+    save_notice_due = None          # what to say of a story's save that would not load again, once the main menu is up
+
+    def show_save_notice(self):
+        """The notice a story left without a save of its place is due (MenuState.save_refused)."""
+        shell = self.shell
+        if (self.save_notice_due and self.screen == 'main' and shell is not None and shell.stage == 'main'
+                and not shell.overlay_active and not shell.pause_open and not shell.fading):
+            text, self.save_notice_due = self.save_notice_due, None
+            shell.notify('Not Saved', text)
+
     def show_warp_notice(self):
         """The notice Football Season's unlock left due, once the main menu is up with nothing over it."""
         shell = self.shell
@@ -5228,6 +5254,7 @@ class Application:
             self.game.session.grid_pointer('cancel')
         end = None if arcade else self.end_menu_backdrop()
         checkpoint = None if arcade else self._attempt(lambda: self.state.checkpoint(self.game.session))
+        refused = self.state.save_refused if checkpoint is not None else None
         self.save_screenshot()
         # A live session retains its mixer stream and playhead through menu
         # navigation. A fresh Desktop or explicit save load selects a new cue.
@@ -5263,10 +5290,16 @@ class Application:
             return
         self.history = []
         self.show('main', remember=False)
+        if self.game is not None:
+            self.game.release_pictures()
         if end is not None:
             self.shell.show_end_menu(*end)
         elif pause_box is not None and self.shell is not None:
             self.shell.zoom_out(pause_box)
+        if isinstance(refused, str) and end is None:
+            self.save_notice_due = refused
+            if self.shell is None:
+                self.message, self.save_notice_due = refused, None
         if kept is not None and self.shell is not None:
             self.stop_menu_music()
             self.menu_sound = kept
@@ -5754,6 +5787,8 @@ class Application:
             Application.offer_stopped_report(self)
         if getattr(self, 'warp_notice_due', False):
             self.show_warp_notice()
+        if getattr(self, 'save_notice_due', None):
+            self.show_save_notice()
         if getattr(self, 'sync', None) is not None:
             self.sync.tick()                # in a game's menus or the chooser's Options
         pages = Application.open_name_pages(self)
