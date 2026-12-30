@@ -196,9 +196,22 @@ def merged(places):
     return found
 
 
-def write(indexes, out=OUT):
-    digests = merged(indexes)
-    data = b''.join(sorted({bytes.fromhex(sha[:16]) for sha in digests}))
+def listed(path):
+    """The digests a list made by `write` holds."""
+    space = {}
+    if path.is_file():
+        exec(path.read_text(encoding='utf-8'), space)       # (this repository's own file)
+    data = base64.b64decode(''.join(space.get('DIGESTS', '').split()))
+    return {data[at:at + 8] for at in range(0, len(data), 8)}
+
+
+def write(indexes, out=OUT, force=False):
+    """The app's list from the indexes. A file it had and they don't stops it: an index was left out, or a drive wasn't there."""
+    now, before = {bytes.fromhex(sha[:16]) for sha in merged(indexes)}, listed(out)
+    print(f'{len(now - before)} new, {len(before - now)} gone')
+    if before - now and not force:
+        raise SystemExit('Nothing was written: give every index, or --force to let the gone ones go.')
+    data = b''.join(sorted(now))
     text = base64.b64encode(data).decode('ascii')
     lines = '\n'.join(text[at:at + 120] for at in range(0, len(text), 120))
     out.write_text('"""Made by tools/known_files.py: see known_files.py. The first eight bytes of each file\'s SHA-256, in order, as base64."""\n'
@@ -228,6 +241,7 @@ def main():
     one.add_argument('--skip', nargs='*', default=[], help='folder names not to go into')
     one = commands.add_parser('write')
     one.add_argument('indexes', nargs='+')
+    one.add_argument('--force', action='store_true', help='also where files of the list before are gone')
     one = commands.add_parser('find')
     one.add_argument('index')
     one.add_argument('ids', nargs='+')
@@ -235,7 +249,7 @@ def main():
     if options.command == 'scan':
         scan(options.index, options.roots, options.skip)
     elif options.command == 'write':
-        write(options.indexes)
+        write(options.indexes, force=options.force)
     else:
         find(options.index, options.ids)
 

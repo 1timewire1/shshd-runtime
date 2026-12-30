@@ -22,8 +22,8 @@ same file is stored once a month.
 1.5 MB a report, 6 an hour from one network address (kept only as a daily hash), 100 a day from everyone. Past them, when a count
 can't be kept, or with the variable `CLOSED` set to `yes`, the Worker turns reports away and the app keeps them for another day.
 Reports sent all at once are counted in the Worker's memory too, since the KV store is read and written a moment apart. Each of
-Cloudflare's places runs its own copy, so a flood from many countries at once can still pass the day's 100: that is what
-`CLOSED` is for. Only `application/json` is read, so a web page can't send one from its visitors' browsers.
+Cloudflare's places runs its own copy, so the day's 100 is also counted by the repository's own issue numbers, which all of them
+see. `CLOSED` stops everything. Only `application/json` is read, so a web page can't send one from its visitors' browsers.
 
 Files: only what an accepted report named, at the size it named; one episode of up to 50 MB, 50 MB for a report's other files
 together, 40 files a day. Labels are the two games and the five systems, nothing else. Text from a report is shown as written:

@@ -52,6 +52,7 @@ async function take(request, env, report) {
   const hour = `a:${sender}:${now.getUTCHours()}`, whole = `d:${day}`
   const room = await taken(env, [[hour, PER_HOUR, 2 * 3600], [whole, PER_DAY, 2 * DAY]])
   if (room !== true) return room
+  if (await dayIsFull(env, day)) return reply(429, 'too many')
 
   // (one after the other: two changes to a repository at once turn one away)
   const picture = await keep(env, report, day, 'pictures', 'jpg', report.picture)
@@ -80,7 +81,7 @@ async function taken(env, counts) {
   // (nothing waits from here to `lately.set`)
   const now = counts.map(([key], at) => Math.max(kept[at], lately.get(key) || 0) + 1)
   if (now.some((number, at) => number > counts[at][1])) return reply(429, 'too many')
-  if (lately.size > 5000) lately.clear()
+  if (lately.size > 5000) for (const key of lately.keys()) if (key.startsWith('a:')) lately.delete(key)       // (never the day's)
   counts.forEach(([key], at) => lately.set(key, now[at]))
   const written = await Promise.all(counts.map(([key, , seconds], at) => put(env, key, now[at], seconds, true)))
   // A count that can't be kept (the day's writes are used up) limits nothing: turned away, and the app tries another day.
@@ -115,14 +116,16 @@ async function digest(text) {
 
 // -- the report ------------------------------------------------------------------------------------------------------
 
-const words = (value, most) => typeof value === 'string' ? value.slice(0, most) : ''
+// (no control characters, nor what turns writing round: a report is read in a terminal too)
+const CONTROLS = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g
+const words = (value, most) => typeof value === 'string' ? value.replace(CONTROLS, '').slice(0, most) : ''
 const plain = value => ['string', 'number', 'boolean'].includes(typeof value) || value === null
 
 // Only the fields a report has, each cut to its size. Throws on anything else.
 function checked(data) {
   if (data === null || typeof data !== 'object' || data.v !== 1 || !/^[0-9a-f]{32}$/.test(data.id)) throw new Error('report')
   const flat = (value, most) => Object.fromEntries(Object.entries(value && typeof value === 'object' ? value : {})
-    .slice(0, 80).map(([key, item]) => [key.slice(0, 40), (plain(item) ? String(item) : JSON.stringify(item)).slice(0, most)]))
+    .slice(0, 80).map(([key, item]) => [words(key, 40), words(plain(item) ? String(item) : JSON.stringify(item), most)]))
   const story = data.story && typeof data.story === 'object' ? data.story : {}
   const { history, ...place } = story
   const list = (value, count, most) => (Array.isArray(value) ? value : []).slice(0, count).map(item => words(item, most))
@@ -232,6 +235,19 @@ async function keep(env, report, day, folder, kind, content) {
     console.log(folder, answer.status)
   } catch (error) { console.log(folder, String(error)) }
   return null
+}
+
+// Whether the day has its reports by the repository's own count, which every copy of the Worker sees at once (`taken`'s doesn't):
+// the newest issue's number less what it was as the day's first report came.
+async function dayIsFull(env, day) {
+  try {
+    const answer = await github(env, 'GET', 'issues?state=all&sort=created&direction=desc&per_page=1')
+    if (!answer.ok) return false
+    const newest = (await answer.json())[0]?.number || 0, first = await env.LIMITS.get('i:' + day)
+    if (first !== null) return newest - Number(first) >= PER_DAY
+    await env.LIMITS.put('i:' + day, String(newest), { expirationTtl: 2 * DAY })
+  } catch (error) { console.log('count', String(error)) }
+  return false
 }
 
 async function makeIssue(env, report, picture, save) {

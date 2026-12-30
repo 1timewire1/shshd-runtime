@@ -9,6 +9,7 @@ import json
 import logging
 import os
 from pathlib import Path
+import re
 import shutil
 import tempfile
 
@@ -125,7 +126,7 @@ class AppSettings:
             self.test_channel = data['test_channel']
         self.mini_games = data.get('mini_games') is True
         address = data.get('report_address')
-        if isinstance(address, str) and (not address or address.startswith(('https://', 'http://127.0.0.1'))):
+        if isinstance(address, str) and re.fullmatch(r'(?:http://127\.0\.0\.1(?::\d{1,5})?/?)?', address):     # (this computer's: REP-14)
             self.report_address = address
         if isinstance(data.get('report_name'), str):
             self.report_name = data['report_name'][:REPORT_NAME_MOST]

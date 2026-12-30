@@ -62,6 +62,7 @@ class ContentsTests(unittest.TestCase):
                            ('/run/media/pat/USB/x.zip', '<folder>/x.zip'), ("/Volumes/Pat's Drive/a/x.zip", '<folder>/x.zip'),
                            ('file:///home/pat/x.exp', '<folder>/x.exp'),
                            ('from C:/Pat Lee/x.exp to D:/Pat Lee/y.exp', 'from <folder>/x.exp to <folder>/y.exp'),
+                           (r'C:\Users\pat.lee', '<folder>'), (r'D:\stuff\pat.lee', '<folder>'),
                            ('/var/mobile/Containers/Data/Application/0A1B/Documents/x.exp', '<folder>/x.exp')):
             self.assertEqual(scrubbed(told, ()), left, told)
         for told in ('https://github.com/a/b/c.exp', 'and/or 12/29, SHS / CoD', '2026-12-29 16:02:29,123 WARNING x', 'foo::bar',
@@ -191,6 +192,31 @@ class ContentsTests(unittest.TestCase):
         self.assertEqual((report['comment'], report['log'], report['story']['open_minutes'] >= 0), ('x', '', True))
         self.assertNotIn('episode', report['story'])
 
+    def test_lines_that_come_by_the_clock_do_not_push_an_error_out(self):
+        with tempfile.TemporaryDirectory() as folder:   # (audit REP-15: 57 of an iPad's filled the log a report takes)
+            (Path(folder) / safety.LOG_NAME).write_text(
+                '2026-12-30 10:00:00,1 ERROR Broke\nTraceback\n' + ''.join(
+                    f'2026-12-30 10:00:01,{n} WARNING iOS view: {{"n": {n}, "x": "{"y" * 600}"}}\n' for n in range(1000)), encoding='utf-8', newline='\n')
+            text = problem_report.log_end(folder)
+        self.assertTrue(text.startswith('2026-12-30 10:00:00,1 ERROR Broke\nTraceback\n'))
+        self.assertEqual((text.count('iOS view'), '"n": 999' in text), (problem_report.ROUTINE_KEPT, True))
+
+    def test_nothing_private_goes_in_any_field(self):
+        # Audit TEST-11: `scrubbed` had its tests, and none that a report's log and error go through it.
+        path = r'C:\Users\Pat Lee\AppData\x\settings.json'
+        game = SimpleNamespace(session=SimpleNamespace(resources=SimpleNamespace(record=None)), error=f'Denied: {path} by pat@example.invalid')
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(problem_report, 'account_names', lambda: {'Pat Lee'}):
+            (Path(folder) / safety.LOG_NAME).write_text(f'1 2 WARNING {path} 192.168.1.4 pat@example.invalid Pat Lee\n', encoding='utf-8')
+            report = build(stand_in(screen='game', game=game), folder)
+        self.assertIn('settings.json', report['log'])
+        self.assertIn('Denied', report['story']['error'])
+        for private in ('Pat', '192.168', '@example', 'AppData'):
+            self.assertNotIn(private, json.dumps(report))
+
+    def test_a_case_journal_is_the_storys_own(self):
+        own = {'{quest 5.1 lines 1}': 'Ask the neighbours', 'Love Machine': 'Dex', '$USR': 'Pat', 'scratch': 'Rover'}
+        self.assertEqual(problem_report.typed_names(SimpleNamespace(names=own, name_sets={})), {'Pat': '$USR', 'Rover': 'scratch'})
+
     def test_only_the_logs_end_goes_from_a_whole_line(self):
         with tempfile.TemporaryDirectory() as folder:
             (Path(folder) / safety.LOG_NAME).write_text('\n'.join(f'line {n}' for n in range(2000)), encoding='utf-8')
@@ -231,6 +257,55 @@ class OutboxTests(unittest.TestCase):
     def test_a_reply_says_what_becomes_of_the_report(self):
         self.assertEqual([outcome(s) for s in (200, 201, 400, 413, 429, 500, 503, None)],
                          [SENT, SENT, REFUSED, REFUSED, LATER, LATER, LATER, LATER])
+
+    def test_only_the_relays_own_words_are_its_thanks(self):
+        # Audit REP-6: a filter's page answered 200 in the relay's place, and the report was deleted as sent.
+        import http.server
+        import threading
+
+        class Filter(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.rfile.read(int(self.headers['Content-Length']))
+                status, words = {'/page': (200, b'<html>Blocked'), '/moved': (302, b''), '/relay': (201, b'thank you')}[self.path]
+                self.send_response(status)
+                self.send_header('Location', '/relay')
+                self.end_headers()
+                self.wfile.write(words)
+
+            def do_GET(self):
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b'thank you')
+
+            def log_message(self, *_):
+                pass
+        server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Filter)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        with self.assertLogs(level='WARNING'):
+            self.assertEqual([problem_report.post(f'http://127.0.0.1:{server.server_port}/{page}', b'{}').result(timeout=20)
+                              for page in ('page', 'moved', 'relay')], [None, 302, 201])
+        self.assertEqual(outcome(302), LATER)
+
+    def test_one_the_relay_cannot_take_does_not_hold_back_the_rest(self):
+        for n in range(3):                              # (audit REP-9)
+            self.outbox().submit(self.report(n))
+        outbox = self.outbox(502, 201, 201)
+        outbox.start()
+        self.settle(outbox)
+        self.assertEqual((len(self.sent), len(outbox.waiting())), (3, 1))
+
+    def test_a_file_the_relay_will_not_have_is_given_up_after_days(self):
+        self.outbox(201, 409).submit(self.report(1), [('ab' * 32, b'one')])
+        for status, days, left in ((201, 0, 1), (409, 0, 1), (None, 9, 1), (503, 9, 1), (409, 9, 0)):
+            outbox = self.outbox(status, 409)
+            for path in outbox.waiting_files():
+                os.utime(path, (time.time() - days * 86400,) * 2)
+            outbox.start()
+            with self.assertLogs(level='WARNING') if not left else mock.patch.object(problem_report, 'FILE_DAYS', problem_report.FILE_DAYS):
+                self.settle(outbox)
+            self.assertEqual(len(outbox.waiting_files()), left, (status, days))
 
     def test_a_taken_report_is_deleted_and_one_written_offline_goes_at_the_next_start(self):
         outbox = self.outbox(None)
@@ -401,6 +476,14 @@ class PageTests(unittest.TestCase):
         page.outbox.tick()
         self.assertEqual({file['sent'] for file in json.loads(self.transport.call_args.args[1])['files']}, {'kept back', 'too large'})
         self.assertEqual(page.outbox.waiting_files(), [])
+
+    def test_behind_an_earlier_reports_file_the_page_says_it_is_kept(self):
+        page = self.page()                              # (audit REP-10: "Sending..." for as long as twenty minutes)
+        page.outbox.current = Path('files') / f'{"0" * 32}-{"ab" * 32}.exp', Future(), time.monotonic()
+        page.send_report()
+        page.tick(16)
+        self.assertEqual((page.stage, page.text), ('done', desktop_report.BEHIND))
+        self.assertEqual(len(page.outbox.waiting()), 1)
 
     def test_escape_goes_back_from_the_question_with_the_comment_kept(self):
         page = self.asked()
@@ -649,11 +732,11 @@ class MenuTests(unittest.TestCase):
             AppSettings(path).set_report_name('')
             self.assertNotIn('report_name', json.loads(path.read_text(encoding='utf-8')))
 
-    def test_the_hidden_address_is_a_secure_one_or_this_computers(self):
+    def test_the_hidden_address_is_this_computers_or_none(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'settings.json'
-            for value, kept in (('https://x', 'https://x'), ('http://127.0.0.1:9', 'http://127.0.0.1:9'), ('', ''),
-                                ('http://x', None), (5, None)):
+            for value, kept in (('http://127.0.0.1:9', 'http://127.0.0.1:9'), ('http://127.0.0.1:47/', 'http://127.0.0.1:47/'), ('', ''),
+                                ('https://x', None), ('http://127.0.0.1.example.org/', None), ('http://x', None), (5, None)):
                 path.write_text(json.dumps(dict(version=1, report_address=value)), encoding='utf-8')
                 self.assertEqual(AppSettings(path).report_address, kept)
 
@@ -744,6 +827,18 @@ class RelayTests(unittest.TestCase):
                 self.assertEqual(error.code, status)
         self.assertEqual(self.send(b'"' + 'é'.encode() * 800_000 + b'"'), 413)          # (bytes, not letters)
         self.assertEqual(len(self.issues()), 1)
+
+    def test_the_days_count_holds_across_copies_of_the_worker(self):
+        self.start('day-full')
+        self.assertEqual(self.send(self.report()), 429)
+
+    def test_control_characters_are_left_out(self):
+        self.start()
+        self.assertEqual(self.send(self.report('It \x1b[2Kfroze\u202e\there\nand', game='\x1b]0;x\x07')), 201)
+        body = self.issues()[0]['body']
+        self.assertIn('It [2Kfroze\there\nand', body)
+        for one in '\x1b\x07\u202e':
+            self.assertNotIn(one, body)
 
     def test_labels_are_the_projects_own(self):
         self.start()

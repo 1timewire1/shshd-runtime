@@ -90,6 +90,7 @@ class Host:
         self.update_future = None
         self.update_request = None
         self.report_future = self.report_request = None
+        self.last_view = None                           # (note_view)
         settings = (Path(library_root).parent if library_root is not None else self.directory / APP_NAME) / 'settings.json'
         # can_quit=False: an iOS app cannot quit or update itself, so the update offer only informs (an OK).
         self.app = Application(file_picker=self.pick, library_root=library_root, url_opener=self.open_url,
@@ -190,6 +191,17 @@ class Host:
         self.update_request = dict(url=RELEASE_API, headers=REQUEST_HEADERS,
                                    timeout=TIMEOUT, max_bytes=MAX_RESPONSE)
         return self.update_future
+
+    def note_view(self, report):
+        """Swift's report goes to the log until the first picture has shown, then only where the view is another: every five
+        seconds, it filled the log a player's report takes the end of (audit REP-15)."""
+        root = report.get('root')
+        view = {key: value for key, value in report.items()
+                if key not in ('since_launch', 'frames', 'first_frame', 'first_shown', 'frame_layer_sublayers', 'root')}
+        view['root'] = {key: value for key, value in root.items() if key != 'sublayers'} if isinstance(root, dict) else None
+        if report.get('first_shown') is None or view != self.last_view:
+            logging.warning('iOS view: %s', json.dumps(report, sort_keys=True))
+        self.last_view = view
 
     def post_report(self, address, body, path=None):
         """Report a Problem's sending (problem_report.post's part): the host's URLSession, a Future of the reply's status. A
@@ -411,7 +423,7 @@ class Host:
         if isinstance(message.get('view_report'), dict):
             # Swift's view and layers as they are (the black screen after a launch, 2026-11-13): a few at launch, one
             # every five seconds, one at each activation change.
-            logging.warning('iOS view: %s', json.dumps(message['view_report'], sort_keys=True))
+            self.note_view(message['view_report'])
         for text in message.get('skipped_sounds') or ():
             # Swift could not play these: silent, as on the other platforms, with a line in the log (audit PLAT-02).
             logging.warning('Sound skipped: %s', text)
@@ -468,7 +480,9 @@ class Host:
             self.update_future = None
         elif operation == 'report_result':
             if self.report_future is not None and not self.report_future.done():
-                self.report_future.set_result(message.get('status'))
+                from ..problem_report import relays
+                status = message.get('status')
+                self.report_future.set_result(relays(status, message['text']) if 'text' in message else status)
             self.report_future = None
         elif operation == 'memory':
             # iOS says memory is short, before it closes the app (it did three times: previews, skins, line counts).

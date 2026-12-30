@@ -156,13 +156,15 @@ class ReportTests(unittest.TestCase):
             (library / 'saves' / ('ab' * 32 + '.shs-auto.json')).write_text(
                 json.dumps(dict(engine=dict(strings={'$USR': 'Patricia'}, last_input=''), vm={}, history=[])), encoding='utf-8')
             (Path(folder) / 'shshd-runtime.log').write_text('Patricia was here\n', encoding='utf-8')
-            stopped = dict(ended=FROZE, dump='Timeout (0:00:10)!\n  File "C:\\Users\\someone\\x.py"', reason=None, version='1.2',
+            stopped = dict(ended=FROZE, dump='Timeout (0:00:10)!\n  File "C:\\Users\\someone\\x.py"', error=r'Denied: C:\Users\someone\x.py',
+                           reason=r'closed by D:\Users\someone\y.exe', version='1.2',
                            place=dict(library=str(library), record='ab' * 32, episode='My Story', scene=3, game='Cause of Death', screen='game'))
             with self.assertLogs(level='WARNING'):
                 report = problem_report.build_stopped(SimpleNamespace(game=None, library=None, screen='main'), folder, stopped, 'It hung')
         self.assertEqual((report['game'], report['comment'], report['story']['episode'], report['story']['scene']),
                          ('Cause of Death', 'It hung', 'My Story', 3))
-        self.assertEqual(report['story']['error'], 'The app froze')
+        self.assertEqual((report['story']['error'], report['story']['system_says']),
+                         ('The app froze (Denied: <folder>/x.py)', 'closed by <folder>/y.exe'))
         self.assertEqual(report['story']['save'], 'the last autosave')
         self.assertIn('Timeout', report['log'].split('--- the log ---')[0])
         self.assertIn('$USR was here', report['log'])

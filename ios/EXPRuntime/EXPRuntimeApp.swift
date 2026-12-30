@@ -345,6 +345,14 @@ final class GameCanvasView: UIView, UIKeyInput {
     }
 }
 
+// The reports' relay never sends one elsewhere: a network's filter does, and its page passed for the relay's thanks.
+final class NoRedirects: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
+    }
+}
+
 final class NativeAudio: NSObject, AVAudioPlayerDelegate {
     private var soundData: [Int: Data] = [:]        // `sound_data`, by the Python sound's id
     private var sessionReady = false                // the audio session's category set and active
@@ -1031,28 +1039,28 @@ final class RuntimeController: UIViewController, UIDocumentPickerDelegate {
     }
 
     // Report a Problem's Send (problem_report.py): the report, or a story's file (`file`: its path) after it, goes to the
-    // project's relay, and the reply's status back.
+    // project's relay, and the reply's status and first words back.
     private func sendReport(_ parameters: [String: Any]) {
-        let finish: (Int?) -> Void = { [weak self] status in
+        let finish: (Int?, String) -> Void = { [weak self] status, text in
             DispatchQueue.main.async {
                 guard let self = self, !self.failed else { return }
-                self.requests.append(["operation": "report_result", "status": status.map { $0 as Any } ?? NSNull()])
+                self.requests.append(["operation": "report_result", "status": status.map { $0 as Any } ?? NSNull(), "text": text])
             }
         }
         guard let address = parameters["url"] as? String, let url = URL(string: address), url.scheme == "https",
-              parameters["body"] is String || parameters["file"] is String else { finish(nil); return }
+              parameters["body"] is String || parameters["file"] is String else { finish(nil, ""); return }
         let timeout = Double(parameters["timeout"] as? Int ?? 25)
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = min(timeout, 60)     // (between one packet and the next)
         configuration.timeoutIntervalForResource = timeout
-        let session = URLSession(configuration: configuration)
+        let session = URLSession(configuration: configuration, delegate: NoRedirects(), delegateQueue: nil)
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: min(timeout, 60))
         for (key, value) in parameters["headers"] as? [String: String] ?? [:] {
             request.setValue(value, forHTTPHeaderField: key)
         }
-        let done: (Data?, URLResponse?, Error?) -> Void = { _, response, _ in
+        let done: (Data?, URLResponse?, Error?) -> Void = { data, response, _ in
             session.finishTasksAndInvalidate()
-            finish((response as? HTTPURLResponse)?.statusCode)
+            finish((response as? HTTPURLResponse)?.statusCode, String(decoding: (data ?? Data()).prefix(64), as: UTF8.self))
         }
         if let file = parameters["file"] as? String {
             request.httpMethod = "PUT"

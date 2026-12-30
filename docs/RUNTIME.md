@@ -613,7 +613,8 @@ comes from the index too.
 - *Known* is exact: a library's record is named by its file's SHA-256, and `known_files_data.py` holds the first eight bytes of
   the digest of every episode and add-on the maintainer has (`known_files.known`). An episode split on the device counts as the
   pack it came from. `tools/known_files.py` makes the list (`scan`, `write`) and finds the file a report names (`find`). Run
-  it again before each release: a build it hasn't seen is only asked about, never refused.
+  it again before each release, after the zips are made: a build it hasn't seen is only asked about, never refused. `write` says
+  how many files are new and stops where any are gone (an index left out).
 - An episode goes up to 50 MB. Add-ons it declares that aren't known go with it, up to 50 MB together and four of them. One
   past the limit stays behind, and the question and the report say so. Known add-ons never go: the report has their revisions.
 - The report goes first, so a slow upload never holds it up. The files wait as copies in `reports/files/REPORT-SHA256.exp`, and

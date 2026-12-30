@@ -29,8 +29,9 @@ RESCUE_AFTER, CLOSE_AFTER = 3, 6
 
 
 class LogFile(logging.Handler):
-    """Appends each record and closes the file again: warnings are rare, and nothing stays open. A run writes at most
-    LOG_LIMIT, so an error that comes back at every frame can't fill the disk."""
+    """Appends each record and closes the file again: warnings are rare, and nothing stays open. Past LOG_LIMIT the file starts
+    afresh and the one before is .log.old, so an error that comes back at every frame can't fill the disk, and a run of days
+    still logs its last (audit REP-15)."""
 
     def __init__(self, path):
         super().__init__(logging.WARNING)
@@ -38,9 +39,10 @@ class LogFile(logging.Handler):
         self.setFormatter(logging.Formatter('%(asctime)s %(levelname)s %(message)s'))
 
     def emit(self, record):
-        if self.written > LOG_LIMIT:
-            return
         try:
+            if self.written > LOG_LIMIT:
+                self.written = 0
+                self.path.replace(self.path.with_suffix('.log.old'))
             text = self.format(record) + '\n'
             self.written += len(text)
             with open(self.path, 'a', encoding='utf-8', errors='backslashreplace') as stream:

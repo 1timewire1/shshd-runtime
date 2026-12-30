@@ -96,10 +96,26 @@ class CopyTests(unittest.TestCase):
             with mock.patch.object(open_report, 'known', return_value={name: dict(kind='episode', places=['gone.exp', place])}):
                 self.assertEqual(open_report.from_index('index', lambda found, _entry, name=name: found == name), wanted)
 
+    def test_a_hostile_reports_text_is_plain_and_its_id_is_whole(self):
+        body = '```text\nIt \x1b[2K\x1b]52;c;x\x07\u202efroze\n```\n\n```text\nepisode: A\x1b[1A\nid: a\npack_file: ' + 'ab' * 8 + '\n```'
+        report = open_report.parsed(dict(number=1, body=body))      # (audit REP-11, REP-12)
+        self.assertEqual((report['facts'].get('id'), report['facts']['pack_file']), (None, 'ab' * 8))
+        with mock.patch('builtins.print') as shown:
+            open_report.say('\n'.join(open_report.summary(report)))
+        told = shown.call_args.args[0]
+        self.assertIn('froze', told)
+        for one in '\x1b\x07\u202e':
+            self.assertNotIn(one, told)
+
     def test_an_oversized_save_is_refused(self):
         path = self.folder / 'save.json.gz'
-        path.write_bytes(gzip.compress(json.dumps(dict(a=1)).encode()))
-        self.assertEqual(open_report.saved_state(path), dict(a=1))
+        state = dict(format='shs-runtime-save', a=1)
+        for junk in (b'{"a": 1}', b'[]', b'[' * 90_000, b'x'):
+            path.write_bytes(gzip.compress(junk))
+            with self.assertRaises(SystemExit):
+                open_report.saved_state(path)
+        path.write_bytes(gzip.compress(json.dumps(state).encode()))
+        self.assertEqual(open_report.saved_state(path), state)
         self.assertIsNone(open_report.saved_state(self.folder / 'none.gz'))
         with mock.patch.object(open_report, 'SAVE_MOST', 3), self.assertRaises(SystemExit):
             open_report.saved_state(path)

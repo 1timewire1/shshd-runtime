@@ -1,5 +1,5 @@
 // The relay (worker.js) run on this computer, with a stand-in GitHub that keeps what it is sent in a folder: for the tests and for
-// trying the app's Send without the real service.   node stand_in.mjs FOLDER [PORT] [closed|no-key|github-down|no-pictures|cut-short|issue-lost|slow-counts|counts-full]
+// trying the app's Send without the real service.   node stand_in.mjs FOLDER [PORT] [closed|no-key|github-down|no-pictures|cut-short|issue-lost|slow-counts|counts-full|day-full]
 import { createServer } from 'node:http'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -12,7 +12,8 @@ const limits = {
   get: async key => { await pause(); return kept.get(key) ?? null },
   put: async (key, value) => { await pause(); if (mode === 'counts-full') throw new Error('no writes left'); kept.set(key, value) },
 }
-let issues = 0
+let issues = mode === 'day-full' ? 100 : 0
+if (mode === 'day-full') kept.set('i:' + new Date().toISOString().slice(0, 10), '0')
 const releases = new Map(), assets = []
 let cut = false, lost = false
 const files = new Set()
@@ -41,6 +42,7 @@ const api = await listen(async (request, response) => {
     response.writeHead(204); return response.end()
   }
   if (request.method === 'HEAD') { response.writeHead(files.has(url.pathname) ? 200 : 404); return response.end() }
+  if (request.method === 'GET' && url.pathname.endsWith('/issues')) return answer(200, issues ? [{ number: issues }] : [])
   const body = JSON.parse(raw)
   if (url.pathname.endsWith('/releases')) {
     releases.set(body.tag_name, releases.size + 1)

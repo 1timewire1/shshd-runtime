@@ -37,13 +37,25 @@ LIBRARIES = [ROOT.parent / 'test-library', ROOT.parent / 'cod-library']
 INDEX = ROOT.parent / 'reference' / 'known-files'
 WORK = ROOT.parent / 'reports'
 MARK = 'made-by-open-report'            # in the scratch copy: only a folder with it is ever cleared
-SAVE_MOST = 32 * 1024 * 1024            # bytes of a save, unpacked
+SAVE_MOST = 4 * 1024 * 1024             # bytes of a save, unpacked (the largest seen: under 300 KB)
 OURS = 'exp_runtime'
 
 FRAME = re.compile(r'File "([^"]+)", line (\d+),? in (\S+)')
 KEPT_FILE = re.compile(r'/blob/[^/\s]+/((pictures|saves)/\d{4}-\d\d/[0-9a-f]{32}\.(?:jpg|json\.gz))\?raw=true')
 SENT_FILE = re.compile(r'/releases/download/(files-\d{4}-\d\d)/([0-9a-f]{64})\.exp')
 ADDON = re.compile(r'(.*) r(\d+) ([0-9a-f]{16})')
+
+
+CONTROLS = re.compile('[\x00-\x08\x0b-\x1f\x7f-\x9f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]')
+
+
+def plain(text):
+    """A report's text for this terminal: no escape codes and nothing that turns the writing round (audit REP-11)."""
+    return CONTROLS.sub('?', text)
+
+
+def say(text):
+    print(plain(text))
 
 
 # -- a report, from its issue ------------------------------------------------------------------------------------------
@@ -77,14 +89,17 @@ def pairs(text):
 def parsed(issue):
     """A report as its issue ({number, title, body, ...}) tells it."""
     found, outside = blocks(issue.get('body') or '')
-    plain = [text for heading, text in found if not heading]
+    unnamed = [text for heading, text in found if not heading]
     named = {heading: text for heading, text in found if heading}
-    out = dict(number=issue['number'], title=issue.get('title', ''), comment=plain[0] if plain else '',
-               facts=pairs(plain[1]) if len(plain) > 1 else {}, log=named.get('Log', ''),
+    out = dict(number=issue['number'], title=issue.get('title', ''), comment=unnamed[0] if unnamed else '',
+               facts=pairs(unnamed[1]) if len(unnamed) > 1 else {}, log=named.get('Log', ''),
                lines=named.get('Last lines', '').split('\n') if named.get('Last lines') else [],
                options={key: option(value) for key, value in pairs(named.get('Options changed', '')).items()},
                addons=[(match[1], int(match[2]), match[3]) for line in named.get('Add-ons', '').split('\n')
                        if (match := ADDON.fullmatch(line))])
+    for key in ('id', 'pack_file'):                     # (a file's digest, whole: one letter would name the first that has it)
+        if not re.fullmatch('[0-9a-f]{16}', out['facts'].get(key, '0' * 16)):
+            del out['facts'][key]
     if out['comment'] == '(nothing written)':
         out['comment'] = ''
     out['files'] = {kind: path for path, kind in KEPT_FILE.findall(outside)}
@@ -188,7 +203,13 @@ def saved_state(path):
         data = stream.read(SAVE_MOST + 1)
     if len(data) > SAVE_MOST:
         raise SystemExit("The report's save is too large to be one.")
-    return json.loads(data)
+    try:
+        state = json.loads(data)
+    except (ValueError, RecursionError):
+        state = None
+    if not isinstance(state, dict) or state.get('format') != 'shs-runtime-save':
+        raise SystemExit("The report's save is not one.")
+    return state
 
 
 # -- the episode, on this computer ---------------------------------------------------------------------------------------
@@ -385,7 +406,7 @@ def prepare(report, folder, app, libraries, index, fresh=False):
             files = [folder / f'{sha}.exp' for _release, sha in report['sent']]
             record, how = put_episode(library, facts, files, index)
             if record is None:
-                raise SystemExit(f'"{facts.get("episode") or facts.get("last_episode")}" ({facts["id"]}) is not on this computer.')
+                raise SystemExit(plain(f'"{facts.get("episode") or facts.get("last_episode")}" ({facts["id"]}) is not on this computer.'))
             notes += [how, *put_addons(library, record, report, index)]
             state = None if fresh else saved_state(folder / 'save.json.gz')
             if state is not None:
@@ -481,20 +502,20 @@ def main(argv=None):
         reports = issues(args.repo, 'all' if args.closed else 'open')
         for what, found in grouped(reports):
             if what:
-                print(f'{len(found)} x {what}')
+                say(f'{len(found)} x {what}')
             for report in found:
-                print(('    ' if what else '') + told(report))
+                say(('    ' if what else '') + told(report))
         print(f'{len(reports)} reports')
         return
     report, folder = fetch(args.repo, args.number, args.work)
-    print('\n'.join(summary(report)))
+    say('\n'.join(summary(report)))
     print(f'  files     {folder}')
     if args.command == 'show':
         return
     app = args.work / 'app'
     _plan, notes = prepare(report, folder, app, args.library or LIBRARIES, args.index, args.fresh)
     for note in notes:
-        print(f'  here      {note}')
+        say(f'  here      {note}')
     if args.no_start:
         return
     print('Opening the app. Close it when you are done.', flush=True)

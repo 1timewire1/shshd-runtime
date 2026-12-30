@@ -31,7 +31,7 @@ from threading import Thread
 import time
 from types import SimpleNamespace
 from urllib.error import HTTPError
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener
 import uuid
 import zipfile
 
@@ -51,6 +51,7 @@ PICTURE_WIDTH = 540                     # pixels
 PACKED_MOST = 1_300_000                 # characters of the picture and the save together (the relay takes 1.5 MB in all)
 KEPT_MOST = 5                           # reports waiting to go out; an older one makes room
 KEPT_DAYS = 30
+FILE_DAYS = 2                           # an episode's file the relay answers for and doesn't take
 FIELD_MOST = 380                        # characters of one of the story's facts (the relay takes 400)
 OPENED = time.monotonic()               # (imported as the app starts)
 HISTORY_LINES = 8                       # the story's last lines and answers
@@ -68,7 +69,9 @@ PATHS = re.compile(rf'(?i)(?:(?:(?<!\w)(?:file:[\\/]+)?[a-z]:[\\/]+)(?P<drive>(?
 OWN_FOLDERS = {'exp_runtime', 'site-packages'}          # code: kept from here on (tools/open_report.py finds a bug by it)
 APP_FOLDERS = {'shshd runtime', 'content', 'saves', 'dtsaves', 'derived', 'reports', 'files'}      # kept as a file's own folder
 ACCOUNT_FOLDERS = {'users', 'home', 'media', 'volumes'}         # what is in them is named after a person, or by one
-FILE_NAME = re.compile(r'\.[A-Za-z0-9]{1,8}(?!\w)')
+# (only what the app or the games have: "pat.lee" is a person, not a file)
+FILE_NAME = re.compile(r'(?i)\.(?:7z|apk|bak|bin|bundle|corrupt|dat|dll|dylib|exe|exp|expd|gz|html|ini|ipa|jar|jpe?g|js|json|lnk|lock|log|md|mp3|newer|'
+                       r'ogg|old|part|plist|png|pyc?|pyd|rar|sav|so|sys|tar|tmp|toml|ttf|otf|txt|wav|webp|xml|zip)(?!\w)')
 COMMON_ACCOUNTS = {'user', 'users', 'admin', 'administrator', 'owner', 'home', 'guest', 'root', 'player', 'default', 'public', 'desktop',
                    'laptop', 'computer', 'localhost', 'android', 'mobile', 'runtime', 'story', 'episode', 'python', 'windows', 'linux'}
 IPV6 = re.compile(r'(?i)(?<![\w:])(?=[0-9a-f:]*::|(?:[0-9a-f]{1,4}:){5})[0-9a-f:]*:[0-9a-f:]*(?:(?:\d{1,3}\.){3}\d{1,3})?(?:%\w+)?(?![\w:])')
@@ -109,7 +112,7 @@ def scrubbed(text, names=None):
 
 
 # What the stories keep in the names' tables themselves (reference NAMES_MAP): their bookkeeping, and words, not names.
-STORY_KEYS = ('$BREW', '$SHW')
+STORY_KEYS = ('$BREW', '$SHW', '{quest ', 'Love Machine')     # ({quest ...}: Secret in the Shadows' case journal)
 STORY_WORDS = {'you', 'he', 'him', 'his', 'she', 'her', 'hers', 'they', 'them', 'their', 'guy', 'girl', 'boy', 'man', 'woman'}
 
 
@@ -192,18 +195,30 @@ def without_names(text, names):
     return re.sub(rf'(?<!\w)(?:{pattern})(?!\w)', lambda match: listed[match.group()], text)
 
 
+LOG_READ = 2 * 1024 * 1024              # bytes of the log's end looked through
+ROUTINE = re.compile(r'\S+ \S+ WARNING (?:iOS view: |frames \()')
+ROUTINE_KEPT = 4
+
+
 def log_end(folder, most=LOG_MOST):
-    """The end of the app's log, from a whole line, scrubbed; '' without one."""
+    """The end of the app's log, from a whole line, scrubbed; '' without one. Of the lines that come by the clock only the last few:
+    an iPad's filled it, and the error before them was left out (audit REP-15)."""
     try:
         with open(Path(folder) / LOG_NAME, 'rb') as stream:
             stream.seek(0, 2)
             size = stream.tell()
-            stream.seek(max(0, size - most))
-            text = stream.read(most).decode('utf-8', 'replace')
+            stream.seek(max(0, size - LOG_READ))
+            text = stream.read(LOG_READ).decode('utf-8', 'replace')
     except OSError:
         return ''
-    if size > most:
+    if size > LOG_READ:
         text = text.partition('\n')[2]
+    lines = text.splitlines(keepends=True)
+    routine = [at for at, line in enumerate(lines) if ROUTINE.match(line)]
+    left_out = set(routine[:-ROUTINE_KEPT])
+    text = ''.join(line for at, line in enumerate(lines) if at not in left_out)
+    if len(text) > most:
+        text = text[-most:].partition('\n')[2]
     return scrubbed(text)
 
 
@@ -437,6 +452,25 @@ def outcome(status):
     return REFUSED if status in (400, 413, 415, 422) else LATER
 
 
+RELAY_WORDS = {'thank you', 'known'}
+
+
+def relays(status, words):
+    """A reply's `status`, or None for a success in other `words` than the relay's: a filter's page in its place, which passed for
+    "Sent" and the report was gone (audit REP-6)."""
+    if status is not None and 200 <= status < 300 and (words or '').strip() not in RELAY_WORDS:
+        logging.warning("A report's reply was not the relay's (status %s)", status)
+        return None
+    return status
+
+
+class _Here(HTTPRedirectHandler):
+    """The relay never sends one elsewhere: a network's filter does."""
+
+    def redirect_request(self, *_):
+        return None
+
+
 def post(address, body, path=None):
     """PC and Android's transport: a Future of the reply's status, or None. `body` is a report's; or `path` a file to put there,
     read as it goes. A daemon thread, so it never delays the app."""
@@ -452,9 +486,10 @@ def post(address, body, path=None):
         try:
             from .updates import _ssl_context
             context = _ssl_context() if address.startswith('https:') else None
+            opener = build_opener(_Here, *([HTTPSHandler(context=context)] if context is not None else []))
             with (nullcontext() if path is None else open(path, 'rb')) as stream:
-                with urlopen(request(stream), timeout=TIMEOUT, context=context) as reply:
-                    status = reply.status
+                with opener.open(request(stream), timeout=TIMEOUT) as reply:
+                    status = relays(reply.status, reply.read(64).decode('utf-8', 'replace'))
         except HTTPError as error:
             status = error.code
             error.close()
@@ -496,8 +531,7 @@ class Outbox:
         """The app has started: what is kept goes out, one after another, quietly."""
         for path in self.waiting() + self.waiting_files():
             try:
-                old = time.time() - path.stat().st_mtime > KEPT_DAYS * 86400
-                if old:
+                if self._older(path, KEPT_DAYS):
                     path.unlink(missing_ok=True)
                     continue
             except OSError:
@@ -505,6 +539,10 @@ class Outbox:
             self.queue.append(path)
         for path in self._listed(self.files, '.part-*') + self._listed(self.folder, '.report-*'):
             self._drop(path)                            # (one cut short as it was written)
+
+    @staticmethod
+    def _older(path, days):
+        return time.time() - path.stat().st_mtime > days * 86400
 
     def submit(self, report, files=()):
         """Keep `report` and send it next, then `files`: (sha256, bytes) pairs. Raises OSError where the report can't be kept; a
@@ -538,6 +576,10 @@ class Outbox:
         """Whether a file of this report (its id) is going out or is next to."""
         return any(path.suffix == '.exp' and self._report_of(path) == report
                    for path in [*self.queue, *([self.current[0]] if self.current else ())])
+
+    def behind_a_file(self, report):
+        """Whether this report waits for an earlier one's file, which can take minutes."""
+        return self.current is not None and self.current[0].suffix == '.exp' and self._report_of(self.current[0]) != report
 
     def _send(self, path):
         """The transport's Future for a kept report or file, None for one that is gone or whose report hasn't been taken."""
@@ -579,8 +621,12 @@ class Outbox:
         if report:
             self.outcomes[self._report_of(path)] = result
         if result == LATER:
-            self.queue.clear()                          # (the rest would fare the same: at the next start)
-            return
+            if status is None or status in (429, 503) or status < 500 and status != 409:
+                self.queue.clear()                      # (the rest would fare the same: at the next start)
+            elif not report and path.is_file() and self._older(path, FILE_DAYS):
+                logging.warning("A report's file was given up (status %s)", status)
+                self._drop(path)                        # (sent whole at every start for a month: audit REP-9)
+            return                                      # (this one alone: the next goes on)
         if result == REFUSED:
             logging.warning("A report%s was not taken (status %s)", '' if report else "'s file", status)
             if report:

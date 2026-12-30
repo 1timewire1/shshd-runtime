@@ -127,6 +127,15 @@ class ToolTests(unittest.TestCase):
         space = {}
         exec(out.read_text(encoding='utf-8'), space)
         self.assertEqual(len(base64.b64decode(''.join(space['DIGESTS'].split()))), 4 * 8)
+        whole, other = out.read_bytes(), self.folder / 'other.json'     # (audit REP-17: an index left out takes files off the list)
+        other.write_text(json.dumps(dict(found={})), encoding='utf-8')
+        with mock.patch('builtins.print') as told, self.assertRaises(SystemExit):
+            self.tool.write([other], out)
+        self.assertIn('0 new, 4 gone', str(told.call_args_list))
+        self.assertEqual(out.read_bytes(), whole)
+        with mock.patch('builtins.print'):
+            self.tool.write([other], out, force=True)
+        self.assertNotEqual(out.read_bytes(), whole)
 
 
 if __name__ == '__main__':

@@ -26,13 +26,15 @@ from .settings import REPORT_NAME_MOST
 
 TITLE = 'Report a Problem'
 HINT = 'What went wrong, and what were you doing? You can also leave this empty.'
-GOES = ('Sent with it: your name if you add it, {picture}the app\'s version and log, your device\'s model, your settings and a copy of your place in the story. '
-        'Not your email, nor names typed in a story{shown}.')
+GOES = ('Sent with it: your name if you add it, {picture}the app\'s version and log, your device\'s model and system, your settings, your '
+        'add-ons\' names, and a copy of your place in {story} with its last lines. Not your email, nor names typed in a story{shown}.')
 SHOWN = ' unless the picture shows them'
 PICTURE, LEFT_OUT = 'this picture, ', 'Tap to add the picture'
 LEAVE_OUT = 'Tap the picture to leave it out.'
 SENDING = 'Sending your report...'
 SENT = 'Sent. Thank you!'
+BEHIND = "Thank you! Your report is kept. It goes out by itself once your last report's episode is in, or the next time the app starts."
+THE_STORY, LAST_STORY = 'the story', 'the story you left last'
 REPORTED, WAITING = 'Report Sent', 'Report Waiting to Send'      # (a stopped story's button, after one)
 LATER = ("The report couldn't be sent just now, so the app is keeping it. It goes out by itself the next time the app starts with "
          'an internet connection.')
@@ -40,8 +42,8 @@ STOPPED = '{app} {how} last time{where}. A report would help us find out why. No
 HOW = dict(froze='stopped responding')                          # (else:)
 CLOSED = 'closed unexpectedly'
 STOPPED_HINT = 'What were you doing when it happened? You can also leave this empty.'
-STOPPED_GOES = ("Sent with it: your name if you add it, where the app was when it happened, its version and log, your device's model, your settings and a copy "
-                'of your last save. Not your email, nor names typed in a story.')
+STOPPED_GOES = ("Sent with it: your name if you add it, where the app was when it happened, its version and log, your device's model and system, your settings, "
+                "your add-ons' names, and a copy of your last save. Not your email, nor names typed in a story.")
 NAME_LABEL, NAME_HINT = 'Your name or Discord:', 'optional'      # (so they can be asked about it; owner, 2026-12-28)
 ASK = ('"{title}" is an episode we don\'t have, so its file would help us find the problem. Include it ({size})? It goes only to the '
        'project\'s private reports.')
@@ -330,6 +332,9 @@ class ReportPage:
                 self.following = result == problem_report.SENT and self.outbox.sending_file(self.report['id'])
                 if self.following:
                     self.text = FOLLOWING
+            elif self.outbox.behind_a_file(self.report['id']):
+                self.finish('done', BEHIND)
+                self.noted(problem_report.LATER)
         elif self.following and not self.outbox.sending_file(self.report['id']):
             self.following = False
             self.text = FOLLOWS if self.outbox.waiting_files(self.report['id']) else FOLLOWED
@@ -529,6 +534,7 @@ class ReportPage:
                 size = w * k, h * k
                 room = width - size[0] - 22
             told = dict(picture=PICTURE, shown=SHOWN) if self.with_picture else dict(picture='', shown='')
+            told['story'] = THE_STORY if getattr(self.app, 'screen', '') == 'game' or getattr(self.app, 'paused_menu', False) else LAST_STORY
             notes = card.wrapped(GOES.format(**told) if self.stopped is None else STOPPED_GOES, note_px, room)
             if self.with_picture:
                 notes += [''] + card.wrapped(LEAVE_OUT, note_px, room)

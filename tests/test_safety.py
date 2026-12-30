@@ -53,15 +53,18 @@ class LogTests(unittest.TestCase):
         safety.install_log(blocked)                     # (a file where the folder should be)
         logging.error('nowhere to go')
 
-    def test_a_long_log_starts_afresh_and_a_run_stops_at_the_limit(self):
+    def test_a_long_log_starts_afresh_and_keeps_the_one_before(self):
         path = self.root / safety.LOG_NAME
         with patch.object(safety, 'LOG_LIMIT', 200):
             path.write_text('x' * 300)
             safety.install_log(self.root)
+            self.assertEqual(path.with_suffix('.log.old').read_text(), 'x' * 300)
             for _ in range(50):
                 logging.error('again and again and again')
+            logging.error('the last')                   # (audit REP-15: a run of days logged nothing any more)
         self.assertLess(path.stat().st_size, 400)
-        self.assertEqual(path.with_suffix('.log.old').read_text(), 'x' * 300)
+        self.assertLess(path.with_suffix('.log.old').stat().st_size, 400)
+        self.assertIn('the last', path.read_text())
 
     def test_what_ends_the_app_or_a_thread_is_logged_first(self):
         before = Mock()

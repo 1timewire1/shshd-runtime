@@ -1,8 +1,10 @@
 """The iOS host's window and touches: the app draws at the view's pixel size (an iPad mini: 1536 x 2048, where the
 fixed 540 x 720 window looked blurry), and touches arrive as complete pygame-style mouse events (the HD picker's row
 drag reads `buttons`, its wheel `x`: a tester's crash)."""
+import logging
 import tempfile
 import unittest
+from concurrent.futures import Future
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -106,6 +108,26 @@ class IosWindowTests(unittest.TestCase):
         with self.assertLogs(level='WARNING') as logged:
             host.request(dict(operation='frame', elapsed=16, view_report=dict(app_state=1, root=dict(sublayers=3))))
         self.assertTrue(any('iOS view: {"app_state": 1, "root": {"sublayers": 3}}' in line for line in logged.output))
+
+    def test_the_view_report_is_logged_only_where_the_view_changed(self):
+        host = self.host()                              # (audit REP-15)
+
+        def lines(**report):
+            with self.assertLogs(level='WARNING') as logged:
+                logging.warning('one')
+                host.request(dict(operation='frame', elapsed=16, view_report=report))
+            return sum('iOS view' in line for line in logged.output)
+        shown = dict(first_shown=.4, app_state=0, root=dict(sublayers=3, hidden=False))
+        self.assertEqual([lines(first_shown=None), lines(first_shown=None), lines(**shown), lines(**dict(shown, since_launch=9, frames=40)),
+                          lines(**dict(shown, app_state=2)), lines(**dict(shown, app_state=2, root=dict(hidden=True)))], [1, 1, 1, 0, 1, 1])
+
+    def test_a_reports_reply_is_the_relays_by_its_words(self):
+        host = self.host()                              # (audit REP-6; a host from before the words sends the status alone)
+        for reply, status in ((dict(status=200, text='<html>'), None), (dict(status=201, text='thank you'), 201), (dict(status=201), 201),
+                              (dict(status=503, text='closed'), 503)):
+            host.report_future = future = Future()
+            host.request(dict(operation='report_result', **reply))
+            self.assertEqual(future.result(timeout=0), status)
 
     def test_a_memory_warning_lets_the_kept_pictures_go(self):
         """iOS's memory warning reaches the host as `memory` (EXPRuntimeApp.swift); a picture shown again is sent again."""
