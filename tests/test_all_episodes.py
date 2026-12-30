@@ -267,7 +267,7 @@ class ChooserButtonTests(unittest.TestCase):
                                     settings=SimpleNamespace(played={}), chooser_games=lambda base: [])
             screens.draw(state)
             commands = [command for _, command in screens.buttons]
-        self.assertEqual(commands[-3:], [('all_episodes',), ('bulk',), ('options',)])
+        self.assertEqual(commands[-4:], [('all_episodes',), ('mini_games',), ('bulk',), ('options',)])
 
 
 if __name__ == '__main__':
