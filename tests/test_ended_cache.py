@@ -54,7 +54,7 @@ class ChooserOptionsPageTests(unittest.TestCase):
         from exp_runtime.desktop_app_hd import AppOptions
         page = object()
         menu = SimpleNamespace(state=SimpleNamespace(screen='data:sync', scroll=0., drag=None, focus=None), pressed=None,
-                               frame_height=1024, top_pad=0, bottom_pad=0, row_pages={}, text_pages={},
+                               frame_height=1024, top_pad=0, bottom_pad=0, row_pages={}, row_texts={}, text_pages={},
                                animating=lambda: False, advance=lambda ms: None,
                                layout=Mock(return_value=(page, [('rect', ('pause_back',))])))
         options = AppOptions.__new__(AppOptions)
