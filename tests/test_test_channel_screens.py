@@ -114,7 +114,7 @@ class ChannelScreenTests(unittest.TestCase):
         from exp_runtime.desktop_pause_hd import HELP_ORDER, HIDDEN_HELP, HdPauseMenu
         strings = {i: f's{i}' for i in range(400)}
         pause = SimpleNamespace(state=SimpleNamespace(screen='help'), row_pages={}, main_menu=False, PAGES=HdPauseMenu.PAGES,
-                                strings=lambda: strings, text_pages={}, help_game=None, help_game_title='',
+                                strings=lambda: strings, text_pages={}, help_game=None, help_game_title='', ABOUT_BASE='shs',
                                 text_lines=lambda page: ('About', 'By [someone](https://example.com/a).\nPlain.'))
         pause.help_order = lambda: HdPauseMenu.help_order(pause)
         pause.help_page = lambda page: HdPauseMenu.help_page(pause, page)
