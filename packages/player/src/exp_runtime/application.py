@@ -149,7 +149,7 @@ FOLDER_LABEL = 22               # the rows' value: a longer folder name is short
 # already has a library. Nothing was imported.", the iPad, 2026-11-22).
 LIBRARY_PARTS = ('library.json', 'content', 'saves', 'dtsaves', 'dtview', 'dtview_tree.json', 'player.json', 'thumbs',
                  'hd_twins', 'sd_portraits', 'fonts', 'derived', 'dsi_backgrounds.json', 'content_checks.json', 'ended_saves.json',
-                 'player.json.corrupt', 'player.json.newer', 'favorites.json', 'favorites.json.corrupt', 'arcade.json', 'arcade.json.corrupt', 'arcade-log.jsonl', 'replays',
+                 'player.json.corrupt', 'player.json.newer', 'favorites.json', 'favorites.json.corrupt', 'library_id.json', 'arcade.json', 'arcade.json.corrupt', 'arcade-log.jsonl', 'replays',
                  'split-pending.json', 'set_aside')      # (Mini-Games: Endless' scores, the games kept to play again)
 LIBRARY_STAGES = ('.sync-', '.sync-send-', '.restore-', '.merge-', '.exp-import-', '.player-', '.library-', '.checks-',
                   '.ended-', '.arcade-', '.dtview-')
@@ -1842,7 +1842,7 @@ class Application:
         back. Returns (its file, its manifest)."""
         from datetime import datetime
         from .data_scope import file_title
-        from .progress_bundle import drop_old_backups, write_bundle
+        from .progress_bundle import drop_old_backups, library_id, write_bundle
         self.progress_text = 'Packing saved games...'
         stamp = datetime.now().strftime('%Y-%m-%d %H%M%S')
         own = scope is not None and not scope.whole
@@ -1855,7 +1855,8 @@ class Application:
                 bundle['mini_games'] = scope.owns_mini_game
             bundle.update(keep=scope.owns if keep is None else (lambda name: keep(name) and scope.owns(name)),
                           scope=dict(key=scope.key, title=scope.title, packs=scope.packs))
-        manifest = write_bundle(library.directory, library.game_id, player, titles, target, note=note, **bundle)
+        manifest = write_bundle(library.directory, library.game_id, player, titles, target, note=note,
+                                library=library_id(library.directory), **bundle)
         if note:
             drop_old_backups(target, manifest, restoring)
         return target, manifest

@@ -20,6 +20,7 @@ import re
 import shutil
 import tempfile
 import time
+import uuid
 from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile
 
 from . import minigame_progress
@@ -238,15 +239,56 @@ def member_episode(name):
 
 
 
+# shshd-runtime (audit FX3-2, 2026-12-30): what tells one library's backups from another's of the same game, in the one
+# Backups folder. The library's own, never synced or restored: {id, folder}, the folder it was in when it was given it.
+LIBRARY_ID = 'library_id.json'
+
+
+def library_id(directory):
+    """The library's own id, made the first time it's asked for; None if it can't be read or kept. A copy of a library's
+    folder gets one of its own (the folder its id names still has it); one moved, or an iPad's after an update, keeps its."""
+    directory = Path(directory).resolve()
+
+    def read(folder):
+        try:
+            held = json.loads((folder / LIBRARY_ID).read_text(encoding='utf-8'))
+        except (FileNotFoundError, NotADirectoryError, ValueError):
+            return {}
+        return held if isinstance(held, dict) and all(isinstance(held.get(key), str) for key in ('id', 'folder')) else {}
+    try:
+        held = read(directory)
+        if held and held['folder'] == str(directory):
+            return held['id']
+        if held:
+            try:
+                first = Path(held['folder'])
+                if read(first).get('id') == held['id'] and not os.path.samefile(first, directory):
+                    held = {}
+            except OSError:
+                pass                            # (its drive is away, or not a folder of this device's: moved, as far as is known)
+        made = dict(id=held.get('id') or uuid.uuid4().hex, folder=str(directory))
+        temporary = directory / f'.library-id-{uuid.uuid4().hex}'
+        try:
+            temporary.write_text(json.dumps(made, ensure_ascii=False), encoding='utf-8')
+            temporary.replace(directory / LIBRARY_ID)
+        finally:
+            temporary.unlink(missing_ok=True)
+        return made['id']
+    except OSError as error:
+        logging.warning('The library has no id of its own: %s', error)
+        return None
+
+
 def write_bundle(directory, game, player, titles, target, *, note='', keep=None, options=None, scope=None,
-                 mini_games=None, held=()):
+                 mini_games=None, held=(), library=None):
     """Write the library's progress to `target` (a .zip, replaced whole); returns its manifest. `player` is the
     library's player.json data (PLAYER_KEYS are kept), `titles` {episode id: title} names the saved episodes. `keep`
     (a test of a progress file's path) leaves the others out; `options` (the shared options) go in `options.json`.
     `scope`: dict(key, title, packs) of the game the bundle is the own backup of (ROADMAP 3.69), with `keep` its files:
     a version 2 bundle, restored to that game alone (restore_part). `mini_games` (minigame_progress' owner test) says whose
     mini-game scores and replays go; without it, a whole library's backup has them all and any other none. `held`: the
-    marks of the replays a sync's receiver holds, whose saves stay out (ReplayStore.marks)."""
+    marks of the replays a sync's receiver holds, whose saves stay out (ReplayStore.marks). `library`: its library_id, in
+    a backup made here (drop_old_backups)."""
     if mini_games is None and keep is None and scope is None:
         mini_games = minigame_progress.everyone
     mini, mini_files = minigame_progress.collect(directory, mini_games, held) if mini_games is not None else (None, [])
@@ -264,6 +306,8 @@ def write_bundle(directory, game, player, titles, target, *, note='', keep=None,
         manifest.update(version=GAME_VERSION, scope=scope['key'], title=scope['title'], packs=sorted(scope['packs']))
     elif keep is not None:
         manifest['partial'] = True      # some of the library's progress only (a sync's backup): restored by merging
+    if library is not None:
+        manifest['library'] = library
     if mini is not None:
         manifest.update(version=MINI_GAMES_VERSION, mini_games=len(mini['endless']) + len(mini['replays']))
     target = Path(target)
@@ -314,16 +358,19 @@ def find_backups(folders, read, wanted):
 
 
 # shshd-runtime (owner, 2026-12-29): the backups the app makes by itself, before a sync or a restore, of which the newest of
-# each game's are kept. By their own file name, so that one a player renamed to keep is theirs.
+# each library's games' are kept. By their own file name, so that one a player renamed to keep is theirs.
 AUTOMATIC = re.compile(r'.+ \d{4}-\d\d-\d\d \d{6} \((before sync|before restore)\)\.zip')
 AUTOMATIC_KEPT = 10
 
 
 def drop_old_backups(made, manifest, restoring=None):
-    """Delete the oldest of the automatic backups of `made`'s game (its own, or a library's whole ones) beside it, past
-    AUTOMATIC_KEPT; never `made`, nor `restoring`, a backup about to be put back. A backup the player made stays, and one
-    that can't be read or deleted."""
-    whose = lambda other: (other.get('game'), other.get('scope'))
+    """Delete the oldest of the automatic backups of `made`'s library and game (a game's own, or the library's whole ones)
+    beside it, past AUTOMATIC_KEPT; never `made`, nor `restoring`, a backup about to be put back. A backup the player made
+    stays, another library's, one that doesn't say whose it is (made before library_id), and one that can't be read or
+    deleted."""
+    if not manifest.get('library'):
+        return
+    whose = lambda other: (other.get('library'), other.get('game'), other.get('scope'))
     spared = {Path(path).resolve() for path in (made, restoring) if path is not None}
     kept = []
     for path in Path(made).parent.glob('*.zip'):

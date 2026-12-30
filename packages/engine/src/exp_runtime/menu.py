@@ -1034,12 +1034,15 @@ class MenuState:
     def spare_session(self, episode):
         """The story from the newest other copy of it that loads, when its latest save doesn't (owner, 2026-12-29; audit
         WIP-9): (the session, what the copy was: SPARE_COPIES' key), or None. Its two save slots, Undo's saves and the
-        Decision Tree's of each scene, by when each was written; one at a story's end or that can't be read is passed over."""
-        from .undo import directory
+        Decision Tree's of each scene, by when each was written; one at a story's end or that can't be read is passed over.
+        Undo's go by their own order, and its latest comes before an earlier point of the same playthrough whatever the
+        files' dates say (audit FX3-1)."""
+        from .undo import UndoChain, directory
         resources = self.library.open_episode(episode)
         record_id = resources.record['id']
         copies = [('save', self.save_path(record_id, automatic=auto)) for auto in (True, False)]
-        copies += [('undo', path) for path in directory(self.library.directory, record_id).glob('*.json.gz')]
+        chain = UndoChain(directory(self.library.directory, record_id))
+        undo = [chain.folder / f'{number}.json.gz' for number in reversed(chain.numbers())]
         try:
             copies += [('scene', path) for path in Session.tree_files(resources)[1].glob('*.json.gz')]
         except (AttributeError, KeyError):
@@ -1050,7 +1053,14 @@ class MenuState:
                 dated.append((path.stat().st_mtime_ns, kind, path))
             except OSError:
                 continue
-        for _, kind, path in sorted(dated, key=lambda copy: copy[0], reverse=True):
+        when = []
+        for path in undo:
+            try:
+                when.append(path.stat().st_mtime_ns)
+            except OSError:
+                continue
+        dated = [(max(when, default=0), 'undo', path) for path in undo] + dated
+        for _, kind, path in sorted(dated, key=lambda copy: copy[0], reverse=True):     # (a stable sort: Undo's in order)
             try:
                 if kind == 'save':
                     session = Session.load(resources, path)
@@ -1060,6 +1070,16 @@ class MenuState:
                     if kind == 'scene':
                         session.advance()       # (saved before the scene's first screen: Session.warp)
                 if session.pending is not None and not session.episode_ended:
+                    later = None
+                    if kind != 'undo':
+                        try:
+                            later = chain.further_on(session)
+                            later = later and Session.from_snapshot(resources, later)
+                        except Exception as error:      # noqa: BLE001 -- the copy found is good
+                            logging.warning("Undo's latest save of the story cannot be loaded: %s", error)
+                            later = None
+                    if later is not None and later.pending is not None and not later.episode_ended:
+                        return later, 'undo'
                     return session, kind
             except Exception as error:          # noqa: BLE001 -- the next one down may do
                 logging.warning('Another copy of the story, %s, cannot be loaded: %s', path.name, error)

@@ -54,7 +54,8 @@
 
 - Surviving High School's **Choice Hints** switch is named **Choice & Answer Hints**, as Cause of Death's is: it has shown a
   typed puzzle's answer there too since v1.2.1.
-- The backups made by themselves before a sync or a restore: the newest 10 of each game are kept. Yours are never removed.
+- The backups made by themselves before a sync or a restore: the newest 10 of each game are
+  kept, for each library on its own. Yours are never removed, nor any made before this version.
 - Favorites have a file of their own (`favorites.json`), so opening an older version on the same library doesn't lose them.
 - Less memory after looking through an episode list in several sorts: each one shown kept its rows' pictures until the
   game was left (seven sorts and a story took 1 GB on a PC; about half that now).

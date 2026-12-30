@@ -362,6 +362,40 @@ class InALibrary(unittest.TestCase):
                 self.assertIsNotNone(Session.load(library.open_episode(app.selected), autosave).pending)
 
     @unittest.skipUnless(importlib.util.find_spec('pygame'), 'desktop extra is not installed')
+    def test_a_damaged_autosave_opens_the_furthest_copy_of_the_playthrough_whatever_the_dates(self):
+        # Audit FX3-1 (2026-12-30): with a clock set back, the older Save Progress opened and Undo's later saves were dropped.
+        for dates in ('true', 'slot newest', 'all one', 'undo reversed'):
+            with self.subTest(dates=dates):
+                library = self.forks(tree=True)
+                app = self.app(library)
+                self.addCleanup(setattr, app, 'library', None)
+                app.game.undo = True
+                session = app.game.session
+                chain = UndoChain(library.directory / 'saves' / f'{app.selected}.shs-undo')
+                chain.record(session, force=True)
+                slot = app.state.save_path(app.selected)
+                session.save(slot)
+                for _ in range(2):
+                    session.answer(0)
+                    chain.record(session, force=True)
+                spoken, numbers = session.pending.details, chain.numbers()
+                self.spoil(app.state.checkpoint(session))
+                files = [chain.folder / f'{number}.json.gz' for number in numbers]
+                scenes = list((library.directory / 'dtsaves').rglob('*.json.gz'))
+                for at, path in enumerate([*scenes, slot, *files]):
+                    os.utime(path, (1.7e9 + (at if dates == 'true' else 0),) * 2)
+                if dates == 'slot newest':
+                    os.utime(slot, (1.75e9,) * 2)
+                elif dates == 'undo reversed':
+                    for at, path in enumerate(files):
+                        os.utime(path, (1.75e9 - at,) * 2)
+                app.drop_game()
+                app.start()
+                self.assertEqual(app.game.session.pending.details, spoken)
+                UndoChain(chain.folder).settle(app.game.session)                 # (as the story's first frame does)
+                self.assertEqual(UndoChain(chain.folder).numbers(), numbers)
+
+    @unittest.skipUnless(importlib.util.find_spec('pygame'), 'desktop extra is not installed')
     def test_a_story_left_unsaved_tells_the_player_on_the_main_menu(self):
         library = self.forks()
         app = self.app(library)

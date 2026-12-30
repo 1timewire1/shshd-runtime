@@ -204,6 +204,30 @@ class UndoChain:
 
     def _settle(self, session):
         numbers = self.numbers()
+        keep = self._past_of(session, numbers)[0]
+        if keep == len(numbers):
+            return
+        for number in numbers[keep:]:
+            self._path(number).unlink(missing_ok=True)
+        self._known = self._points = None
+
+    def further_on(self, session):
+        """The latest save here that loads, if it's further on in the playthrough `session` is an earlier point of; else
+        None. For a story whose own save is damaged (MenuState.spare_session): the files' dates can mislead, as after a
+        clock set back or a copy that didn't keep them (audit FX3-1), and `settle` would then drop the later saves."""
+        numbers = self.numbers()
+        keep, kept, reached, now = self._past_of(session, numbers)
+        latest = next((number for number in reversed(numbers[keep:]) if kept(number) is not None), None)
+        if latest is None or kept(latest)[0] <= reached:
+            return None
+        # (one playthrough: this story leads to that save, or a save past the episode's first stop led to this story)
+        if leads_to(now, kept(latest)[1]) or (keep and kept(numbers[keep - 1])[1]):
+            return self._read(latest)['save']
+        return None
+
+    def _past_of(self, session, numbers):
+        """(how many of the saves `numbers` are from `session`'s own past, by `settle`'s rule; what reads one's (progress,
+        History); the session's own)."""
         now = [list(entry) for entry in getattr(session, 'history', ())]
         reached = progress(session.scene_loads, [vm.steps_executed for _scene, vm in session.nest_stack]
                            + [session.vm.steps_executed])
@@ -241,17 +265,13 @@ class UndoChain:
                     high = middle
             return low
         if not numbers:
-            return
+            return 0, kept, reached, now
         keep = len(numbers) if past(numbers[-1]) else first_not(past, len(numbers) - 1)
         if keep and not belongs(numbers[keep - 1]) and not out_of_sight(now):
             keep = first_not(belongs, keep - 1)
             if keep and len(now) >= HISTORY_SIZE and not kept(numbers[keep - 1])[1]:
                 keep = 0        # (only the episode's first stop is left, far behind: Undo would throw the story back to it)
-        if keep == len(numbers):
-            return
-        for number in numbers[keep:]:
-            self._path(number).unlink(missing_ok=True)
-        self._known = self._points = None
+        return keep, kept, reached, now
 
     def at_latest(self, session):
         """Whether the story sits on the chain's latest save now (its point: a game under way is still on it)."""

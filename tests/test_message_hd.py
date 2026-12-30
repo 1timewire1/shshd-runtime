@@ -73,6 +73,30 @@ class CodMessageGeometryTests(unittest.TestCase):
 
 
 class HdMessageDrawingTests(unittest.TestCase):
+    def test_a_settled_page_is_drawn_again_on_the_new_canvas_after_the_main_menu(self):
+        # (audit FX3-3, 2026-12-30: Main Menu and Continue left it blank)
+        from exp_runtime.on_first_use import let_go, on_first_use
+        pygame.init()
+        for owner in (HdMessageRenderer, CodMessageRenderer):
+            with self.subTest(owner.__name__):
+                kind = type('Small', (owner,), {'canvas': on_first_use(lambda self: pygame.Surface((64, 64), pygame.SRCALPHA))})
+                renderer = object.__new__(kind)
+                renderer.art = SimpleNamespace(box_alpha=lambda: 243)
+                renderer.strings = lambda: {n: str(n) for n in owner.LABELS}
+                renderer.geometry = lambda title, text: (94, 256, 384, 100, 200)
+                renderer.wrap = lambda text, *_: [text]
+                renderer.body_points = lambda title, text: 28
+                renderer.draw_widget = renderer.text_block = renderer.draw_pill = lambda *a, **k: None
+                renderer.background = lambda session: None
+                renderer.draw_bubble = lambda layer, *_: layer.fill('white', (8, 8, 30, 30))
+                panel = MessagePanel('The End', 'Thanks for playing!', 0, 100)
+                panel.elapsed_ms = 1000
+                session = SimpleNamespace(engine=SimpleNamespace(message_panel=panel), text_scale=1)
+                for _ in range(2):
+                    renderer.draw_own(None, session)
+                    self.assertEqual(renderer.canvas.get_at((20, 20)).a, 255)
+                    let_go(renderer)
+
     def test_a_settled_panel_is_drawn_once_and_again_when_something_on_it_changes(self):
         """(It redrew its art and text every frame, 9 ms of the g54's 16: 2026-12-26.)"""
         pygame.init()

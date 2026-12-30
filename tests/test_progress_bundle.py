@@ -47,10 +47,12 @@ class BundleTests(unittest.TestCase):
 
         def make(name, note='before sync', game='shs', **more):
             path = folder / f'{name}.zip'
-            return path, write_bundle(source, game, {}, {}, path, note=note, **more)
+            return path, write_bundle(source, game, {}, {}, path, note=note, **{'library': 'mine', **more})
         own = [make(f'SHS 2026-12-01 1000{n:02}', note='')[0] for n in range(12)]
         renamed = make('Keep this one')[0]
-        other = [make('CoD 2026-12-01 110000 (before sync)', game='cod')[0],
+        # (another library's of the same game, and those from before a backup said whose it is: audit FX3-2)
+        other = [make(f'SHS 2026-11-0{n} 110000 (before sync)', library=whose)[0] for n, whose in enumerate(('theirs', None), 1)]
+        other += [make('CoD 2026-12-01 110000 (before sync)', game='cod')[0],
                  make('SHS 07 2026-12-01 110000 (before sync)', keep=lambda name: True, scope=scope)[0]]
         damaged = folder / 'SHS 2026-01-01 110000 (before sync).zip'
         damaged.write_bytes(b'not a zip')
@@ -61,6 +63,34 @@ class BundleTests(unittest.TestCase):
         left = {p for p in folder.iterdir()}
         kept = {p for p, _ in made[-AUTOMATIC_KEPT:]} | {made[1][0]}
         self.assertEqual(left, {*own, renamed, *other, damaged, *kept})
+        for n in range(12):
+            unnamed = make(f'SHS 2026-12-03 1000{n:02} (before sync)', library=None)
+            drop_old_backups(*unnamed)
+        self.assertEqual(len(list(folder.iterdir())), len(left) + 12)
+
+    def test_a_library_has_an_id_of_its_own_and_a_copy_another(self):
+        import shutil
+        from exp_runtime.progress_bundle import LIBRARY_ID, library_id, progress_files
+        first, second = (library_folder(self.root / name, {'a.shs-auto.json': 'A'}) for name in ('one', 'two'))
+        mine = library_id(first)
+        self.assertEqual(library_id(first), mine)
+        self.assertNotEqual(library_id(second), mine)
+        self.assertNotIn(LIBRARY_ID, [name for name, _ in progress_files(first)])       # (never synced or restored)
+        copy = self.root / 'copy'
+        shutil.copytree(first, copy)
+        copied = library_id(copy)
+        self.assertNotEqual(copied, mine)
+        self.assertEqual((library_id(first), library_id(copy)), (mine, copied))
+        moved = self.root / 'moved'
+        first.rename(moved)
+        self.assertEqual((library_id(moved), library_id(moved)), (mine, mine))
+        for damaged in ('{', '[]', '{"id": 5}'):
+            (moved / LIBRARY_ID).write_text(damaged)
+            made = library_id(moved)
+            self.assertTrue(made and made != mine)
+        self.assertEqual([p.name for p in moved.iterdir() if p.name.startswith('.')], [])
+        with self.assertLogs(level='WARNING'):
+            self.assertIsNone(library_id(self.root / 'none'))
 
     def test_a_save_dated_before_1980_is_bundled_as_of_1980(self):
         # (g54, 2026-11-24: restored saves dated 1970 made every Back Up Progress and sync from it fail, "ZIP does not support
