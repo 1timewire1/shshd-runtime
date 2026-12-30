@@ -128,6 +128,15 @@ class SkipTests(unittest.TestCase):
         self.assertEqual(shown(session(SWAP, STORY)), ["And that's your bonus scene!", STORY])
         self.assertEqual(shown(session(SWAP, STORY, kinds=('social',))), [SWAP, STORY])
 
+    def test_a_line_shown_cut_short_reads_whole(self):
+        # (audit WLK-3: its episode stopped short of 100% for as long as the setting was on)
+        from exp_runtime import unread
+        played = session(SWAP, STORY)
+        played.read_lines = set()
+        count = unread.count_programs(played.resources.programs)
+        self.assertEqual(shown(played), ["And that's your bonus scene!", STORY])
+        self.assertEqual(unread.progress(count, played.read_lines), (2, 2))
+
     def test_a_reworded_swap_stands_on_its_own_while_the_plug_around_it_goes(self):
         # (owner, 2026-12-02, V120_PLAN I4: In The Cards' Claire Hart line, kept reworded while the Pogo plug goes)
         guest, reworded = 'The guest is about a clairvoyant.', "This episode's special guest is a clairvoyant."

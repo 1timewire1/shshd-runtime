@@ -2115,6 +2115,9 @@ class Session:
         raw = action.details.get('raw_text', '')
         text = action.details.get('text', '')
         shown = keep if isinstance(keep, str) else raw[:keep].rstrip()
+        if self.read_lines is not None and self.noting_lines:
+            # (the whole line read too, as a skipped one is, or the setting would keep its episode from 100%)
+            self.read_lines.add(self.line_key(action))
         if raw and raw in text:
             action.details['text'] = self.engine.panel.text = text.replace(raw, shown, 1)
             action.details['raw_text'] = shown

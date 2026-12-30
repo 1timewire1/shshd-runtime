@@ -237,12 +237,13 @@ class CountTests(unittest.TestCase):
 
     def test_an_answer_kept_in_a_word_first_settles_the_test_too(self):
         # X360's and High School Story's way: word 7 = 70(selector), then `if word 7 == 1` (or `> 0`). High School Story's
-        # Cast Couples (211) and Date Salvage (212) are off unless turned on, so what only they add doesn't count
+        # Cast Couples (210) and Date Salvage (211) are off unless turned on, so what only they add doesn't count; its
+        # bubble game (212) is on, as the other games' own mini-games are
         words, (extra, after) = text_words('Only sometimes.', 'Always.')
         def shown(ref): return [(0x1A, 7), (0x1A, ref), (0x1B, -1), (0x1F, 13 << 8 | 3)]
         both, always = {line('Only sometimes.'), line('Always.')}, {line('Always.')}
-        for selector, against, compared, lines in ((201, 1, 0x0A, both), (211, 1, 0x0A, always), (212, 0, 0x0C, always),
-                                                   (211, 2, 0x0A, both), (99, 1, 0x0A, both)):
+        for selector, against, compared, lines in ((201, 1, 0x0A, both), (210, 1, 0x0A, always), (211, 1, 0x0A, always),
+                                                   (212, 0, 0x0C, both), (211, 0, 0x0C, always), (211, 2, 0x0A, both), (99, 1, 0x0A, both)):
             instructions = [(0x1A, selector), (0x1F, 70 << 8 | 1), (0x21, 0), 0x03, (0x1A, 7), 0x07, 0x3E, 0x15, (0x29, 9),
                             (0x40, 7), (0x1A, against), compared, (0x2B, 5), *shown(extra), *shown(after), 0x33]
             self.assertEqual(unread.count_programs({25001: program(*instructions, words=words)}).lines, lines, selector)
@@ -390,7 +391,19 @@ class ProgressTests(unittest.TestCase):
         # SHS '11: `FLIP` stands where a speaker's number points
         self.assertEqual(self.lines_of('FLIP', 'Hello.', unshown=frozenset({line('FLIP')})).lines, {line('Hello.')})
         self.assertEqual(len(self.lines_of('FLIP', 'Hello.').lines), 2)
-        self.assertEqual(unread.UNSHOWN, {31600: {line(t) for t in ('Do a flip!', 'FLIP', 'Take it easy!')}})
+        self.assertEqual(unread.UNSHOWN[31600], {line(t) for t in ('Do a flip!', 'FLIP', 'Take it easy!')})
+        self.assertEqual(unread.UNSHOWN[1101, 7],
+                         {line('Achieving a grade of A or higher will unlock a special bonus scene!')})
+
+    def test_an_answer_never_shown_isnt_counted(self):
+        # High School Story's hidden `...`, where a timer lands (188 stories stopped at 99%); a `...` to pick counts, and
+        # so does one shown by the story's own word
+        words, refs = text_words('Go', '...')
+        for shown, answers in (((0x1a, 0), {'Go'}), ((0x1a, 1), {'Go', '...'}), ((0x40, 3), {'Go', '...'})):
+            count = unread.count_programs({25001: program(
+                (0x1a, refs[0]), (0x1a, 1), (0x1a, 1), (0x1f, 3 << 8 | 3), (0x1a, refs[1]), (0x1a, 2), shown,
+                (0x1f, 3 << 8 | 3), 0x33, words=words)})
+            self.assertEqual(count.answers, {crc32(unread.PICKED_SALT + a.encode()) for a in answers}, shown)
 
     def test_a_brew_line_of_speech_and_asides_counts_as_its_parts(self):
         # brew.py's shown_parts: `"What?!" (Is she for real?)` is shown as the speech, then the aside as a thought
@@ -451,6 +464,13 @@ class KeptTests(unittest.TestCase):
         self.assertEqual(unread.decode(unread.encode(made)), made)
         with self.assertRaises(ValueError):
             unread.decode(unread.encode(made)[:-1])
+        old = self.root / 'derived' / 'unread-9-eee.bin'        # (another version's: removed as a new one is kept, once)
+        old.write_bytes(b'')
+        unread.measure(self.library, record)
+        self.assertTrue(old.exists())
+        self.library._old_counts_dropped = False
+        unread.measure(self.library, record)
+        self.assertFalse(old.exists())
 
     def test_lists_asking_together_get_each_count_made_once_on_one_worker(self):
         # (g54, 2026-12-09: each sort's new list started its own thread; 18 counted High School Story at once)

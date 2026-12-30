@@ -35,12 +35,19 @@ from pathlib import Path
 from typing import NamedTuple
 from zlib import crc32
 
-COUNT_VERSION = 10          # the pass's version: a new one counts every episode again (2: ROADMAP 3.66's pass; 3: 3.51's
+from .brew_services import BREW_MINIGAMES_QUERY
+from .cutscene_spec import CUTSCENE_QUERY
+from .hss_services import CAST_COUPLES_QUERY, DATE_SALVAGE_QUERY, HSS_BUBBLES_QUERY
+from .shs11_services import SHS11_MINIGAMES_QUERY
+from .x360_services import X360_BATTLE_QUERY, X360_MINIGAMES_QUERY
+
+COUNT_VERSION = 11          # the pass's version: a new one counts every episode again (2: ROADMAP 3.66's pass; 3: 3.51's
                             # survey offers and link questions left out; 4: BREW's and Hollywood's bracketed twins, the sims;
                             # 5: a split episode's pack menus left out; 6: scripts nothing schedules left out; 7: the
                             # writers' debug lines left out; 8: more of them; 9: a survey's
                             # failed connection left out; 10: speakers' numbers taken for texts,
-                            # templates and code nothing reaches left out)
+                            # templates and code nothing reaches left out; 11: answers never shown left out, the bubble
+                            # game counted as the other mini-games are)
 # Packs whose lines aren't counted: none since 2026-12-09 (Fall '06 and Surviving Hollywood count with BUILT_PACKS' rule).
 # Kept so that one can be switched off again.
 UNCOUNTED_PACKS = frozenset()
@@ -63,8 +70,9 @@ BRACKET_PACKS = frozenset({31000, 31100, 31200})
 # Service 70's selectors that ask whether the player has a translated game's own mini-games (all follow the one switch,
 # Session.nr_arena); the ones about High School Story's Cast Couples and Date Salvage, which are off unless turned on; and
 # the opcodes from the answer to the test where X360's and High School Story's scripts keep it in a word first.
-MINIGAME_QUERIES = frozenset({200, 201, 202, 203, 204, 205})
-OFF_BY_DEFAULT = frozenset({211, 212})
+MINIGAME_QUERIES = frozenset({200, X360_MINIGAMES_QUERY, CUTSCENE_QUERY, SHS11_MINIGAMES_QUERY, BREW_MINIGAMES_QUERY,
+                              X360_BATTLE_QUERY, HSS_BUBBLES_QUERY})        # (200: engine.NR_ARENA_QUERY)
+OFF_BY_DEFAULT = frozenset({CAST_COUPLES_QUERY, DATE_SALVAGE_QUERY})
 KEPT_ANSWER = [0x21, 0x03, 0x1A, 0x07, 0x3E, 0x15, 0x29, 0x40, 0x1A]
 ROUND_LINE_PACKS = frozenset({31500, 31900})
 ROUND_LINE = re.compile(r'I searched (?:(?:the )?[A-Z0-9][^,!?]*?|the [a-z]{8,}|(?:my|our) [^,.!?]{1,40}?)(?: and found the [^!?]+)?\.')
@@ -79,7 +87,11 @@ CAPTIONS = frozenset({
 })
 # SHS '11 (31600), by checksum: whole texts whose address is also a speaker's number (32, 37, 38), which its say routine
 # passes in the same place as a text: never shown, in Foreign Exchange and Lost Recipe (the walks, 2026-12-29).
-UNSHOWN = {31600: frozenset({0x553e41c4, 0x67c8f2b9, 0xac6b09e1})}
+# ...and by story, (pack, episode), where another one of its pack may show the same text: '08's MASH 4 (a speaker's number
+# again), New Rules' From Europe With Love (a line for the game's other build) and Ballot Breakup, whose script never
+# gives a grade low enough for its line (audit WLK-5 to 7, 2026-12-30).
+UNSHOWN = {31600: frozenset({0x553e41c4, 0x67c8f2b9, 0xac6b09e1}), (31100, 79): frozenset({0x972ec510}),
+           (31300, 12): frozenset({0x3a9c780b}), (1101, 7): frozenset({0x77d02d08})}
 # Fall '06 and Surviving Hollywood, calendar sims that build much of their text while playing (ROADMAP 3.66): their scripts
 # hand the pass format templates (`%s seems to be trying to get my attention.`, filled in as shown) and pieces of other lines
 # cut from inside them (`es and gentlemen!`, `, right?`), which never show as written. Only a text that reads as a whole
@@ -629,6 +641,10 @@ def count_programs(programs, paged=False, built=False, bracketed=None, split=Non
             elif service in (MENU, OPTION) and len(args) >= 2:
                 questions = (script.texts(args[2], pc) if service == MENU and len(args) > 2 and args[2] is not None
                              else ())
+                if service == OPTION and len(args) > 2 and script.values(args[2], pc) == {0}:
+                    # (never shown: where High School Story's timers land. Nobody can pick it, so it held 188 stories under
+                    # 100%; what follows it are lines, read by waiting: the owner, 2026-12-29)
+                    continue
                 for text in script.texts(args[1] if service == MENU else args[0], pc):
                     labels = text.split('|') if service == MENU else [text.partition(OPTION_DETAIL)[0]]
                     if service == MENU and (_promo_choice(labels, questions) or (number, pc) in answered):
@@ -744,6 +760,17 @@ def _held(library):
     return held
 
 
+def _drop_old_counts(library, folder):
+    """Remove the counts other versions of the pass kept (about 10 MB for a full library, each), once an opening."""
+    if getattr(library, '_old_counts_dropped', False):
+        return
+    library._old_counts_dropped = True
+    current = f'unread-{COUNT_VERSION}-'
+    for path in folder.glob('unread-*-*.bin'):
+        if not path.name.startswith(current):
+            path.unlink(missing_ok=True)
+
+
 def encode(count):
     lines, answers = sorted(count.lines), sorted(count.answers)
     aliases = [word for pair in sorted(count.aliases) for word in pair]
@@ -848,7 +875,8 @@ def measure(library, record):
         resources = library.open_episode(record['id'])
         found = count_programs(resources.programs, paged=pack in PAGED_PACKS, built=pack in BUILT_PACKS,
                                bracketed=bracket_rule(pack), split=split_of(resources), rounds=pack in ROUND_LINE_PACKS,
-                               unshown=UNSHOWN.get(pack, frozenset()))
+                               unshown=UNSHOWN.get(pack, frozenset())
+                               | UNSHOWN.get((pack, record.get('episode_id')), frozenset()))
     except Exception as error:      # (a damaged or missing file: no mark)
         logging.warning('Unread: %s not counted: %s', record.get('name'), error)
         found = Count(frozenset(), frozenset())         # (held, so it isn't tried over and over, but never kept)
@@ -861,6 +889,7 @@ def measure(library, record):
             staged = path.with_name(f'{path.name}.{threading.get_ident()}.part')
             staged.write_bytes(encode(found))
             staged.replace(path)
+            _drop_old_counts(library, path.parent)
         except OSError as error:
             logging.warning('Unread: the count of %s is not kept: %s', record.get('name'), error)
     return found
