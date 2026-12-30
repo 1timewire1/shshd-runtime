@@ -1,5 +1,7 @@
 """SHS '11's minigames in the HD word game's look: its switch, what a cube shows and where a tap lands. Only the look: the rules are
 test_shs11_memory.py's and test_shs11_reflex.py's. Its art is the player's own, so what it draws is checked by eye."""
+import os
+os.environ['SDL_VIDEODRIVER'] = os.environ['SDL_AUDIODRIVER'] = 'dummy'       # (before pygame: no window opens, wherever this runs)
 import importlib.util
 import unittest
 from types import SimpleNamespace

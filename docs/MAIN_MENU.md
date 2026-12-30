@@ -85,7 +85,7 @@ Yes acts.
 
 **The offer's text and Yes** (owner, 2026-10-15; `updates.update_message`):
 - **Desktop:** "SHSHD Runtime x.y.z is available. Would you like to update?
-  (Clicking Yes will close the game and open your browser)". Yes opens the
+  (Yes will close the game and open your browser)". Yes opens the
   release page in the system browser, then closes the game the way its window's
   close button does (`Application.quit_requested`; `close()` checkpoints as
   usual). Nothing is downloaded, installed or restarted.

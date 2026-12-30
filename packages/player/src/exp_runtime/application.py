@@ -4,6 +4,7 @@ The executable starts here with no game data. A host supplies graphics/input
 primitives; imports run on a worker and publish a validated library atomically.
 """
 import argparse
+import errno
 import functools
 import json
 import webbrowser
@@ -32,6 +33,7 @@ from .desktop_app_hd import BROWSER_ROW, AppScreens
 from .desktop_episode_list_hd import HdEpisodeList
 from .desktop_episode_picker import FRAME as PICKER_FRAME, HdEpisodePicker
 from .hd_scale import S
+from . import addon_help
 from .animation_curves import ease_in_out
 from .desktop_pause import PAUSE_OPEN_MS, pause_scale
 from .desktop_pause_hd import HdPauseMenu
@@ -364,8 +366,8 @@ class Application:
         if game_key is not None and game_key not in GAMES:
             GAMES[game_key]  # Explain which optional game component is missing.
         if not GAMES:
-            raise ContentError('No game adapters are installed. Install "exp-runtime[shs]", '
-                               '"exp-runtime[cod]", or "exp-runtime[player]" for both.')
+            raise ContentError('No game adapters are installed. Install the shshd-runtime-shs or shshd-runtime-cod package '
+                               'from the release (docs/SDK.md).')
         default_game = next(iter(GAMES))
         pygame.display.init()
         pygame.font.init()
@@ -1148,7 +1150,8 @@ class Application:
                  for index, row in enumerate(plan.rows)]
         packs = len(plan.packs)
         text = (f'{packs} pack{"s" if packs != 1 else ""} become{"s" if packs == 1 else ""} '
-                f'{len(plan.rows)} episodes, one per story. Tap a story to choose which copy stays.')
+                f'{len(plan.rows)} episodes, one per story. '
+                + addon_help.fill('{Tap} a story to choose which copy stays.', pygame.input_kind()))
         if plan.removable:
             text += (f' {len(plan.removable)} set{"s are" if len(plan.removable) != 1 else " is"} already here '
                      'episode by episode and will be removed.')
@@ -1757,20 +1760,31 @@ class Application:
 
     def export_episodes(self, library, ids):
         """Export Episodes: each chosen episode's EXP file, as imported and under its own name, into export_folder."""
+        from .data_scope import export_name
         folder = self.export_folder(library)
         folder.mkdir(parents=True, exist_ok=True)
-        records = [record for record in library.episodes if record['id'] in ids]
+        records, left, stopped = [record for record in library.episodes if record['id'] in ids], [], None
         for index, record in enumerate(records):
             self.progress_text = f'{index + 1} of {len(records)}: {record["titles"][0]}'[:44]
-            name = Path(record.get('name') or record['id'] + '.exp').name
-            if not name.lower().endswith('.exp'):
-                name += '.exp'
+            name = export_name(record.get('name') or record['id'] + '.exp')
+            data = library.episode_bytes(record)
             target, number = folder / name, 2
-            while target.exists() and target.read_bytes() != library.episode_bytes(record):
-                target, number = folder / f'{Path(name).stem} ({number}).exp', number + 1
-            target.write_bytes(library.episode_bytes(record))
-        return ('Episodes Exported', f'{len(records)} episode{"s were" if len(records) != 1 else " was"} copied to '
-                f'{self.folder_text(folder)}.')
+            try:
+                while target.exists() and target.read_bytes() != data:
+                    target, number = folder / f'{Path(name).stem} ({number}).exp', number + 1
+                target.write_bytes(data)
+            except OSError as error:
+                if error.errno == errno.ENOSPC:
+                    raise
+                logging.warning('Could not export %s: %s', name, error)     # (the rest still go: audit WID-1)
+                left.append(record['titles'][0])
+                stopped = error
+        if records and len(left) == len(records):
+            raise stopped
+        count = len(records) - len(left)
+        missed = f' {len(left)} couldn\'t be written: {", ".join(left[:3])}{" and more" if len(left) > 3 else ""}.' if left else ''
+        return ('Episodes Exported', f'{count} episode{"s were" if count != 1 else " was"} copied to '
+                f'{self.folder_text(folder)}.{missed}')
 
     def addons_needed(self, library, ids):
         """[(record id, title)] of the addons the library holds that these episodes declare, each once: Export Episodes offers
@@ -1787,13 +1801,14 @@ class Application:
     def export_addons(self, library, ids):
         """An addon's EXP file, as imported and under its own name, into export_folder (as export_episodes)."""
         import shutil
+        from .data_scope import export_name
         folder = self.export_folder(library)
         folder.mkdir(parents=True, exist_ok=True)
         records = [addon for addon in library.addons if addon['id'] in ids]
         for record in records:
             self.progress_text = record['title'][:44]
             source = library.directory / record['file']
-            name = Path(record.get('name') or record['id'] + '.exp').name
+            name = export_name(record.get('name') or record['id'] + '.exp')
             target, number = folder / name, 2
             while target.exists() and file_digest(target) != record['sha256']:
                 target, number = folder / f'{Path(name).stem} ({number}).exp', number + 1

@@ -1,5 +1,7 @@
 """Episodes On Demand's sorts (owner, 2026-12-05; reference/EPISODE_SORTING_PLAN.md): Categories, A-Z, Recently Played and
 Reading Order, the button that switches them, its menu, and each game's remembered sort."""
+import os
+os.environ['SDL_VIDEODRIVER'] = os.environ['SDL_AUDIODRIVER'] = 'dummy'       # (before pygame: no window opens, wherever this runs)
 import json
 from pathlib import Path
 import tempfile

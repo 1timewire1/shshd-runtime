@@ -1,6 +1,8 @@
 """Finished episodes (owner, 2026-11-19): an episode played to its end once shows its list row's play icon in green.
 The library keeps them in player.json; a newer copy takes its older copies' mark; Back Up / Restore and Sync carry them;
 Delete All Saves clears them."""
+import os
+os.environ['SDL_VIDEODRIVER'] = os.environ['SDL_AUDIODRIVER'] = 'dummy'       # (before pygame: no window opens, wherever this runs)
 import json
 from pathlib import Path
 import tempfile

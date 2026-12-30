@@ -63,6 +63,21 @@ class StagedImportOnStartupTests(unittest.TestCase):
         self.assertTrue((library / 'library.json').is_file())
         self.assertEqual((library / '.DS_Store').read_bytes(), b'left behind')
 
+    def test_a_folder_a_deleted_library_left_is_no_library_at_the_start(self):
+        # (audit TEST-19: the start itself, and a first import waiting there)
+        from exp_runtime.application import Application
+        library = self.root / 'library'
+        (library / 'set_aside').mkdir(parents=True)
+        (library / 'set_aside' / 'old.shs-auto.json').write_bytes(b'kept')
+        app = Application(library, audio=False, settings_path=scratch_settings(self))
+        self.assertEqual((app.library, app.job, app.message), (None, None, ''))
+        self.make_staged_folder()
+        with patch.dict(os.environ, {'SHS_IMPORT_DIR': str(self.root / 'import')}):
+            app = Application(library, audio=False, settings_path=scratch_settings(self))
+            self.wait_for_import(app)
+        self.assertTrue((library / 'library.json').is_file())
+        self.assertEqual((library / 'set_aside' / 'old.shs-auto.json').read_bytes(), b'kept')
+
     def test_add_ons_chosen_where_a_game_is_wanted_say_how_to_add_them(self):
         from exp_runtime.application import Application
         addon = self.root / 'Addon.exp'

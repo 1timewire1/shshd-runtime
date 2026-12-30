@@ -13,7 +13,8 @@ from exp_runtime import lan_sync
 from exp_runtime.lan_sync import Beacon, Finder, Receiver, SendSession
 
 
-def wait(test, condition, seconds=10):
+def wait(test, condition, seconds=30):
+    """(Generous: it ends as soon as the condition holds, and a busy computer took longer than 5 to 10 s; audit TEST-15.)"""
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
         if condition():

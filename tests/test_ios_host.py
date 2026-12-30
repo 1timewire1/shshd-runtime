@@ -13,6 +13,7 @@ import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
+from exp_runtime import rar
 from tools import build_ios
 from tools.package_ios import audit_binary, audit_ios, package
 
@@ -47,6 +48,7 @@ class IOSPrototypeTests(unittest.TestCase):
             self.assertEqual([d.version for d in Distribution.discover(name='shshd-runtime', path=[str(path)])],
                              ['9.8.7'])
 
+    @unittest.skipUnless(rar.supported(), 'no RAR decoder on this computer (docs/DEVELOPMENT.md)')
     def test_device_probe_uses_both_production_profiles_and_atomic_saves(self):
         spec = importlib.util.spec_from_file_location('exp_ios_probe', ROOT / 'ios/probe/exp_ios_probe.py')
         probe = importlib.util.module_from_spec(spec)

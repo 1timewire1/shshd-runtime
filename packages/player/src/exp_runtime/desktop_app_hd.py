@@ -2182,7 +2182,7 @@ class AppScreens:
         up = pygame.Rect(PANEL_X + 26, strip + 13, 110, 44)
         card.cycle_button(layer, up, 'Up', pressed=pressed == ('up',))
         self.buttons.append((up, ('up',)))
-        hint, across = 'Click a folder to open it', PANEL_X + PANEL_W - 26 - (130 + 14 if folder_kind else 0) - up.right - 20
+        hint, across = 'Choose a folder to open it', PANEL_X + PANEL_W - 26 - (130 + 14 if folder_kind else 0) - up.right - 20
         with menu_text.at(menu_text.largest(lambda: card.font(menu_text.px(20)).size(hint)[0] / S <= across)):
             px = menu_text.px(20)
         card.text(layer, hint, up.right + 20, strip + 22 - (card.cap_offset(px) - card.cap_offset(20)), px, GRAY)

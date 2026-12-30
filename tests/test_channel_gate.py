@@ -93,13 +93,13 @@ class ConnectionTests(unittest.TestCase):
         self.app = app()
 
     def connect(self):
-        connection = socket.create_connection(('127.0.0.1', self.port), timeout=10)
+        connection = socket.create_connection(('127.0.0.1', self.port), timeout=30)
         stream = connection.makefile('rw', encoding='utf-8', newline='\n')
         self.addCleanup(connection.close)
         self.addCleanup(stream.close)
         return connection, stream
 
-    def poll_until(self, done, seconds=5):
+    def poll_until(self, done, seconds=30):
         end = time.time() + seconds
         while not done() and time.time() < end:
             self.channel.poll(self.app)

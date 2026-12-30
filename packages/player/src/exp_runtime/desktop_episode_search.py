@@ -38,7 +38,12 @@ def plain(text):
 def matches(words, titles):
     """Whether one of an episode's `titles` holds every one of the typed `words` (each anywhere in it: "ball" is in
     "Football")."""
-    return any(all(word in title for word in words) for title in map(plain, titles))
+    return holds(words, map(plain, titles))
+
+
+def holds(words, titles):
+    """`matches`, for titles that are `plain` already."""
+    return any(all(word in title for word in words) for title in titles)
 
 
 class SearchKeyboard(Keyboard):
@@ -85,6 +90,7 @@ class SearchableList:
     search = None                       # the open EpisodeSearch
     from_pad = False                    # whether the last key was a controller's
     _found = None                       # (the model's rows, the words, the rows they leave)
+    _titles = None                      # (the model's rows, {record id: its titles as they're compared}), while a search is open
 
     def searchable(self):
         """Whether the footer has the magnifier: a list on the menu card, not a tick list, a locked game's or the Restore
@@ -95,14 +101,25 @@ class SearchableList:
         """The model's rows, or while something is typed those episodes of theirs that match."""
         rows = self.model.rows
         words = self.search.words() if self.search is not None else []
+        if self.search is None:
+            self._titles = None
         if not words:
             return rows
         kept = self._found
         if kept is None or kept[0] is not rows or kept[1] != words:
             found = []
+            # (kept with the list, not in `plain`'s cache: past its size every letter prepared every title again; NEW-3)
+            if self._titles is None or self._titles[0] is not rows:
+                self._titles = rows, {}
+            titles = self._titles[1]
+
+            def of(r):
+                key = r['id'], self.model.label(r)
+                if key not in titles:
+                    titles[key] = tuple({plain(title) for title in (key[1], *r.get('titles', ()), *r.get('aliases', ()))})
+                return titles[key]
             for row in rows:
-                episodes = tuple(r for r in row.episodes
-                                 if matches(words, (self.model.label(r), *r.get('titles', ()), *r.get('aliases', ()))))
+                episodes = tuple(r for r in row.episodes if holds(words, of(r)))
                 if episodes:
                     found.append(PickerRow(row.key, row.title, episodes))
             kept = self._found = (rows, words, found)

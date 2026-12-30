@@ -1,5 +1,7 @@
 """shshd-runtime: an add-on's manifest (addon_features; CUSTOM_ADDONS_PLAN.md A1): what it declares becomes entries of the
 game profile's tables, while its library is the game's, without changing a built-in game."""
+import os
+os.environ['SDL_VIDEODRIVER'] = os.environ['SDL_AUDIODRIVER'] = 'dummy'       # (before pygame: no window opens, wherever this runs)
 import json
 from pathlib import Path
 import tempfile

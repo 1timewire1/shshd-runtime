@@ -113,7 +113,9 @@ def next_episode(library, record, keep, *, view=None, finished=frozenset()):
     `finished` the ids played to their end (Application.finished_ids). A set is passed over where the library has all its
     stories apart, and so are the stories of the pack just finished."""
     if record.get('category') == USER_CREATED_LABEL:
-        return next_part([r for r in library.episodes if keep(r)], record)
+        found = next_part([r for r in library.episodes if keep(r)], record)
+        if found is not None or view is None:
+            return found                                # (an add-on game's own, filed so for want of a tag: by its list; NEW-4)
     found = order(library, keep, view)
     if found is None:
         return None

@@ -1,4 +1,6 @@
 """SHS '11's Reflex: its rules (shs11_games.py, N73's `av`, `bl`, `am`), and the story's call."""
+import os
+os.environ['SDL_VIDEODRIVER'] = os.environ['SDL_AUDIODRIVER'] = 'dummy'       # (before pygame: no window opens, wherever this runs)
 import json
 from pathlib import Path
 import random

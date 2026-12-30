@@ -2,7 +2,7 @@
 import os
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 os.environ.setdefault('SDL_VIDEODRIVER', 'dummy')
 
@@ -119,6 +119,22 @@ class EditNamesTests(unittest.TestCase):
         self.assertTrue(self.pages.leaving())
         asked[1][4]()                                                           # Save
         self.assertEqual((self.pause.state.screen, self.state.names['$ZOE'], self.saved), ('data:names', 'Bella', 1))
+
+    def test_the_back_key_and_the_back_button_both_ask(self):
+        # (TEST-22: through the shell, as they come)
+        from exp_runtime.application_hd import HdShell
+        shell = object.__new__(HdShell)
+        shell.__dict__.update(fade=None, stack=SimpleNamespace(stack=[]), pause_open=True, pause=self.pause,
+                              name_pages=lambda: self.pages, app=self.pages.app)
+        self.pages.shell = self.pages.app.shell = shell
+        asked = []
+        shell.confirm = lambda title, *_, **__: asked.append(title)
+        self.open(None, None, '$ZOE').draft = 'Bella'
+        with patch.object(HdShell, 'sound', Mock(), create=True), patch.object(HdShell, '_sound', Mock(), create=True):
+            self.assertTrue(shell.back())
+            shell.activate(('pause_back',))
+        self.assertEqual(asked, ['Save Name?'] * 2)
+        self.assertEqual((self.pause.state.screen, shell.pause_open), ('data:name', True))
 
     def test_an_add_on_games_name_leaves_the_librarys_alone(self):
         self.open('new_rules', 31300, '$Emily')

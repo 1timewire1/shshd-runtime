@@ -71,6 +71,17 @@ class SearchTests(unittest.TestCase):
         self.assertEqual((self.titles(), self.list.search), (whole, None))
         self.assertFalse(self.list.close_search())
 
+    def test_a_long_list_prepares_its_titles_once(self):
+        # (audit NEW-3: past `plain`'s cache every letter prepared all of them again)
+        from exp_runtime import desktop_episode_search as search
+        self.search('p')
+        self.titles()
+        plain.cache_clear()
+        with mock.patch.object(search, 'plain', side_effect=plain) as prepared:
+            self.assertTrue(self.list.search_event(text('a')))
+            self.titles()
+        self.assertEqual({call.args[0] for call in prepared.call_args_list} - {'p', 'pa'}, set())
+
     def test_erasing_and_nothing_found(self):
         self.search('zz')
         self.assertEqual(self.titles(), [])

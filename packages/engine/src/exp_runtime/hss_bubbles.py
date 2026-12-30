@@ -85,7 +85,7 @@ TEXT = dict(
     slides=("Ok! Here's how you play...",
             'Thought bubbles will appear with words in them. You need to match them to the targets in the corners that '
             'best fit the definition!',
-            'Hold your finger down on a bubble to select it...',
+            '{Hold your finger down on|Press and hold|Hold A on} a bubble to select it...',
             'Then drag it to the target that matches it!',
             "If you don't know the word, just wait! The color will change to match the right target."),
     next='NEXT',

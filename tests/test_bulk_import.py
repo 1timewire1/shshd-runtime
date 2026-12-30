@@ -10,6 +10,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from exp_runtime.content import ContentError, ContentLibrary, digest
 from exp_runtime.staged_import import extract_bulk, import_bulk, staged_archive
+from exp_runtime import rar
 from ios.probe.rar_fixture import rar4, rar5
 from font_file import FONT_FILE
 from test_content import FAKE_HD_EXECUTABLE, FAKE_NATIVE, archive, make_apk, make_hd_ipa, metadata
@@ -83,6 +84,7 @@ class BulkImportTests(unittest.TestCase):
                         lines.index('Cause of Death: copying the game'))
         self.assertLessEqual(max(map(len, lines)), 44)      # the busy card's line (Application.report_progress)
 
+    @unittest.skipUnless(rar.supported(), 'no RAR decoder on this computer (docs/DEVELOPMENT.md)')
     def test_a_rar_does_not_say_how_many_files_it_holds_until_it_ends(self):
         lines = []
         path = self.root / 'games.rar'
@@ -111,6 +113,7 @@ class BulkImportTests(unittest.TestCase):
                          ['ArialRoundedMTBold.ttf', 'cod.ipa', 'cod_episodes', 'game.apk', 'hd.ipa', 'shs_episodes'])
         self.assertEqual([p.name for p in (root / 'cod_episodes').iterdir()], ['Case.exp'])   # clutter skipped
 
+    @unittest.skipUnless(rar.supported(), 'no RAR decoder on this computer (docs/DEVELOPMENT.md)')
     def test_rar4_and_rar5_archives_import_too(self):
         members = [(name, data) for name, data in self.members.items()]
         for pack in (rar4, rar5):
@@ -148,6 +151,7 @@ class BulkImportTests(unittest.TestCase):
         with self.assertRaisesRegex(ContentError, 'Nothing was imported'):
             import_bulk(archive_path, self.targets)
 
+    @unittest.skipUnless(rar.supported(), 'no RAR decoder on this computer (docs/DEVELOPMENT.md)')
     def test_an_archive_of_add_ons_says_how_to_add_it(self):
         # (a tester's question, 2026-12-28: "holds no game files" didn't say where an add-on goes)
         layouts = {'root': '', 'a folder': 'Add-ons/', 'the episodes folder': 'shs_episodes/'}

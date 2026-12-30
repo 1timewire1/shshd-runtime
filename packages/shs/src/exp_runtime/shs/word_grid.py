@@ -63,11 +63,15 @@ class GridProblem:
     tap_to_advance: bool = False
     hide_board: bool = False
 
+    def once_each(self):
+        """Whether a board can hold each word exactly once: no two alike, and none its own reverse, which has two starts."""
+        return len(set(self.words)) == len(self.words) and not any(len(w) > 1 and w == w[::-1] for w in self.words)
+
     def validate(self):
         if (not 1 <= self.width <= 5 or not 1 <= self.height <= 5
                 or len(self.words) > 256
                 or any(not w or len(w) > self.width * self.height for w in self.words)
-                or not (self.minimum_starts == EVERY_WORD and self.fixed_board is None
+                or not (self.minimum_starts == EVERY_WORD and self.fixed_board is None and self.once_each()
                         or 1 <= self.minimum_starts <= self.width * self.height)):
             raise ValueError('Invalid grid dimensions, words, or minimum start count')
         if not self.words and not (self.fixed_board is not None and self.tap_to_advance
@@ -358,7 +362,7 @@ class WordGrid(GameState):
     def load_every_word(self, random):
         """A board with each word on it, from one cell each and no two from the same (EVERY_WORD)."""
         p = self.problem
-        for _ in range(4096):
+        for _ in range(256):                            # (Endless' lists need one to a few; 4,096 stalled the app: audit FXP-5)
             self.board = [''] * (p.width * p.height)
             if not all(self.place_word(word, random) for word in sorted(p.words, key=len, reverse=True)):
                 continue

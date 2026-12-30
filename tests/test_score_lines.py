@@ -346,10 +346,11 @@ BONUS = 'The authored bonus scene plays.'
 AFTER = 'See you next time.'
 
 
-def gated(passed, *, mode='off', bracketed=False, hint=None):
+def gated(passed, *, mode='off', bracketed=False, hint=None, named=False):
     """STORY, then a bonus test (its value `passed`), its branch PRAISE / PERFECT_BONUS / BONUS, then AFTER. `bracketed`
     keys the lists by the lines in parentheses, as an '07/'08 translation's script strings have them (its script blanks
-    them before showing the line). `hint`: a line a later test of the script's shows (HINTS), before AFTER."""
+    them before showing the line). `hint`: a line a later test of the script's shows (HINTS), before AFTER.
+    `named`: a speaker says the lines (service 15)."""
     from exp_runtime.promo_lines import digest as plain
 
     def digest(text):
@@ -357,16 +358,17 @@ def gated(passed, *, mode='off', bracketed=False, hint=None):
     from exp_runtime.runtime import Session
     from test_runtime import Resources, host_call, text_words
     from test_vm import program
-    words, (story, praise, perfect, bonus, after, hinted) = text_words(STORY, PRAISE, PERFECT_BONUS, BONUS, AFTER, hint or '-')
-    branch_calls = host_call(13, praise, 0) + host_call(13, perfect, 0) + host_call(13, bonus, 0)
-    head = host_call(13, story, 0) + [0x5B if passed else 0x5A]
+    words, (story, praise, perfect, bonus, after, hinted, who) = text_words(STORY, PRAISE, PERFECT_BONUS, BONUS, AFTER, hint or '-', 'Coach')
+    say = (lambda line: host_call(15, who, line)) if named else (lambda line: host_call(13, line, 0))
+    branch_calls = say(praise) + say(perfect) + say(bonus)
+    head = say(story) + [0x5B if passed else 0x5A]
     jump = len(head)
     code = head + [(0x2B, len(branch_calls) + 1)] + branch_calls
     hint_jump = len(code) + 1
     if hint:
-        shown = host_call(13, hinted, 0)
+        shown = say(hinted)
         code += [0x5B, (0x2B, len(shown) + 1)] + shown
-    code += host_call(13, after, 0) + [0x33]
+    code += say(after) + [0x33]
     resources = Resources(program(*code, words=words))
     resources.record['name'] = 'gated.exp'
     played = Session(resources)
@@ -446,6 +448,25 @@ class BonusSceneTests(unittest.TestCase):
         answer_screen(loaded)
         self.assertEqual(lines(loaded), [BONUS, AFTER])
         self.assertEqual(loaded.trophies, set())
+
+    def test_a_save_on_a_named_speakers_cut_line_loads(self):
+        # (audit WLK-2, 2026-12-30: "Named dialogue does not match its VM arguments", so Continue lost the place)
+        from exp_runtime.runtime import SaveError, Session
+        from test_runtime import answer_screen
+        played = gated(False, mode='always', named=True)
+        played.advance()
+        for _ in range(3):
+            if played.pending.details.get('raw_text') == 'Enjoy your bonus scene!':
+                break
+            answer_screen(played)
+            played.advance()
+        self.assertEqual(played.pending.details['raw_text'], 'Enjoy your bonus scene!')
+        saved = json.loads(json.dumps(played.snapshot()))
+        loaded = Session.from_snapshot(played.resources, saved)
+        self.assertEqual(loaded.pending.details['text'], played.pending.details['text'])
+        saved['pending']['details']['raw_text'] = 'Another line.'
+        with self.assertRaises(SaveError):
+            Session.from_snapshot(played.resources, saved)
 
     def test_a_corrected_line_is_still_cut(self):
         # (5.16, 2026-12-20: Trapped in the Classroom's "... That you were perfect!" shown as "that" kept all its praise)

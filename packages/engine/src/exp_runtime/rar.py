@@ -41,6 +41,15 @@ def _library_candidates():
         yield system
 
 
+def supported():
+    """Whether a decoder is there (a source checkout has none unless the system does; the released apps bring theirs)."""
+    try:
+        library()
+        return True
+    except RarError:
+        return False
+
+
 @lru_cache(maxsize=1)
 def library():
     for path in _library_candidates():

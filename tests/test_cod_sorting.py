@@ -1,6 +1,8 @@
 """shshd-runtime: Cause of Death's Episodes On Demand sorts (cod/reading_order.py, episode_sorting.py;
 reference/COD_SPLIT_SORT_PLAN.md, owner 2026-12-05): the reading order's titles, a header per Volume, the Claire Hart
 cases last, and A-Z filing chapters by their names."""
+import os
+os.environ['SDL_VIDEODRIVER'] = os.environ['SDL_AUDIODRIVER'] = 'dummy'       # (before pygame: no window opens, wherever this runs)
 from pathlib import Path
 import tempfile
 import unittest

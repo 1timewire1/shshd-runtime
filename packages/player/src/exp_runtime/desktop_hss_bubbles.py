@@ -13,7 +13,7 @@ star marks and the best so far), moved right of the gear; the dialogs are drawn 
 import io
 import math
 
-from . import graphics as pygame
+from . import addon_help, graphics as pygame
 from .hss_bubbles import (ART, ART_BASE, ASK, BACKGROUND_BASE, BAD_TINT, CLOSE, COLOURS, CORNERS, FADE_TIME, FIZZLE,
                           FRAME_W, GOALS, INTRO, OPEN_PER_MATCH, PENALTY, PIP, PLAY, POP, POP_TIME, PTM, PULL,
                           READY, SLIDE, SLIDES, STROKE, TARGET_H, TARGET_W, TEXT, TIME_UP, TIMER_COLOUR,
@@ -480,7 +480,7 @@ class HssBubblesRenderer:
         if game.slide == 4:
             self.blit_centred(surface, self.art('minigame_arrow'), self.to_frame(tx + DEMO_ARROW[0], ty + DEMO_ARROW[1], game))
             self.blit_centred(surface, self.art('icon_hand_point'), self.to_frame(tx + DEMO_HAND[0], ty + DEMO_HAND[1], game))
-        lines = self.wrapped(TEXT['slides'][game.slide - 1], 28, 560)
+        lines = self.wrapped(addon_help.fill(TEXT['slides'][game.slide - 1], pygame.input_kind()), 28, 560)
         rect = pygame.Rect(0, 0, 680, 110 + 38 * len(lines))
         rect.midbottom = (self.size[0] // 2, self.size[1] - 120)
         self.panel(surface, rect)

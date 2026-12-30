@@ -123,9 +123,10 @@ def main(argv: list[str] | None = None) -> None:
     if args.command in ('import', 'list', 'play', 'add-music', 'add-hd-art', 'trace'):
         if find_spec('exp_runtime.engine') is None:
             parser.error('This command needs the engine and a game adapter. '
-                         'Install "exp-runtime[engine,shs]" or "exp-runtime[engine,cod]".')
+                         'Install the shshd-runtime-engine package and shshd-runtime-shs or shshd-runtime-cod from the release '
+                         '(docs/SDK.md).')
     if args.command == 'play' and find_spec('exp_runtime.application') is None:
-        parser.error('The player is not installed. Install "exp-runtime[player]".')
+        parser.error('The player is not installed. Install the shshd-runtime-player package from the release (docs/SDK.md).')
 
     if args.command in ("import", "list", "play", "add-music", "add-hd-art"):
         from .content import ContentError, ContentLibrary, import_game

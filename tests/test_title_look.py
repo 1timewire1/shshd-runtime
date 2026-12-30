@@ -1,4 +1,6 @@
 """Add-Ons' Title Screen Look (owner, 2026-11-16): a translated game's title art in the HD main menu, from its addon."""
+import os
+os.environ['SDL_VIDEODRIVER'] = os.environ['SDL_AUDIODRIVER'] = 'dummy'       # (before pygame: no window opens, wherever this runs)
 from io import BytesIO
 import json
 from types import SimpleNamespace

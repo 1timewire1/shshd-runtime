@@ -1,5 +1,7 @@
 """SHS '11's Memory as a translated story calls it: the rounds the translator finds, the switch, skips, saves and the player's
 inputs; and the reader of '11's interface objects that its art comes from."""
+import os
+os.environ['SDL_VIDEODRIVER'] = os.environ['SDL_AUDIODRIVER'] = 'dummy'       # (before pygame: no window opens, wherever this runs)
 import json
 from pathlib import Path
 import struct

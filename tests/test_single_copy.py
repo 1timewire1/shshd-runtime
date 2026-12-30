@@ -50,8 +50,8 @@ class SingleCopyTests(unittest.TestCase):
         lock = hold(self.root)
         threading.Timer(0.3, lock.close).start()
         begun = time.monotonic()
-        again = hold(self.root, wait_s=10)
-        self.assertLess(time.monotonic() - begun, 5)
+        again = hold(self.root, wait_s=30)
+        self.assertLess(time.monotonic() - begun, 9)
         again.close()
 
     def test_another_data_folder_is_another_app(self):

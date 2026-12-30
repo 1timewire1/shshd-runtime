@@ -97,6 +97,18 @@ class HdMessageDrawingTests(unittest.TestCase):
                     self.assertEqual(renderer.canvas.get_at((20, 20)).a, 255)
                     let_go(renderer)
 
+    def test_the_character_pickers_still_page_is_let_go_with_its_canvas(self):
+        # (audit TEST-20: it remembers what it drew under another name than the message pages)
+        from exp_runtime.desktop_picker import HdCharacterPickerRenderer
+        from exp_runtime.on_first_use import let_go, on_first_use
+        kind = type('Small', (HdCharacterPickerRenderer,), {'canvas': on_first_use(lambda self: pygame.Surface((4, 4)))})
+        renderer = object.__new__(kind)
+        self.assertEqual(renderer.canvas.get_size(), (4, 4))
+        renderer._rest_drawn = ('a still page',)
+        let_go(renderer)
+        self.assertNotIn('canvas', vars(renderer))
+        self.assertIsNone(vars(renderer).get('_rest_drawn'))
+
     def test_a_settled_panel_is_drawn_once_and_again_when_something_on_it_changes(self):
         """(It redrew its art and text every frame, 9 ms of the g54's 16: 2026-12-26.)"""
         pygame.init()

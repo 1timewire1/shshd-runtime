@@ -66,7 +66,7 @@ output.
 
 No APK or EXP files are required for the authored tests. Optional checks
 against local game content skip when those files are absent, and some tests
-skip on unsupported platforms. Verbose output includes each skip reason.
+skip on unsupported platforms, or without a RAR decoder (libarchive). Verbose output includes each skip reason.
 A successful run ends with `OK` or `OK (skipped=...)`; `FAIL` and `ERROR` need
 investigation. If a filtered run reports zero tests, check the filename,
 method name and working directory.

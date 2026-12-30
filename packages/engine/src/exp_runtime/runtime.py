@@ -349,6 +349,13 @@ def addon_rounds_ready(library):
 SERIALS = itertools.count(1)
 
 
+def cut_of(shown, script):
+    """Whether `shown` is a line's `script` text, or the end or the start of it that Bonus Scenes or Skip Promos leaves
+    (_cut_verdict, _cut_promo_line; audit WLK-2: a save on a named speaker's cut line never loaded)."""
+    return shown == script or bool(shown) and (script.startswith(shown) or script.endswith(shown)
+                                               or script[:1] == shown[:1] == '(' and len(shown) > 1 and script.endswith(shown[1:]))
+
+
 def serial_of(session):
     """A session's own number, for what a renderer keeps of the line it drew: an address (`id`) is given to another session
     once this one is gone, so Undo or Load Progress could show the old one's page (audit VIEW-3)."""
@@ -3281,7 +3288,7 @@ class Session:
                                          details['theme'], details['relationship']) == (-1, -1, 0, 0, 3, -1, None)
                         if (len(refs) < 2
                                 or details['speaker'] not in engine.shown_forms(speaker)
-                                or details['raw_text'] != engine.read_text(session.vm, refs[1])
+                                or not cut_of(details['raw_text'], engine.read_text(session.vm, refs[1]))
                                 or details['text'] not in engine.shown_forms(details['raw_text'])
                                 or not presented):
                             raise SaveError('Named dialogue does not match its VM arguments')
@@ -3560,6 +3567,8 @@ class Session:
                 raise
             if isinstance(error, OSError) and not isinstance(error, FileNotFoundError):
                 raise FileInUse(f'The saved game could not be read just now ({error.strerror or error}).') from error
+            if isinstance(error, FileNotFoundError):
+                raise SaveError('There is no saved game to load.') from error        # (never the file's path: audit MNU-1)
             raise SaveError(f'Cannot load save: {error}') from error
 
 

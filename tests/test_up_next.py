@@ -124,6 +124,13 @@ class AddonOrderTests(Shelf):
     def view(sub, pack):
         return dict(sub=sub, packs={pack})
 
+    def test_an_untagged_story_of_an_add_on_game_is_followed_by_its_list(self):
+        # (audit NEW-4: Book 1's last part, filed under User Created for want of a tag, offered nothing)
+        library = self.library([dict(record(n, 32000, n, f'Part {n}', variant='hd'), category=up_next.USER_CREATED_LABEL) for n in (1, 2)])
+        with patch.object(up_next, 'next_part', return_value=None):
+            self.assertEqual(self.after(library, 'Part 1', view=self.view('novels', 32000)), 'Part 2')
+            self.assertIsNone(self.after(library, 'Part 1'))                # (in SHS's own lists: a Creator story's series only)
+
     def test_high_school_story_offers_three_of_its_lists_in_story_order(self):
         # (the add-on's own table's shape: its lists, and each episode's list, place in it and place in the story)
         labels = ('Main Story', 'Side Stories', 'Dates', 'Guest Stories', 'Events', 'Clique Stories', 'Extras')

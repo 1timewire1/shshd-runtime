@@ -1117,9 +1117,10 @@ class ClaireRoundRenderer:
         panel = self.scaled(self.hud('panel_background'), 0.62 * u)
         rect = panel.get_rect(center=(self.canvas.get_width() // 2, self.canvas.get_height() // 2))
         self.canvas.blit(panel, rect)
-        self.text('Clicking Too Fast', True, 24, TEXT, (rect.centerx, rect.y + 24 * u), scale=u)
+        kind = pygame.input_kind()
+        self.text(addon_help.fill('{Tapping|Clicking|Pressing} Too Fast', kind), True, 24, TEXT, (rect.centerx, rect.y + 24 * u), scale=u)
         self.text("Claire can't focus with all", False, 19, LIST_TEXT, (rect.centerx, rect.centery), scale=u)
-        self.text('those clicks happening!', False, 19, LIST_TEXT, (rect.centerx, rect.centery + 26 * u), scale=u)
+        self.text(addon_help.fill('those {taps} happening!', kind), False, 19, LIST_TEXT, (rect.centerx, rect.centery + 26 * u), scale=u)
 
     def summary_rects(self):
         panel = self.hud('panel_summary')

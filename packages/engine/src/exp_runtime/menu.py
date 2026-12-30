@@ -282,7 +282,10 @@ def read_played(data):
     played = data.get('played')
     if not isinstance(played, dict):
         return {}
-    return {key: float(when) for key, when in played.items()
+    # (none later than now: one from a clock set ahead stayed first in Recently Played until that day came, on every device it
+    # synced with; audit WID-5)
+    now = time.time()
+    return {key: min(now, float(when)) for key, when in played.items()
             if isinstance(key, str) and type(when) in (int, float) and 0 < when < 1e11}     # (not one no float holds)
 
 

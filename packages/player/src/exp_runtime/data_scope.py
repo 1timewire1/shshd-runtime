@@ -30,6 +30,16 @@ def file_title(title):
     return re.sub(r'\s+', ' ', text) or 'Game'
 
 
+def export_name(name):
+    """An episode file's name as every system can write it: as it is where it can, else as `file_title` has it (a story named
+    on a Mac or a phone, "Who? Me.exp", ended Export Episodes on Windows: audit WID-1)."""
+    name = re.split(r'[\\/]', name)[-1]
+    stem, suffix = (name[:-4], name[-4:]) if name.lower().endswith('.exp') else (name, '.exp')
+    if _UNSAFE.search(stem) or ':' in stem or stem != stem.strip().rstrip('. ') or not stem:
+        stem = file_title(stem)
+    return stem + suffix
+
+
 def possessive(title):
     """"New Rules'" and "High School Story's", for the texts naming a game's own."""
     return f"{title}'" if title.endswith('s') else f"{title}'s"

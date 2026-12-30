@@ -1,5 +1,7 @@
 """Display's Dark Mode (2026-12-25, ROADMAP 3.76; dark_mode.py, reference/DARK_MODE_PLAN.md): one app-wide switch, off by
 default, that gives the two games' own light looks dark faces and light text; a Story UI skin keeps its own colours."""
+import os
+os.environ['SDL_VIDEODRIVER'] = os.environ['SDL_AUDIODRIVER'] = 'dummy'       # (before pygame: no window opens, wherever this runs)
 import importlib.util
 from types import SimpleNamespace
 import unittest

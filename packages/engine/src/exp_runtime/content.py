@@ -18,6 +18,7 @@ import re
 import shutil
 import stat
 import struct
+import sys
 import tempfile
 import threading
 import uuid
@@ -439,7 +440,9 @@ class _LargeInput:
         """Copy it into `folder` as it is read: (the staged path, its SHA-256)."""
         target = folder / f'incoming-{os.getpid()}-{id(self)}.exp'
         free = shutil.disk_usage(folder).free
-        if free < self.size + SPARE_BYTES:              # (said before it fills the drive: audit IMP-12)
+        # (said before it fills the drive: audit IMP-12. Apple's figure leaves out what the system clears by itself, so there
+        # the copy is tried: a full drive ends it with its own message; FXT-3)
+        if free < self.size + SPARE_BYTES and sys.platform not in ('ios', 'darwin'):
             raise ContentError(f'An add-on among the files needs about {(self.size + SPARE_BYTES) / 2 ** 30:.1f} GB free on that drive '
                                f'({free / 2 ** 30:.1f} GB is free)')
         hasher, copied = hashlib.sha256(), 0

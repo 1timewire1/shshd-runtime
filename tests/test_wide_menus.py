@@ -1,5 +1,7 @@
 """The 4:3 games' menus at 4:3 (owner, 2026-11-28; reference/C25_43_MENUS_PLAN.md): the title look's wide layout and cover
 focus, the main menu's button block, the grid's columns, the 3:4 frame in a 4:3 canvas and where taps go."""
+import os
+os.environ['SDL_VIDEODRIVER'] = os.environ['SDL_AUDIODRIVER'] = 'dummy'       # (before pygame: no window opens, wherever this runs)
 from types import SimpleNamespace
 import unittest
 

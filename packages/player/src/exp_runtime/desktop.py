@@ -85,7 +85,7 @@ from .desktop_side_panels import SidePanels
 from .dtview_faceplace import NOT_WARPABLE
 from .fonts import TextStyle
 from .loading import LoadingScreen
-from .runtime import SaveError, Session, serial_of
+from .runtime import SERIALS, SaveError, Session, serial_of
 from .skip_ahead import can_skip, skip_ahead
 from .replays import ReplayKeeper
 from .undo import chain_for, is_stop
@@ -2398,7 +2398,7 @@ class Desktop:
         details = dict(title=title, text=text, options=list(options), values=list(range(len(options))),
                        enabled=[True] * len(options), timeout_ms=0, timeout_result=0, character_id=-1, portrait_mode=0,
                        panel_limit=self.PROMPT_PANEL_LIMIT)
-        stand_in = SimpleNamespace(pending=SimpleNamespace(name='choice', details=details, request=None),
+        stand_in = SimpleNamespace(serial=next(SERIALS), pending=SimpleNamespace(name='choice', details=details, request=None),
                                    engine=_PromptEngine(self.session.engine), vm=SimpleNamespace(steps_executed=0),
                                    scene=self.session.scene, remaining_ms=None, resources=self.session.resources)
         self.host_prompt = dict(action=action, session=stand_in, options=tuple(options), resolve=resolve)
@@ -2599,8 +2599,14 @@ class Desktop:
         ms = pygame.time.get_ticks() - fade['since']
         if fade['phase'] == 'out' and ms >= scene_fade.out_ms(fade['kind']):
             fade.update(phase='in', since=pygame.time.get_ticks(), frozen=None)
-        elif fade['phase'] == 'in' and ms >= scene_fade.in_ms(fade['kind']):
+        elif fade['phase'] == 'in' and (ms >= scene_fade.in_ms(fade['kind']) or ui_motion.reduced()):
+            # (Limited Animations: nothing fades, so nothing is held back; taps were lost for 1.5 seconds: audit SCR-2)
+            if fade['kind'] == 6 and ui_motion.reduced():
+                self.clock_waits_until = fade['since'] + self.WARP_CLOCK_MS
             self.fade = None
+
+    WARP_CLOCK_MS = 1440                # when a warp's fade-in shows WARP_SHOWN of the frame (_warp_covering)
+    clock_waits_until = 0               # Limited Animations: ticks until which a timed choice's clock waits after a warp
 
     WARP_SHOWN = 0.8                    # how much of the frame a warp's fade-in shows before a timed choice's clock runs
 
@@ -5835,8 +5841,6 @@ class Desktop:
             if self.on_settings:
                 self.on_settings()
             return
-        if self.menu_open and kind in ('save', 'load'):
-            self._menu_sound()
         if kind == 'menu':
             self.open_pause()
         elif kind == 'skip_ahead':
@@ -5881,6 +5885,10 @@ class Desktop:
             # it asks first (G3): the progress since is lost. F9 loads at once.
             if self.menu_open:
                 self._menu_sound()
+            if not self.save_kept():                    # (F9 alone gets here: the row needs one; audit MNU-1)
+                self._notice('This episode has no saved progress to load.')
+                return
+            if self.menu_open:
                 self._ask(LOAD_ASK, 'Load Saved Game?', LOAD_WARNING, 'Load', self._load_progress)
                 return
             self._load_progress()
@@ -6048,7 +6056,8 @@ class Desktop:
             self._claire_key_up(event)
         if self._panels_beside_event(event):
             return True
-        if event.type == pygame.KEYDOWN and (self._claire_key(event) or self._bubbles_key(event) or self._arena_key(event) or self._slot_key(event) or self._memory_key(event) or self._leash_key(event) or self._puzzle_key(event) or self._football_key(event) or self._grid_key(event)):
+        covered = self._warp_covering() and self.session.pending is not None and self.session.pending.name in MINIGAMES
+        if event.type == pygame.KEYDOWN and not covered and (self._claire_key(event) or self._bubbles_key(event) or self._arena_key(event) or self._slot_key(event) or self._memory_key(event) or self._leash_key(event) or self._puzzle_key(event) or self._football_key(event) or self._grid_key(event)):
             return True
         if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
             if self.menu_open:
@@ -6112,6 +6121,9 @@ class Desktop:
                         self.command(('choose', index))
             return True
         asking = self.host_prompt is not None and self.host_prompt['action'] is action
+        if covered and not self.menu_open and event.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP, pygame.MOUSEMOTION,
+                                                             pygame.MOUSEWHEEL):
+            return True                         # (a mini-game still behind the black of a jump: audit SCR-5)
         if (action and action.name in ARENA_ACTIONS and not self.menu_open and not self.error and not asking
                 and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1):
             # A spread arena (desktop_nr_arena SPREAD_TOP) is the whole frame; else its 3:4 picture at the frame's bottom.
@@ -7328,10 +7340,11 @@ class Desktop:
             return
         pads, game = pygame.gamepads(), self.session.engine.word_grid
         action = self.session.pending
-        if (pads is None or game is None or action is None or action.name != 'word_grid' or self.menu_open
-                or not pads.holding('confirm')):
+        # (no cursor: the mouse took over in the middle of the hold, which stopped the story: audit SCR-4)
+        if (pads is None or game is None or action is None or action.name != 'word_grid' or self.menu_open or self.error
+                or self.grid_cursor is None or self.grid_cursor >= len(game.board) or not pads.holding('confirm')):
             self.grid_drag = False
-            if game is not None and action is not None and action.name == 'word_grid':
+            if game is not None and action is not None and action.name == 'word_grid' and not self.error:
                 self._attempt(lambda: self.session.grid_pointer('up'))
             return
         dx, dy = pads.steering()
@@ -7881,9 +7894,11 @@ class Desktop:
                     game.remaining_ms = 0
                 self.choice_closing = dict(action=pending, index=None, ms=SELECT_MS)
             elif (pending is not None and pending.name == 'choice' and remaining is not None
-                  and self.session.choice_timer and self._warp_covering()):
+                  and self.session.choice_timer and (self._warp_covering() or pygame.time.get_ticks() < self.clock_waits_until)
+                  or pending is not None and pending.name in MINIGAMES and self._warp_covering()):
                 # Skip Ahead / Undo landing on a timed choice: its clock waits until the screen has mostly faded back
-                # in (owner, 2026-11-27: it ran down behind the black); the rest of the frame runs on.
+                # in (owner, 2026-11-27: it ran down behind the black); the rest of the frame runs on. A mini-game's too (audit
+                # SCR-5).
                 self._attempt(lambda: self.session.tick(0))
             elif (pending is not None and pending.name == 'claire_round'
                   and getattr(self.claire_round_renderer, 'tutorial', None) is not None):

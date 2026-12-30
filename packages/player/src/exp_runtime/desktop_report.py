@@ -17,7 +17,7 @@ from io import BytesIO
 import logging
 from pathlib import Path
 
-from . import dark_mode, graphics as pygame, menu_text, motion as ui_motion, problem_report
+from . import addon_help, dark_mode, graphics as pygame, menu_text, motion as ui_motion, problem_report
 from .desktop_app_hd import AppCard
 from .desktop_pause_hd import BORDER, FOOT, FRAME, HEADER, PANEL_W, PANEL_X, S, SLIDE_MS, ease_in_out
 from .onscreen_keyboard import DONE, Keyboard, geometry
@@ -29,8 +29,8 @@ HINT = 'What went wrong, and what were you doing? You can also leave this empty.
 GOES = ('Sent with it: your name if you add it, {picture}the app\'s version and log, your device\'s model and system, your settings, your '
         'add-ons\' names, and a copy of your place in {story} with its last lines. Not your email, nor names typed in a story{shown}.')
 SHOWN = ' unless the picture shows them'
-PICTURE, LEFT_OUT = 'this picture, ', 'Tap to add the picture'
-LEAVE_OUT = 'Tap the picture to leave it out.'
+PICTURE, LEFT_OUT = 'this picture, ', '{Tap} to add the picture'
+LEAVE_OUT = '{Tap} the picture to leave it out.'
 SENDING = 'Sending your report...'
 SENT = 'Sent. Thank you!'
 BEHIND = "Thank you! Your report is kept. It goes out by itself once your last report's episode is in, or the next time the app starts."
@@ -537,7 +537,7 @@ class ReportPage:
             told['story'] = THE_STORY if getattr(self.app, 'screen', '') == 'game' or getattr(self.app, 'paused_menu', False) else LAST_STORY
             notes = card.wrapped(GOES.format(**told) if self.stopped is None else STOPPED_GOES, note_px, room)
             if self.with_picture:
-                notes += [''] + card.wrapped(LEAVE_OUT, note_px, room)
+                notes += [''] + card.wrapped(addon_help.fill(LEAVE_OUT, pygame.input_kind()), note_px, room)
             below = max(size[1] if size else 0, len(notes) * note_pitch)
             return notes, note_px, note_pitch, size, field, name, 18 + field + 14 + name + 20 + below + 20
         with menu_text.at(menu_text.largest(lambda: HEADER + laid_out()[6] + FOOT <= high - low)):
@@ -621,7 +621,7 @@ class ReportPage:
             layer.blit(pygame.transform.smoothscale(self.picture, size).convert_alpha(), (shot.x * S, shot.y * S))
             return
         card.rect(layer, card.PAGE_BACKGROUND, shot)
-        lines = card.wrapped(LEFT_OUT, 20, shot.width - 16)
+        lines = card.wrapped(addon_help.fill(LEFT_OUT, pygame.input_kind()), 20, shot.width - 16)
         for index, line in enumerate(lines):
             card.text(layer, line, shot.centerx, shot.centery + (index - len(lines) / 2) * 26, 20, card.TEXT_COLOR, center=True)
 

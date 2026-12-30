@@ -1,5 +1,7 @@
 """Owner, 2026-11-30 (the g54 round): the pause and Options menus' scrolling pages glide on after a flick, as the other
 lists do; and the main menu stops rebuilding its still backdrop and its button pieces every frame."""
+import os
+os.environ['SDL_VIDEODRIVER'] = os.environ['SDL_AUDIODRIVER'] = 'dummy'       # (before pygame: no window opens, wherever this runs)
 import unittest
 from unittest.mock import patch
 

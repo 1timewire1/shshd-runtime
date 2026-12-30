@@ -12,6 +12,7 @@ from pathlib import Path
 import re
 import shutil
 import tempfile
+import time
 
 from .frame_shape import CHOICES as ASPECT_RATIOS, default as default_aspect
 from .launcher import user_data_directory
@@ -114,7 +115,7 @@ class AppSettings:
                              for key, values in data['per_game'].items()
                              if valid_start(key) and key not in START_IN[:2] and isinstance(values, dict)}
         if isinstance(data.get('played'), dict):
-            self.played = {key: float(value) for key, value in data['played'].items()
+            self.played = {key: min(time.time(), float(value)) for key, value in data['played'].items()
                            if valid_start(key) and key not in START_IN[:2] and type(value) in (int, float)
                            and 0 < value < 1e11}       # (not one no float holds: menu.read_played)
         if data.get('aspect_ratio') in ASPECT_RATIOS:
@@ -209,7 +210,6 @@ class AppSettings:
         keys = (game, *also)
         if any(not isinstance(key, str) or not valid_start(key) or key in START_IN[:2] for key in keys):
             raise ValueError('Unknown game')
-        import time
         now = time.time() if when is None else when
         played = dict(self.played, **{key: now for key in keys})
         if len(played) > PLAYED_MAX:

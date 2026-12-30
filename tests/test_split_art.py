@@ -84,6 +84,19 @@ class SharedArtTests(unittest.TestCase):
             for title in ('pack.exp one', 'pack.exp two'):
                 self.assertEqual(self.art_of(library, title), ART['pack.exp'])
 
+    def test_the_library_takes_only_its_own_games_pieces(self):
+        # (audit TEST-21: through the library itself, which says whose game it is)
+        other = {50000: b'cod art'}
+        with patch.object(split_art, 'checked', side_effect=split_art.checked) as checked, \
+                patch.object(split_art, 'merged', side_effect=split_art.merged) as merged:
+            self.split('pack.exp')
+            with ContentLibrary(self.target) as library:
+                (self.root / 'other.exp').write_bytes(split_art.store_bytes(other))
+                library.add_episodes([self.root / 'other.exp'])
+                self.assertEqual(self.store(library), {50000: b'art', 50001: b'shared'})
+        self.assertTrue(checked.call_args_list and merged.call_args_list)
+        self.assertEqual({call.args[-1] for call in checked.call_args_list + merged.call_args_list}, {'shs'})
+
     def test_the_add_on_is_part_of_the_game_not_one_data_management_lists(self):
         # (owner, 2026-12-05: base episodes need it, so it can't be deleted like an add-on; Library Info says so)
         from types import SimpleNamespace

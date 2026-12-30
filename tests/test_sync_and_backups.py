@@ -415,7 +415,7 @@ class ConnectionTests(Temporary):
                 mine, other = (incoming, sender) if role == 'receiver' else (sender, incoming)
                 began = time.monotonic()
                 mine.cancel()
-                self.assertTrue(wait(self, lambda: mine.finished and other.finished, 5))
+                self.assertTrue(wait(self, lambda: mine.finished and other.finished))
                 self.assertLess(time.monotonic() - began, 4)
                 self.assertEqual((mine.status, mine.message), ('failed', lan_sync.CANCELLED))
                 self.assertEqual((other.status, other.message),
@@ -474,7 +474,7 @@ class ConnectionTests(Temporary):
     def test_a_sender_gives_up_on_a_receiver_that_stops_saying_it_works(self):
         with patch('exp_runtime.lan_sync.IDLE_S', .5):
             sender = self.silent_receiver(takes=[lan_sync.WORKING])
-            self.assertTrue(wait(self, lambda: sender.finished, 5))
+            self.assertTrue(wait(self, lambda: sender.finished))
         self.assertEqual(sender.message, lan_sync.NO_ANSWER)
 
     def test_a_receiver_applying_for_long_keeps_its_sender(self):

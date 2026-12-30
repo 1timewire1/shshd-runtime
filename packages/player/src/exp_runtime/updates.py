@@ -36,10 +36,10 @@ def update_message(version, *, can_quit=True, page=False):
     with an OK. On Android (`page`) Yes opens the release page, where the new APK is, and the app stays open."""
     if can_quit:
         return (f'{APP_NAME} {version} is available. Would you like to update? '
-                '(Clicking Yes will close the game and open your browser)')
+                '(Yes will close the game and open your browser)')
     if page:
         return (f'{APP_NAME} {version} is available. Would you like to update? '
-                '(Tapping Yes will open its page in your browser, where you can download the new APK)')
+                '(Yes will open its page in your browser, where you can download the new APK)')
     return (f'{APP_NAME} {version} is available. To update, download the new IPA from the release page on a computer, '
             'then sign and install it.')
 

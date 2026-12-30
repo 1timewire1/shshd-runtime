@@ -13,7 +13,7 @@ class GameRegistry(dict):
     def __missing__(self, key):
         if key in ('shs', 'cod'):
             raise GameUnavailableError(
-                f'{key.upper()} support is not installed. Install "exp-runtime[{key}]".')
+                f'{key.upper()} support is not installed. Install the shshd-runtime-{key} package from the release (docs/SDK.md).')
         raise ContentError(f'Unknown game: {key!r}')
 
 
