@@ -650,7 +650,7 @@ class CodPauseTests(unittest.TestCase):
 
     def test_options_keeps_choice_hints_and_minigame_skips_but_not_shs_only_switches(self):
         # CoD has no side panels or ad intros; Play My Music is not listed (owner's choices). Its word quizzes take Ask
-        # to Skip Mini-Games (owner's choice, 2026-10-21), and its Choice Hints label names the faint answers too.
+        # to Skip Mini-Games (owner's choice, 2026-10-21), and the Choice Hints label names the faint answers too.
         self.menu.state.screen = 'options:sound'
         self.assertEqual([c[:2] for _, c in self.buttons()],
                          [('pause_toggle', 'music'), ('pause_slider', 'music'), ('pause_toggle', 'sound'),
@@ -727,8 +727,8 @@ class CodPauseTests(unittest.TestCase):
     def test_help_lists_cods_pages_and_back_steps_out(self):
         self.menu.state.screen = 'help'
         # (Network is hidden: owner, 2026-12-17, ADDON_HELP_PLAN.md decision 7)
-        self.assertEqual([c for _, c in self.buttons()][:5],
-                         [('pause_open', page) for page in ('intro', 'controls', 'airing', 'demand', 'about')])
+        self.assertEqual([c for _, c in self.buttons()][:6],
+                         [('pause_open', page) for page in ('intro', 'controls', 'airing', 'demand', 'player', 'about')])
         self.menu.state.screen = 'intro'
         self.assertIn(('pause_back',), [c for _, c in self.buttons()])
         self.assertEqual(self.menu.text_lines('intro'), ('Introduction', 'Welcome.'))

@@ -4,6 +4,8 @@
 
 ### Added
 
+- **In This Player**, a page in Surviving High School's and Cause of Death's Help & About: what this player adds to the original
+  and where to find it.
 - **Dark Mode** (Options › Display, off by default): Surviving High School's and Cause of Death's own looks on dark
   cards with light text: the menus, lists, windows and game chooser, and in stories the dialogue box, choices, name
   entry, messages, look picker, Decision Tree and Faceplace. The ring round a speaker's portrait goes dark with the
@@ -50,6 +52,8 @@
 
 ### Changed
 
+- Surviving High School's **Choice Hints** switch is named **Choice & Answer Hints**, as Cause of Death's is: it has shown a
+  typed puzzle's answer there too since v1.2.1.
 - The backups made by themselves before a sync or a restore: the newest 10 of each game are kept. Yours are never removed.
 - Favorites have a file of their own (`favorites.json`), so opening an older version on the same library doesn't lose them.
 - Less memory after looking through an episode list in several sorts: each one shown kept its rows' pictures until the

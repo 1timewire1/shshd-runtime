@@ -925,8 +925,7 @@ CoD's colours (`cod/hd_art.positional_frames`).
   - **Sound:** Game Music and Sound FX, with their sliders, Simulated Vibration Sound and Vibration (on a device that
     can vibrate; General's until 3.70). On the main menu, **Skip Sound Prompt** last (owner,
     2026-10-29): the launch goes on without "Play with sound?", Music and Sound as they are set.
-  - **Play Aids** (Extras' first rows, owner 2026-10-21): Disable Choice Timer, Choice Hints (CoD: Choice & Answer
-    Hints), Ask to Skip Mini-Games (CoD's word quizzes too), in SHS Use '11's Memory for Word Grid and Use Translated
+  - **Play Aids** (Extras' first rows, owner 2026-10-21): Disable Choice Timer, Choice & Answer Hints, Ask to Skip Mini-Games (CoD's word quizzes too), in SHS Use '11's Memory for Word Grid and Use Translated
     Mini-Games.
   - **Marks:** My Stats (opens its page; main menu), Show Read Lines, Show Picked Choices, Show Unseen Counts, Show Trophies, the trophy count (opens the
     list) and Bonus Scenes (2026-11-28, V120_PLAN.md C4: 58 CoD episodes have a trophy verdict and a bonus scene behind

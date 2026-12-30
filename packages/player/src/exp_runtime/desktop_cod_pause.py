@@ -20,7 +20,7 @@ takes only its styling from CoD's own menus, measured on IMG_0460 (Pause), IMG_0
 
 Options lists SHS HD's categories (`desktop_pause_hd.OPTION_CATEGORIES`; General and Extras split into short pages since
 ROADMAP 3.70): Sound has Game Music, Music Volume, Sound FX and Sound FX Volume; Reading has Autoplay Dialogue, Display
-SHS HD Backdrop; Play Aids has Disable Choice Timer, Choice & Answer Hints (CoD's typed puzzles also get faint answers,
+SHS HD Backdrop; Play Aids has Disable Choice Timer, Choice & Answer Hints (typed puzzles also get faint answers,
 input_hints.py) and Ask to Skip Mini-Games (CoD's word quizzes, service 71). Left out by the owner's
 choice: Play My Music (the device's music library), and Side Panels and Skip Ad Intros (CoD has no side panels or ad
 intros). The Help & About pages show CoD's own text; SHS's text overrides are SHS's.
@@ -36,7 +36,7 @@ from .desktop_cod_menu import draw_cod_card
 from .desktop_pause_skin import StorySkinPause
 from . import addon_help
 from .help_text_overrides import controls_text
-from .desktop_pause_hd import (COD_JOURNAL_LABEL, BORDER, FOOT, HEADER, PANEL_W, PANEL_X, PAGES, S, SWITCH_LABELS, UPSTREAM_VERSION, VERSION,
+from .desktop_pause_hd import (COD_JOURNAL_LABEL, BORDER, FOOT, HEADER, PANEL_W, PANEL_X, PAGES, S, UPSTREAM_VERSION, VERSION,
                                HdPauseMenu)
 from .menu import MenuStrings
 
@@ -58,9 +58,6 @@ class CodPauseMenu(StorySkinPause, HdPauseMenu):
     KEYS_BORDER = (85, 95, 176)                     # (the window border's, pack 16)
     ABOUT_BASE = 'cod'                              # (an add-on game's About takes CoD's thanks: Claire Hart's)
     CYCLE_FRAMES = ((13, 14, 15), (13, 14, 15))      # CoD's blue button: no orange one, no pressed art mapped
-    # Choice hints also show faint answers in CoD's typed puzzles (exp-runtime v0.6.0, input_hints.py); only CoD has
-    # them, so only CoD's label says so (owner's choice, 2026-10-20).
-    SWITCH_LABELS = {**SWITCH_LABELS, 'choice_hints': 'Choice & Answer Hints'}
     # A CoD story's journal is its case's notes (Claire Hart: Secret in the Shadows; owner, 2026-11-24).
     journal_label = COD_JOURNAL_LABEL
 

@@ -24,7 +24,7 @@ from . import motion as ui_motion
 from PIL import Image
 
 from .desktop_pause import ease_in_out
-from .help_text_overrides import ADDON_GAME_HELP, HELP_TEXT_OVERRIDES, addon_about, controls_text
+from .help_text_overrides import ADDON_GAME_HELP, HELP_TEXT_OVERRIDES, addon_about, controls_text, player_page
 from . import addon_help
 from .menu import MenuStrings
 from .pointer import step_focus
@@ -56,7 +56,7 @@ INTRO_LEFT = 31                         # ...and its inset, the rows' labels'
 BACK = (14, 13)                       # back button inset from the panel's left / bottom
 SLIDER_ROW = 130
 SIDE_PANELS_LABEL = 'Side Panels'
-CHOICE_HINTS_LABEL = 'Choice Hints'
+CHOICE_HINTS_LABEL = 'Choice & Answer Hints'      # (a typed puzzle's faint answer too, input_hints.py)
 SKIP_MINIGAMES_LABEL = 'Ask to Skip Mini-Games'
 SKIP_AHEAD_LABEL = 'Skip Ahead'                # the pause menu's row, and its key's action (skip_ahead.py)
 UNDO_LABEL = 'Undo'                            # the pause menu's row: back to the last stop kept (undo.py)
@@ -436,10 +436,10 @@ def link_words(paragraph):
 
 PAGES = {'intro': (133, 136), 'controls': (134, 137), 'airing': (119, 138),
          'demand': (83, 139), 'network': (135, 140), 'about': (16, 0), 'push': (238, 240)}
-HELP_ORDER = ('intro', 'controls', 'airing', 'demand', 'network', 'about')
+HELP_ORDER = ('intro', 'controls', 'airing', 'demand', 'network', 'player', 'about')
 # The main menu's Help & About (menu 15 of the menu engine) also lists Push Notifications and, last, the legal page
 # (Privacy Policy / EULA / Terms & Conditions), which the main menu draws itself.
-MAIN_HELP_ORDER = ('intro', 'controls', 'airing', 'demand', 'network', 'push', 'about', 'privacy')
+MAIN_HELP_ORDER = ('intro', 'controls', 'airing', 'demand', 'network', 'push', 'player', 'about', 'privacy')
 # shshd-runtime: pages left out of both lists (owner, 2026-12-17, ADDON_HELP_PLAN.md decision 7): Network's online
 # features and fees and Push Notifications' badges are none of this player's.
 HIDDEN_HELP = frozenset(('network', 'push'))
@@ -724,7 +724,7 @@ class HdPauseMenu:
 
     def help_order(self):
         """Help & About's pages: an add-on game's own (its add-on's, `help:<n>`) and this player's page; without its own,
-        this player's page and a short About. SHS's and CoD's leave out HIDDEN_HELP."""
+        this player's page and a short About. SHS's and CoD's leave out HIDDEN_HELP; this player's page is before About."""
         if self.help_game:
             pages = self.game_help_pages()
             return (tuple(f'help:{i}' for i in range(len(pages))) + ('player',)) if pages else ('player', 'help:about')
@@ -735,9 +735,11 @@ class HdPauseMenu:
 
     def help_page(self, page):
         """(title, body) of an add-on game's Help page (`help:<n>`, 'help:about', 'player'), filled for the input in
-        use; None for any other page."""
+        use, or SHS's and CoD's own 'player'; None for any other page."""
         if page in ('player', 'help:about'):
-            if page == 'player':
+            if page == 'player' and not self.help_game:
+                title, body = player_page(self.ABOUT_BASE)
+            elif page == 'player':
                 phone = addon_help.from_phone(getattr(self.resources, 'library', None), self.help_game)
                 title, body = ADDON_GAME_HELP['player' if phone else 'made_player']
             else:

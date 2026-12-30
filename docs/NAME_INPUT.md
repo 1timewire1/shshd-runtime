@@ -65,7 +65,7 @@ on confirmation.
 
 ### Optional answer hints
 
-**Options › Play Aids › Choice Hints** also covers typed puzzles on every
+**Options › Play Aids › Choice & Answer Hints** also covers typed puzzles on every
 platform: CoD's first, every game's since 2026-11-27 (a Creator story's, a
 translation's; an ordinary name entry has no answer, so it stays blank). The
 answer is worked out on Choice Hints' worker, so it appears a moment after the

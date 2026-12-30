@@ -256,9 +256,31 @@ class PauseHelpTests(unittest.TestCase):
             self.addCleanup(item.stop)
 
     def test_shs_and_cod_leave_out_network_and_push(self):
-        self.assertEqual(self.menu.help_order(), ('intro', 'controls', 'airing', 'demand', 'about'))
+        self.assertEqual(self.menu.help_order(), ('intro', 'controls', 'airing', 'demand', 'player', 'about'))
         self.menu.main_menu = True
-        self.assertEqual(self.menu.help_order(), ('intro', 'controls', 'airing', 'demand', 'about', 'privacy'))
+        self.assertEqual(self.menu.help_order(), ('intro', 'controls', 'airing', 'demand', 'player', 'about', 'privacy'))
+
+    def test_shs_and_cod_have_this_players_page_before_about(self):
+        """Owner, 2026-12-29: the features this player adds, named as the menus name them."""
+        from exp_runtime import desktop_pause_hd as hd, graphics
+        self.assertEqual(self.menu.help_label('player', self.strings), 'In This Player')
+        for base, game in (('shs', 'Surviving High School'), ('cod', 'Cause of Death')):
+            self.menu.ABOUT_BASE = base
+            for kind, words in (('touch', 'Tap the magnifier'), ('mouse', 'Click the magnifier, or press F,'),
+                                ('controller', 'Press Back, View or Share')):
+                with patch.object(graphics, 'input_kind', return_value=kind):
+                    title, body = self.menu.text_lines('player')
+                self.assertEqual(title, 'In This Player')
+                self.assertTrue(body.startswith(f"You're playing {game} in SHSHD Runtime"), body[:60])
+                self.assertIn(words, body)
+                self.assertFalse(set('~{}|') & set(body))
+            self.assertEqual('Edit Names' in body, base == 'shs')      # (no name of its own episodes' to edit in CoD)
+            for label in (*(hd.SWITCH_LABELS[key] for key in ('choice_hints', 'dark_mode', 'skip_ahead', 'disable_choice_timer',
+                                                              'skip_minigames', 'autoplay')),
+                          hd.TEXT_SIZE_LABEL, hd.MENU_TEXT_SIZE_LABEL, hd.ALLOW_UNDO_LABEL, hd.UP_NEXT_LABEL, hd.HISTORY_LABEL,
+                          hd.SAVE_PROGRESS_LABEL, hd.LOAD_PROGRESS_LABEL, hd.REPORT_ROW[0], 'My Stats', 'Reading Order',
+                          *(label for page, label, _ in hd.DATA_PAGES if page == 'data:sync'), dict(hd.OPTION_CATEGORIES)['data']):
+                self.assertIn(label, body)
 
     def test_an_add_on_games_own_pages_then_this_players(self):
         self.menu.help_game, self.menu.help_game_title = 'nr', 'New Rules'

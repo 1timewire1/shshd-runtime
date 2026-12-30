@@ -220,6 +220,44 @@ Options' Data Management can send your progress to another of your devices on th
 }
 
 
+# shshd-runtime: Surviving High School's and Cause of Death's own "In This Player" page, before About (owner, 2026-12-29: the
+# wording is theirs to approve). `~names~`: only Surviving High School's own episodes share a name the player types.
+PLAYER_PAGE = ('In This Player', """You're playing ~game~ in SHSHD Runtime, a fan-made player. These are the things it adds to the original. The switches are all in Options, and a few of them are only in the main menu's.
+
+Finding an episode
+{Tap the magnifier|Click the magnifier, or press F,|Press Back, View or Share} in an episode list to search by title. In Episodes On Demand, the sort button lists episodes by title, by Reading Order, by what you played last and more. {Tap the star beside an episode|Click the star beside an episode|Press Left on an episode, then A,} to make it a favorite.
+
+Easier reading
+Options' Display page has Text Size for the story, Menu Text Size for the menus, and Dark Mode. Autoplay Dialogue, on the Reading page, moves the story along by itself.
+
+Skipping ahead and going back
+On Options' Reading page, Allow Skip Ahead adds a Skip Ahead row to the pause menu, which takes you to the next choice or mini-game. Allow Undo adds one that takes you back to the last. History, also in the pause menu, shows the lines you just read.
+
+Help with choices and games
+Options' Play Aids page can mark the good and bad answers in many choices and show the answer to most typed puzzles (Choice & Answer Hints), turn off the timer on choices (Disable Choice Timer), and offer to skip each mini-game (Ask to Skip Mini-Games).
+
+When an episode ends
+Up Next offers the episode that follows, and nothing starts until you pick it. My Stats, on the Marks page of the main menu's Options, shows how much you've finished.
+
+Saving
+Your place is saved every minute and whenever you leave. Save Progress, in the pause menu, keeps one more save of your own for each episode, and Load Progress goes back to it.
+
+Backups and other devices
+In the main menu, Options' Data Management page has Back Up Progress and Sync Devices, which sends your progress to another device on the same network.~names~ On a phone or tablet, removing the app removes its backups too, so keep a copy somewhere else.
+
+If something goes wrong
+Report a Problem, in the pause menu and in Help & About, sends us a picture of the screen, your place in the story and the app's settings and log. You can add a note, and nothing is sent until you press Send.""")
+PLAYER_NAMES = " Edit Names, under Progress, changes a name you've typed without replaying the episode that asked for it."
+PLAYER_GAMES = {'shs': ('Surviving High School', PLAYER_NAMES), 'cod': ('Cause of Death', '')}
+
+
+def player_page(base):
+    """(title, body) of SHS's or CoD's "In This Player" page, its input tokens still in (addon_help.fill)."""
+    title, body = PLAYER_PAGE
+    game, names = PLAYER_GAMES[base]
+    return title, body.replace('~game~', game).replace('~names~', names)
+
+
 # shshd-runtime: the input's words in the apps' own Controls pages (owner, 2026-12-17; ADDON_HELP_PLAN.md decision 2).
 # Each touch phrase of SHS HD's and Cause of Death's own text (their string banks, 137) is shown in the input token's
 # three forms (addon_help.fill: touch screen, mouse, controller); the rest of the page is the app's own, as it was.

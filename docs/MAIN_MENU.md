@@ -721,11 +721,11 @@ With All Lines everything is skipped, read or not; Read Lines Only (above) also 
 
 **Quest Journal** (pause menu, under Resume, Skip Ahead and Undo; owner, 2026-11-14): in a story that keeps a quest journal (the game profile's `TRANSLATED_JOURNALS`: Surviving Hollywood's *The Bright Lights*, whose demo opened it with key 1 or from its pause menu), while it holds a quest. It lists the story's stats first (Money, Looks, Body, Stress, as they stand), then the quests' titles; each opens a page of its lines (`quest_journal.py`, pages as Data Management's). The translation rebuilds the journal whenever the story says it changed and at each map turn, so it's current mid-scene.
 
-In Cause of Death the Choice Hints switch is named **Choice & Answer Hints**, since CoD's typed puzzles were the first
-whose faint answers it also shows (every game's typed answers are hinted since 2026-11-27). A device or controller that can vibrate gets Sound's **Vibration** switch (General's until 3.70) (on
+The Choice Hints switch is named **Choice & Answer Hints**: it also shows a typed puzzle's faint answer, in every game since
+2026-11-27 (only Cause of Death's switch said so until 2026-12-29). A device or controller that can vibrate gets Sound's **Vibration** switch (General's until 3.70) (on
 the Controller page when only a controller vibrates); Sound keeps **Simulated Vibration Sound**, this player's buzz.
 
-CoD answer-entry puzzles also show a faint accepted spelling when the field
+Answer-entry puzzles also show a faint accepted spelling when the field
 is empty. A field the script fills ("Guess" in Volume 8) opens empty for the
 hint until something is typed or erased (owner, 2026-12-09); typed text stays
 unchanged, and confirmation still requires a typed answer. This uses the same saved preference. Ordinary name
