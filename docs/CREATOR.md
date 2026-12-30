@@ -31,9 +31,10 @@ The selected choice connects to two dialogue paths. Its inspector sets a
 
 ## Make an episode
 
-1. Choose **Surviving High School** or **Cause of Death**, then enter a title,
-   pack ID and episode ID. IDs are author-assigned; they do not create native
-   catalog entries. Use **Translations** to edit the five title fields and
+1. Choose **Surviving High School** or **Cause of Death**, then enter a
+   title. The pack number is given, as episode 1: change them only for a series or
+   an original slot ([Episode version](#episode-version)). They do not create
+   native catalog entries. Use **Translations** to edit the five title fields and
    story text, and choose the language used by export and preview.
 2. Select a node type and press **Add node**. Select its card to edit dialogue,
    connections and character/expression selection. **Edit settings** opens typed

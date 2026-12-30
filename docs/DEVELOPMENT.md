@@ -5,7 +5,7 @@ compatibility requirements and pull request guidance.
 
 These docs sometimes name files that aren't in the repository: plans, survey notes and pictures under
 `reference/`, the old findings log (`legacy/findings.md`), and scratch tools "kept outside the repository"
-(`x360_*.py`, `vpad.py`). They are the owner's private notes, named so the owner can find where a decision or a
+(`x360_*.py`, `vpad.py`, `play-*.ps1`). They are the owner's private notes, named so the owner can find where a decision or a
 measurement came from; nothing in the repository needs them.
 
 The project is a single uv workspace with component source under

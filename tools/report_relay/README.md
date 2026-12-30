@@ -20,7 +20,8 @@ same file is stored once a month.
 ## Limits and the off switch
 
 1.5 MB a report, 6 an hour from one network address (kept only as a daily hash), 100 a day from everyone. Past them, when a count
-can't be kept, or with the variable `CLOSED` set to `yes`, the Worker turns reports away and the app keeps them for another day.
+can't be kept, or with the variable `CLOSED` set to `yes`, the Worker turns reports away; the app keeps them and
+tries again at its next starts (5 reports at most, for 30 days).
 Reports sent all at once are counted in the Worker's memory too, since the KV store is read and written a moment apart. Each of
 Cloudflare's places runs its own copy, so the day's 100 is also counted by the repository's own issue numbers, which all of them
 see. `CLOSED` stops everything. Only `application/json` is read, so a web page can't send one from its visitors' browsers.

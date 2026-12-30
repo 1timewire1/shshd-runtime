@@ -104,7 +104,7 @@ def story_forms(text):
 
 # New Rules' minigame library names the phone's keys in lines that a story's own copy has reworded (newrules.INPUT_EDITS).
 # King of Diss, Dancing Queen and the Endless games run beside the library itself, so its lines are put the same way as they
-# show (2026-12-25). Only they show the library's tutorials, so those lines are here alone (v1.2.3 smoke test).
+# show (2026-12-25). Only they show the library's tutorials, so those lines are here alone (the smoke test of 2026-12-26).
 LIBRARY_LINES = (
     ('press ok', '$[tap]'),                     # (to start, to continue, to finish tutorial, now!)
     ('you select an item by pressing the number key that corresponds to the item.',

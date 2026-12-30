@@ -513,7 +513,7 @@ class HdShell:
         if self.app.hd_art_offered():
             settings['rebuild_hd_art'] = True
         if getattr(self.app, 'file_picker', None) is None:
-            # A computer's own file browser chooses them; a phone's backups and exports stay in Downloads.
+            # A computer's own file browser chooses them; a phone's backups and exports stay in the app's own folder (USER_FOLDER_ROOT).
             for key in ('backup_folder', 'export_folder'):
                 settings[key] = self.app.folder_label(key)
         settings['check_updates'] = self.app.settings.check_for_updates

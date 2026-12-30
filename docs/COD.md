@@ -974,8 +974,13 @@ CoD's colours (`cod/hd_art.positional_frames`).
       own names. Reset Settings there asks what to put back: This Game's Settings, Shared Settings or Both. The game
       chooser's Data Management acts on whole libraries, as before.
 
-      **Back Up Progress** writes a progress bundle (`progress_bundle.py`) to `Downloads/SHSHD Runtime Backups`. The
-      bundle is a zip of the library's saved games, Decision Trees, name tables and warp lock, with a manifest.
+      **Back Up Progress** writes a progress bundle (`progress_bundle.py`) to the Backups folder:
+      `Downloads/SHSHD Runtime Backups` on a computer (Backups Folder changes it), the app's own folder on a phone or iPad
+      (Android: `Android/data/org.shshd.runtime/files`; iOS: On My iPad → SHSHD Runtime), which goes when the app is removed;
+      **Save a Copy** puts one elsewhere. The bundle is a zip of the library's saved games, Decision Trees, name tables,
+      stores, warp lock, finished marks, trophies, last-played times, read lines and favorites, with a manifest. Undo's steps
+      are not in it. The app keeps a game's newest 10 automatic backups ("before sync", "before restore"); backups the player
+      made are never removed.
       Options are not in it: both games share them, in `settings.json`. Every save and tree is named by its
       episode's content id, the SHA-256 of the episode's file, which is the same in any library imported from that
       file. So a bundle restores into any library of the same game. Progress for an episode the library lacks waits
@@ -1183,7 +1188,7 @@ chooser since 2026-11-28):
 - **Labels.** Both games' fourth button and end-menu row read "More Games" (`other_game_title`).
 - **Libraries.** A test setup can say where each game's library is with `--game-library GAME PATH` (repeatable; this
   fork's option). Those paths are used for the switch and never written to the launcher's remembered locations.
-  `play-hd-art-test.ps1` passes `test-library` and `cod-library`.
+  (The owner's `play-hd-art-test.ps1`, outside the repository, passes `test-library` and `cod-library`.)
 
 ## The episode screens
 

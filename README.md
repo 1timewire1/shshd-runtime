@@ -48,6 +48,22 @@ your libraries and saves. See [the Android app](docs/ANDROID_APP.md).
 The iPhone/iPad app is unsigned: sign it with your own Apple ID or a signing
 tool before installing it. See [the iOS app](docs/IOS_APP.md).
 
+### Updating, and where your data is
+
+- **Computer:** extract the new version and open it; the old folder can go. Your libraries, saves, settings and the log
+  (`shshd-runtime.log`) aren't in it. They are in `%LOCALAPPDATA%\SHSHD Runtime` (Windows),
+  `~/Library/Application Support/SHSHD Runtime` (macOS) or `~/.local/share/SHSHD Runtime` (Linux).
+- **Phone or tablet:** install the new version over the old one. Never delete the app first: that deletes its libraries,
+  its saves and its backups. To be safe, use **Back Up Progress** and then **Save a Copy**, which puts the backup outside the app.
+
+### Moving to another device
+
+- **Sync Devices** (Options → Data Management) sends your episodes, add-ons and progress over your own network.
+- Or **Back Up Progress** here, import the game on the other device, and **Restore Progress** there (**Choose File** on a
+  phone or tablet; the Backups folder on a computer).
+- Between computers you can also copy a game's library folder (`SHSHD Runtime/libraries/shs` or `cod`) and choose
+  **Open Library** for it on the other one.
+
 To make episodes, download **SHSHD Runtime Creator** for your computer from the
 same release (its first launch is the same as the player's), or install it from
 the release's Python wheels (see [Python components](#python-components)) and
@@ -256,9 +272,17 @@ the eight kinds).
   syncs, the complete settings reset) are on the game chooser's Options. In
   SHS and Cause of Death, the Episodes page's **Split Packs** turns a pack of
   several stories into one episode per story, its saved game moved along.
+- **Back Up Progress** keeps the saved games, Decision Trees, names, finished
+  marks, trophies, read lines and favorites, not the options. The app also makes
+  a backup by itself before a sync or a restore, and keeps each game's newest 10
+  of those; yours are never removed.
+- **Edit Names** (Data Management → Progress, in a game that keeps names) lists
+  the names you typed that the game's other episodes use, and changes one
+  without replaying the episode that asks for it.
 - **Check for Updates** asks this repository's latest release at launch. When a
-  newer one exists, **Yes** opens its page in your browser and closes the game;
-  nothing is downloaded or installed by the app.
+  newer one exists, **Yes** opens its page in your browser (and on a computer
+  closes the game); on an iPhone or iPad it only tells you, since the new IPA is
+  installed from a computer. Nothing is downloaded or installed by the app.
 
 For an SHS IPA library, the original Android menus can add your Android 1.0.9
 APK through **Options → Content Library → Add APK Music** to restore music the
@@ -368,10 +392,10 @@ for `[player]`. See [SDK.md](docs/SDK.md) for the components and custom UIs.
 
 The **desktop episode creator** supports visual dialogue, choices,
 branching, minigames, characters, audio, translations, debugging and native
-`.exp` export with optional imported assets for EXP Runtime
+`.exp` export with optional imported assets for SHSHD Runtime
 and the original games. Native loader/VM checks pass; full original-app
-playback remains unverified. New in v0.6.0, it is available as a standalone
-desktop download or through pip. Launch a pip install with `shshd-creator`,
+playback remains unverified. It is available as a standalone
+desktop download (from v1.1.0) or through pip. Launch a pip install with `shshd-creator`,
 or run it from this checkout:
 
 ```sh

@@ -39,14 +39,14 @@
   it. Give the series a name in the Creator's new Series field and players see its parts under that name. **Continue a series…**
   fills in the numbers and the name from the part before.
 - **Report a Problem** (a story's pause menu, a game's Help & About, the game chooser's Options, and "Playback paused"): write what
-  went wrong, if you like, and press Send. A picture of the screen, the app's version and log, your device's model, your settings
-  and a copy of your place in the story go with it, so there's nothing to look up. A story that can't go on offers it right there, and after a crash or a freeze the app offers one the next time it opens. Tap the picture to leave it out. Names you typed are
+  went wrong, if you like, and press Send. A picture of the screen, the app's version and log, your device's model, your settings,
+  your add-ons' names and a copy of your place in the story with its last few lines go with it, so there's nothing to look up. A story that can't go on offers it right there, and after a crash or a freeze the app offers one the next time it opens. Tap the picture to leave it out. Names you typed are
   taken out of the rest, and nothing is ever sent without Send. You can add your own name or Discord name, once, so we can ask you more. With no connection the app keeps the report and sends it at a
   later start. In an episode the project doesn't have, such as one made in the Creator, it asks whether to include the file.
 - **Edit Names** (Options › Data Management › Progress): the names you've typed that a game's other episodes use, such as
   The New Girl's or High School Story's player, listed with what each is now. Change one there instead of replaying the
   episode that asks; a paused story uses it from its next line. Each game has its own list, and a controller types with the
-  on-screen keyboard. A character a name can't have brings up the same alert as in a story. Leaving a name empty goes back to the game's own.
+  on-screen keyboard. A character a name can't have brings up the same alert as in a story. Leaving a name empty goes back to the game's own, where it has one.
 - **Josh dances behind the deck** in New Rules' musical arena games with Use X360 Arena Skin on, as in the X360's Diss
   Practice: Rhythm, DJ Fever and the stories' own music games. It needs the X360 animations add-on.
 
@@ -181,7 +181,7 @@
   clocks change.
 - **Creator**: each new project gets a pack number of its own. Every new story was pack 30000, episode 1, so importing one
   with a version number could replace somebody else's. Projects already made keep their number
-  ([CREATOR.md](docs/CREATOR.md#make-an-episode)).
+  ([CREATOR.md](docs/CREATOR.md#episode-version)).
 - **Add Content** on PC, Mac and Linux: "Replace Saved Episodes?" came up behind the file browser, so the import seemed to do
   nothing. Closing the question with Back or Escape now answers No (the old copy and its saved game stay, and the rest is
   added); it dropped the whole import without a word.

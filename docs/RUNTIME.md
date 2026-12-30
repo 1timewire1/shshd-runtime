@@ -1,6 +1,6 @@
 # Compatible runtime and user content
 
-Revision: 2026-10-05. This is an experimental implementation of the shared SHS/CoD EXP engine.
+This is an experimental implementation of the shared SHS/CoD EXP engine.
 CoD-specific support and limits are in [COD.md](COD.md); the fidelity notes
 below describe the SHS reference.
 It executes original KiWi instructions and reuses original assets. It plays SHS
@@ -9,6 +9,9 @@ games, from their original bytecode; complete 1:1 equivalence is still being
 verified.
 
 ## Fidelity target and implementation order
+
+(Upstream's text, kept for merges. In this fork the player is the HD screens, menus and music hand-off described in
+[COD.md](COD.md), [MAIN_MENU.md](MAIN_MENU.md) and [UI_FIDELITY.md](UI_FIDELITY.md).)
 
 The required destination is a **1:1 game experience**, including behavior and
 presentation. The existing desktop UI is a temporary playback/debugging frontend.
@@ -175,7 +178,7 @@ See [the localization evidence](MAIN_MENU.md#episode-title-languages).
 | Hold and drag across grid cells | Trace a word or picture sequence, including diagonal steps; no repeated cell |
 | Click a football target or press 1–9 | Commit that play; targets change over time |
 | Tap football help / Enter / Space | Continue after its native reading delay |
-| Gear on title, dialogue, choice or mini-game screens | Open the pause menu (Resume, then Skip Ahead, Undo, Save Progress, Load Progress, History and the Quest or Case Journal where offered, Options, Help & About, Main Menu); active game time and music pause |
+| Gear on title, dialogue, choice or mini-game screens | Open the pause menu (Resume, then Skip Ahead, Undo, Save Progress, Load Progress, History and the Quest or Case Journal where offered, Options, Help & About, Report a Problem, Main Menu); active game time and music pause |
 | N | Skip Ahead to the next stop (with Reading → Allow Skip Ahead set to All Lines or Read Lines Only; not while a name is typed) |
 | U | Undo back to the last stop kept (with Reading → Allow Undo on; not while a name is typed) |
 | Tab | Show or hide the side panels |
@@ -192,7 +195,7 @@ See [the localization evidence](MAIN_MENU.md#episode-title-languages).
 | Wheel, arrow keys, Page Up/Down | Scroll long option lists and other non-dialogue screens |
 | Escape | Open/close the pause menu during play; go back within application menus |
 | Main Menu / Close window | Save a separate automatic checkpoint and return to the menu / exit |
-| Controller (XInput, DirectInput, PlayStation, Switch Pro, Stadia) | Buttons by position (`gamepad.py`): the bottom face button confirms (Enter), the right one goes back (Escape), the left one erases a typed name's last letter (Backspace), the top one opens a highlighted episode's info card (I); Options' Controller page sets the right button to confirm instead (a Nintendo layout; the other face buttons swap with it). Start = Escape (pause); Back/View/Share = Tab (side panels); D-pad or left stick = arrows (held, they repeat); LB/RB = Page Up/Down. With nothing highlighted, confirm shows the first item (or presses a window's only button): a choice, a menu, a window's buttons (the chooser's Options windows and the HD update prompt take the arrows too). A text page's links take Left / Right; the episode lists' left button (X on an Xbox pad) opens the sort menu and Back/View/Share the search, typed on the on-screen keyboard (X erases, Done goes to the results); B closes an info card, the sort menu or the search before it leaves a list; a locked add-on game's Add Content sits below its last row. A typed answer or name shows an on-screen keyboard (docs/NAME_INPUT.md): Y is its Shift. A hidden-object round shows a cursor (docs/CLAIRE_HART.md): Y is the hint, X the next power-up, the triggers zoom. High School Story's bubble game: its questions take the D-pad and confirm, its slides confirm, and in play a cursor (see-through) moves with the D-pad or stick; confirm held on a bubble grabs it, moving carries it, and letting go throws it at the cursor's speed. The Decision Tree and Faceplace wall: over the screen (Back opens them where they don't fit beside the game) the D-pad moves a highlight to the nearest scene, Rewind, Fast Forward or linked post that way (or scrolls the panel when there is none), confirm warps or opens, LB/RB scroll the panel, the triggers zoom the tree and B closes them; beside the game Back hands them the highlight and Back or B gives the keys back to the story (Start still pauses; the keyboard's Tab still closes them there, and its arrows and Enter work over the screen). The file browser: the highlight walks the whole folder, scrolling the list to keep its row in view, and stays on a row when LB/RB page; confirm on the path row does nothing with a controller (the keyboard types a path there, and the arrows or Escape leave it); a folder opened with the keys puts the highlight on its first row. Football's nine plays by position: top / bottom / left / right face buttons = the edges' middles, LT/RT the top corners, LB/RB the bottom corners, R3 the centre (the keyboard's number pad matches the field). The word grid (Options' Controller page, Word Grid Controls): Hold (the default), confirm held lays a finger on the highlighted cell, the D-pad or stick (eight ways, two D-pad buttons for a diagonal) drags it a cell at a time, and letting go lifts it; Tap, the arrows move a highlighted cell, confirm adds it to the word and the left button lets the word go. New Rules' Sequences (its number keys 1-6 round the ring): the D-pad or stick moves a highlight round the keys and confirm presses the highlighted one; before the first move, and while a bubble such as "Press OK to start" shows, confirm is OK. The other translated minigames need no more than confirm, the D-pad, the stick and the left button (the arena's right soft key). A name entry with nothing typed takes its default name. Sound's Vibration rumbles a connected controller (with no phone vibrator, the switch is on the Controller page) |
+| Controller (XInput, DirectInput, PlayStation, Switch Pro, Stadia) | Buttons by position (`gamepad.py`): the button marked A confirms (Enter), Cross on a PlayStation pad, and the other of the bottom and right buttons goes back (Escape), the left one erases a typed name's last letter (Backspace), the top one opens a highlighted episode's info card (I); that is Confirm Button's Automatic, the default, and Options' Controller page can fix confirm to the Bottom or the Right button instead (with the right one, the other face buttons swap too). Start = Escape (pause); Back/View/Share = Tab (side panels); D-pad or left stick = arrows (held, they repeat); LB/RB = Page Up/Down. With nothing highlighted, confirm shows the first item (or presses a window's only button): a choice, a menu, a window's buttons (the chooser's Options windows and the HD update prompt take the arrows too). A text page's links take Left / Right; the episode lists' left button (X on an Xbox pad) opens the sort menu and Back/View/Share the search, typed on the on-screen keyboard (X erases, Done goes to the results); B closes an info card, the sort menu or the search before it leaves a list; a locked add-on game's Add Content sits below its last row. A typed answer or name shows an on-screen keyboard (docs/NAME_INPUT.md): Y is its Shift. A hidden-object round shows a cursor (docs/CLAIRE_HART.md): Y is the hint, X the next power-up, the triggers zoom. High School Story's bubble game: its questions take the D-pad and confirm, its slides confirm, and in play a cursor (see-through) moves with the D-pad or stick; confirm held on a bubble grabs it, moving carries it, and letting go throws it at the cursor's speed. The Decision Tree and Faceplace wall: over the screen (Back opens them where they don't fit beside the game) the D-pad moves a highlight to the nearest scene, Rewind, Fast Forward or linked post that way (or scrolls the panel when there is none), confirm warps or opens, LB/RB scroll the panel, the triggers zoom the tree and B closes them; beside the game Back hands them the highlight and Back or B gives the keys back to the story (Start still pauses; the keyboard's Tab still closes them there, and its arrows and Enter work over the screen). The file browser: the highlight walks the whole folder, scrolling the list to keep its row in view, and stays on a row when LB/RB page; confirm on the path row does nothing with a controller (the keyboard types a path there, and the arrows or Escape leave it); a folder opened with the keys puts the highlight on its first row. Football's nine plays by position: top / bottom / left / right face buttons = the edges' middles, LT/RT the top corners, LB/RB the bottom corners, R3 the centre (the keyboard's number pad matches the field). The word grid (Options' Controller page, Word Grid Controls): Hold (the default), confirm held lays a finger on the highlighted cell, the D-pad or stick (eight ways, two D-pad buttons for a diagonal) drags it a cell at a time, and letting go lifts it; Tap, the arrows move a highlighted cell, confirm adds it to the word and the left button lets the word go. New Rules' Sequences (its number keys 1-6 round the ring): the D-pad or stick moves a highlight round the keys and confirm presses the highlighted one; before the first move, and while a bubble such as "Press OK to start" shows, confirm is OK. The other translated minigames need no more than confirm, the D-pad, the stick and the left button (the arena's right soft key). A name entry with nothing typed takes its default name. Sound's Vibration rumbles a connected controller (with no phone vibrator, the switch is on the Controller page) |
 | (nothing to press) | The automatic checkpoint is also written every 60 s of play and once when the window loses focus, as the app's `SHSEngine::onTick` / `onExit` do. One that falls due while a minigame plays (the arena's included) waits for the game to end, since a save stalls a frame (109 ms on the g54; owner, 2026-11-16) |
 
 ## Content library contract
@@ -209,8 +212,8 @@ apply to every input form; a failed batch does not partially publish episodes.
 An episode archive's paths are never used as output paths (Bulk Import unpacks to a
 staging folder at its members' own paths, checked first). Selected members reject parent
 traversal, absolute/drive paths, links, duplicate normalized names, encryption
-and oversized data. Limits are 10,000 entries, 64 MiB per EXP (an add-on 8 GiB) and 2 GiB total (large add-ons 32 GiB)
-unpacked data; an add-on may be up to 8 GiB and is outside that total; catalogs retain their own smaller limit. RAR streams stage
+and oversized data. Limits: 10,000 entries; 64 MiB an EXP; 2 GiB of unpacked data in all, not
+counting add-ons; an add-on up to 8 GiB, and an archive's large add-ons 32 GiB together. Catalogs retain their own smaller limit. RAR streams stage
 selected members to numbered temporary files, cleaned on success or failure.
 RAR's total includes ignored members because a solid decoder may unpack them.
 
@@ -591,7 +594,7 @@ saves a copy (a zip beside the backups) instead. The app never holds a key. Test
 `report_address` to a stand-in, or `""` to send nowhere. On iOS Swift sends it (`report_request`, `report_result`).
 
 **After a crash or a freeze** (`crash_watch.py`, 2026-12-28) the next start offers a report: "SHSHD Runtime stopped responding last
-time, in ...", **Not Now** or **Report It**.
+time, in ...", **No Thanks** or **Report It**.
 
 - `last-run.json` in the data folder says a run is going, and where the player is; a usual close takes it away. On a phone or an
   iPad it says "away" while another app is in front, so the system closing the app there is never asked about.
@@ -600,7 +603,7 @@ time, in ...", **Not Now** or **Report It**.
 - Nothing is asked after a restart, a new sign-in (Windows) or an update of the app, nor when Android says the player closed it
   (`ApplicationExitInfo`, Android 11 on), unless the app stood still first.
 - The report has the last place, the crash record at the head of the log and the newer of Undo's latest save and the autosave, no
-  picture. `stopped.json` keeps the question until it is answered, two weeks at most; "Not Now" keeps it quiet for a day.
+  picture. `stopped.json` keeps the question until it is answered, two weeks at most; No Thanks drops that crash, and it is not asked about again.
 - To try it: the test channel's `poke crash` and `poke freeze`.
 
 **Reading them** (the maintainer's computer only): `tools/open_report.py list` puts reports of one bug together, by the function

@@ -625,7 +625,7 @@ channel (`endless GAME [new]`).
   the start of its round. The page's Reset Scores forgets them all (`ArcadeStore.reset`).
 - **Every round's score** (owner, 2026-12-28; for the tuning, to come out when Mini-Games goes in for everyone) is added to the
   library's `arcade-log.jsonl`: the game, round, score, target, whether it was reached, and the seed. Only while `mini_games` is
-  on. Reset Scores, backups, restores and Sync leave it alone; a round with the test channel on is marked.
+  on. Reset Scores, backups and restores leave it alone, and a Sync of the whole library carries it; a round with the test channel on is marked.
   `tools/round_scores.py` tells the scores a game and round at a time, from a library or a phone (`--adb`), and clears the log
   (`--clear DIRECTORY`, a copy kept there).
 

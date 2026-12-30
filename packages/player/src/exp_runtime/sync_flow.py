@@ -35,8 +35,9 @@ from .menu import SHARED_PREFERENCES
 SYNC_CATEGORIES = (('progress', 'Saved Games & Trees'), ('names', 'Names'), ('options', 'Options'),
                    ('episodes', 'Episodes & Add-Ons'))
 GAMES_LABEL = 'Games'
-# Options that stay per device (owner, 2026-10-30): the vibration switches and the controller's own settings. (Start
-# In and the chosen folders are app settings, never in a bundle.)
+# Options that stay per device (owner, 2026-10-30): the vibration switches, the controller's own settings, and
+# how this screen is read: Limited Animations, Dark Mode and the text sizes. (Start In and the chosen folders are app settings,
+# never in a bundle.)
 DEVICE_OPTIONS = ('vibration', 'device_vibration', 'controller_confirm', 'grid_controls', 'limited_animations', 'dark_mode',
                   'text_size', 'menu_text_size')
 SEND_PAGE, FIND_PAGE, RECEIVE_PAGE, SYNC_PAGE = 'data:send', 'data:find', 'data:receive', 'data:sync'

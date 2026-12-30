@@ -283,8 +283,8 @@ centered within that hit area. Saved games start expanded; category sections
 start collapsed. These fold states are view state, not episode visibility or
 save state. Every installed episode remains present and searchable.
 
-Search matches titles, filenames, aliases, and original category names. Search
-results expand matching sections temporarily, without changing fold state.
+The classic menus' search (libraries without SHS HD) matches titles, filenames,
+aliases, and original category names. Search results expand matching sections temporarily, without changing fold state.
 Episode/title ordering applies within each section. Returning from an episode
 detail screen restores the list's scroll and folds. Episode totals count unique
 installed records, not duplicated saved-game shortcuts.
@@ -296,7 +296,7 @@ scrolled/resized pointer targets, and navigation back to the same list position.
 
 The categories above are the list's first sort, **Categories**. The sort button beside Back (2026-12-05,
 `episode_sorting.py`) also offers A-Z, Recently Played, Reading Order, Trophies, Unread and Favorites, each game keeping its own;
-Reading Order's sources are in [EPISODE_READING_ORDER.md](EPISODE_READING_ORDER.md). The magnifier beside it searches the titles
+Reading Order's sources are in [EPISODE_READING_ORDER.md](EPISODE_READING_ORDER.md). The magnifier beside it searches titles and aliases only
 ([MAIN_MENU.md](MAIN_MENU.md), Search).
 
 Some EXPs hold several episodes behind a menu (a season's pack, a set). Split Packs (Data Management's Episodes page,

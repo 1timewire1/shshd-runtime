@@ -253,6 +253,11 @@ table; run that one without `--check` and look at the difference. The HD twin
 map's export (`export_hd_twin_map.py`) refuses to write a map that has lost
 rows.
 
+Then scan the known files again (`tools/known_files.py scan`, then `write`;
+[RUNTIME.md](docs/RUNTIME.md), Report a Problem), so that the release's own
+episodes and add-ons aren't asked for with a report, and deploy
+`tools/report_relay/worker.js` if it changed since the last release.
+
 The repository owner handles merges, version tags and publication. Before a
 release, update the root [RELEASE.md](RELEASE.md), which supplies the GitHub
 release body, and move the relevant changelog entries into a versioned section
@@ -260,7 +265,7 @@ with the release date. Keep the root and all six component `pyproject.toml`
 versions and exact component dependency pins, `uv.lock`, both Xcode
 `MARKETING_VERSION` settings in `ios/EXPRuntime.xcodeproj/project.pbxproj`, the
 About page's `VERSION` in `packages/player/src/exp_runtime/desktop_pause_hd.py`,
-the install pins in the README and docs/SDK.md, the version docs/DISTRIBUTION.md
+the install pins in the README, docs/SDK.md, docs/CREATOR.md and docs/MCP.md, the version docs/DISTRIBUTION.md
 names and the intended release tag consistent. `tests/test_repo_guards.py`
 fails where one of these places, other than the tag and `uv.lock`, differs. The command-line iOS
 build reads the package version; direct Xcode builds use the project settings.

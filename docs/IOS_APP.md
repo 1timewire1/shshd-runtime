@@ -7,8 +7,8 @@
 > the safe-area insets. The catch-up is described in `reference/IOS_CATCHUP_PLAN.md` (the owner's private notes, outside this repository). Builds produce an
 > unsigned IPA that users sign themselves; releases carry it from v1.1.0.
 
-Introduced in **v0.4.0**. The v0.3.0 release supports importing
-original IPA assets on desktop; it does not include this iPhone/iPad app.
+Upstream exp-runtime introduced the iOS app in its v0.4.0; this fork's releases
+carry it from v1.1.0.
 
 The iPhone/iPad app embeds the same `exp_runtime` Python package used on
 desktop. The launcher, importers, KiWi VM, menus, layouts, pagination,
@@ -129,9 +129,9 @@ choices. Name entry uses the iOS keyboard and the same native validation as
 desktop. The lower-left game control opens the original pause menu with Resume,
 then Skip Ahead, Undo, Save Progress, Load Progress, History and the Quest
 Journal (the Case Journal in Cause of Death) when they are offered, Options,
-Help & About and Main Menu. Without SHS HD, Save Progress and Load Progress are
+Help & About, Report a Problem and Main Menu. Without SHS HD, Save Progress and Load Progress are
 in paused Options.
-**Options → Play Aids → Choice Hints** optionally marks recognized score and
+**Options → Play Aids → Choice & Answer Hints** optionally marks recognized score and
 relationship effects, classroom and timed word answers, and short sequences
 with deferred rewards. Uncertain consequences remain unmarked. Pause rows and
 choice options highlight under a held finger; releasing on the same row
@@ -145,7 +145,9 @@ independent native players. Pause/menu transitions save story music and active
 effects before fading them over 1000/100 ms; returning waits for menu audio to
 stop, then restores the saved playheads. A saved game doesn't keep the position:
 loaded, its music starts from the cue's start. Music/Sound settings and background pauses apply to the
-corresponding players. Native prepare/start/resume failures are reported.
+corresponding players. A sound
+iOS can't play (an add-on's OGG, any sound during a call) is skipped and noted
+in the log, as on the other platforms.
 Story music honors service 80's repeat flag; one-shot cues remain one-shot,
 including CoD's native main-menu theme. Both audio backends use this policy.
 Portrait-speaker dialogue boxes use the original iOS 120+200 ms entrance
@@ -192,8 +194,8 @@ and survives ordinary app relaunches and game switches.
 same way: libraries and saves stay. Don't delete the app first, even when its
 signature has run out: that deletes the libraries, the saves and the backups,
 which are all in the app's own folder. To keep a copy outside the app, use Back
-Up Progress and then copy the **SHSHD Runtime Backups** folder in Files to iCloud
-Drive or a computer, or use Sync Devices to another device.
+Up Progress and its **Save a Copy** (or copy the **SHSHD Runtime Backups** folder
+in Files to iCloud Drive or a computer), or use Sync Devices to another device.
 
 ## Verification
 

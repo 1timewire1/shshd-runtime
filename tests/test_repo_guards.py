@@ -23,7 +23,7 @@ class VersionTests(unittest.TestCase):
         found('ios/EXPRuntime.xcodeproj/project.pbxproj', r'MARKETING_VERSION = ([^;]+);', 2)
         found('RELEASE.md', r'\A# SHSHD Runtime v(\S+)', 1)
         found('docs/DISTRIBUTION.md', r"describe this fork's \*\*v([^*]+)\*\*", 1)
-        for path in ('README.md', 'docs/SDK.md'):
+        for path in ('README.md', 'docs/SDK.md', 'docs/CREATOR.md', 'docs/MCP.md'):
             found(path, r'shshd-runtime[\w-]*(?:\[[\w,-]+\])?==([\d.]+\d)', 2)
         for path in ['pyproject.toml', *(f'packages/{name}/pyproject.toml' for name in PackageBorderTests.ORDER[1:])]:
             found(path, r'shshd-runtime[\w-]*(?:\[[\w,-]+\])?==([\d.]+\d)', 1)
