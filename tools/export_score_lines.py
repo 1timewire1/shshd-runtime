@@ -40,20 +40,11 @@ sys.path.insert(0, str(ROOT / 'packages/formats/src'))
 
 from exp_runtime.exp import ExpArchive  # noqa: E402
 from exp_runtime.promo_lines import digest  # noqa: E402
+from exp_runtime.score_lines import JUMPS, expression  # noqa: E402
 
 OUTPUT = ROOT / 'packages/engine/src/exp_runtime/score_lines_data.py'
 PIPE = '│'
 BUNDLE = re.compile(r'(Set_|Volume_|A_New_Start_S|Troublemakers_Season|SHS_Season|seriesfinale)')
-JUMPS = {0x2B: 'jz', 0x2D: 'jzk'}
-# The opcodes a test's expression is written with in the sheet (scratchpad c4/kdis.py's names).
-NAMES = {0x01: 'lda', 0x03: 'popa', 0x04: 'popb', 0x05: 'topa', 0x07: 'pusha', 0x08: 'pushb', 0x0A: '==', 0x0B: '!=',
-         0x0C: '>', 0x0D: '>=', 0x0E: '<', 0x0F: '<=', 0x11: '||', 0x12: '&&', 0x50: '+', 0x51: '-', 0x52: '*',
-         0x53: '/', 0x54: '%', 0x13: '!', 0x19: 'drop', 0x1A: 'push', 0x1B: 'push2b', 0x1C: 'dup', 0x1E: 'yield*',
-         0x1F: 'call', 0x20: 'ldr', 0x21: 'pushr', 0x22: 'leave', 0x23: 'lea', 0x24: 'neg', 0x25: 'inc', 0x26: 'dec',
-         0x28: 'jmp', 0x29: 'goto', 0x2A: 'jnz', 0x2B: 'jz', 0x2C: 'jnzk', 0x2D: 'jzk', 0x2E: 'jeqa', 0x32: 'pause',
-         0x33: 'halt', 0x3E: 'store', 0x3F: 'load', 0x40: 'ldg', 0x41: 'ldl', 0x42: 'pushpc', 0x43: 'ret', 0x46: 'setsp',
-         0x48: 'pushfp', 0x4A: 'enter', 0x5A: 'push0', 0x5B: 'push1', 0x5C: 'casea'}
-STOPS = {0x29, 0x15, 0x43, 0x22, 0x28, 0x32}            # goto, drop, ret, leave, jmp, pause: a statement's start
 
 
 def strings(program):
@@ -67,24 +58,6 @@ def strings(program):
             else:
                 chars.append(byte)
     return out
-
-
-def expression(program, jump):
-    """The test before the conditional jump at `jump`, as the sheet writes it (scratchpad c4/candidates.py `guard`)."""
-    tokens, k = [], jump - 1
-    instructions = program.instructions
-    while k >= 0 and jump - k < 24:
-        op, arg = instructions[k].opcode, instructions[k].operand
-        if op in STOPS or (op == 0x1F and (arg >> 8) not in (45, 53, 55)):
-            break
-        if op == 0x1F:
-            tokens.append(f'num{arg >> 8}')
-        elif op in (0x1A, 0x40, 0x41):
-            tokens.append(f'{NAMES[op]}:{arg}')
-        elif op != 0x21:
-            tokens.append(NAMES.get(op, f'op{op:02x}'))
-        k -= 1
-    return ' '.join(reversed(tokens))
 
 
 def scan(libraries):

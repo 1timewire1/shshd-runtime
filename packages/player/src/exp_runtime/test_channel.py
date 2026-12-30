@@ -2460,7 +2460,7 @@ class Commands:
             out['story'] = dict(episode=titles.get(record.get('id'), ''), name=names.get(record.get('id')),
                                 scene=session.scene, earned=sorted(session.trophies),
                                 bonus_forced=bool(session.bonus_forced), bonus_scenes=session.bonus_scenes,
-                                gates=sorted((gates_for(table_name(record), session.scene) or {}).items()))
+                                gates=sorted((gates_for(table_name(record), session.scene, program=session.vm.program) or {}).items()))
         return out
 
     def _end_badly(self, words):

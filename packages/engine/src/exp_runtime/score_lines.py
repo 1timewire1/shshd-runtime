@@ -19,6 +19,16 @@ def _tables(tables=None):
     return score_lines_data
 
 
+# Original files under another listed story's name: 'The Super New Girl' (pack 7) and '2: Christmas Exchange' (pack 901) are
+# both MTX_Super_New_Girl.exp, and the lists are the second's, so the first showed a trophy nothing in it can earn.
+NAMESAKES = frozenset(('b88d1ad2e71ca8b067cacdac586e66f83c5c62f25997820333d2fad1d9e04b8f',))
+
+
+def listed(record, table, name=None):
+    """Whether library episode `record` is one of a list's (TROPHY, GATES), which go by file name."""
+    return record.get('id') not in NAMESAKES and (record.get('name') if name is None else name) in table
+
+
 def trophy_chapter(name, scene, text, tables=None):
     """The chapter a shown line earns in episode `name` (its script `scene` for a bundle, WHOLE otherwise), or None. An
     episode in ALL_LINES earns nothing from one line alone (note_all_line)."""
@@ -64,15 +74,59 @@ SHOW_MODES = ('off', 'earned', 'all')        # Extras' Show Trophies (owner, 202
 BONUS_MODES = ('off', 'ask', 'always')       # Extras' Bonus Scenes, each game its own (decisions 4 and 6); 'off' default
 
 
-def gates_for(name, scene, tables=None):
+JUMPS = {0x2B: 'jz', 0x2D: 'jzk'}
+# The opcodes a bonus test's expression is written with (GATES' and HINTS' `test`; the owner's sheet has the same).
+NAMES = {0x01: 'lda', 0x03: 'popa', 0x04: 'popb', 0x05: 'topa', 0x07: 'pusha', 0x08: 'pushb', 0x0A: '==', 0x0B: '!=',
+         0x0C: '>', 0x0D: '>=', 0x0E: '<', 0x0F: '<=', 0x11: '||', 0x12: '&&', 0x50: '+', 0x51: '-', 0x52: '*',
+         0x53: '/', 0x54: '%', 0x13: '!', 0x19: 'drop', 0x1A: 'push', 0x1B: 'push2b', 0x1C: 'dup', 0x1E: 'yield*',
+         0x1F: 'call', 0x20: 'ldr', 0x21: 'pushr', 0x22: 'leave', 0x23: 'lea', 0x24: 'neg', 0x25: 'inc', 0x26: 'dec',
+         0x28: 'jmp', 0x29: 'goto', 0x2A: 'jnz', 0x2B: 'jz', 0x2C: 'jnzk', 0x2D: 'jzk', 0x2E: 'jeqa', 0x32: 'pause',
+         0x33: 'halt', 0x3E: 'store', 0x3F: 'load', 0x40: 'ldg', 0x41: 'ldl', 0x42: 'pushpc', 0x43: 'ret', 0x46: 'setsp',
+         0x48: 'pushfp', 0x4A: 'enter', 0x5A: 'push0', 0x5B: 'push1', 0x5C: 'casea'}
+STOPS = {0x29, 0x15, 0x43, 0x22, 0x28, 0x32}            # goto, drop, ret, leave, jmp, pause: a statement's start
+
+
+def expression(program, jump):
+    """The test before the conditional jump at `jump`, as the lists write it (tools/export_score_lines.py
+    checks the owner's sheet with this same reading)."""
+    tokens, k = [], jump - 1
+    instructions = program.instructions
+    while k >= 0 and jump - k < 24:
+        op, arg = instructions[k].opcode, instructions[k].operand
+        if op in STOPS or (op == 0x1F and (arg >> 8) not in (45, 53, 55)):
+            break
+        if op == 0x1F:
+            tokens.append(f'num{arg >> 8}')
+        elif op in (0x1A, 0x40, 0x41):
+            tokens.append(f'{NAMES[op]}:{arg}')
+        elif op != 0x21:
+            tokens.append(NAMES.get(op, f'op{op:02x}'))
+        k -= 1
+    return ' '.join(reversed(tokens))
+
+
+def fits(program, jump, test):
+    """Whether `program` has the test a list's row names: a conditional jump at `jump`, after that very test."""
+    return (0 <= jump < len(program.instructions) and program.instructions[jump].opcode in JUMPS
+            and expression(program, jump) == test)
+
+
+def gates_for(name, scene, tables=None, program=None):
     """{jump pc: whether the bonus is its true side} of episode `name`'s bonus tests in script `scene`, or None. A pc's
-    None: a later test that passes on a missed bonus and hints at it (HINTS), so not after one the setting opened."""
-    gates = {jump: on_true for script, jump, _test, on_true in getattr(_tables(tables), 'GATES', {}).get(name, ())
-             if script == scene}
-    if gates:
-        gates.update({jump: None for script, jump, _test in getattr(_tables(tables), 'HINTS', {}).get(name, ())
-                      if script == scene})
-    return gates or None
+    None: a later test that passes on a missed bonus and hints at it (HINTS), so not after one the setting opened.
+
+    The lists go by instruction number, so they fit the copy of a story they were exported from: given the running
+    `program`, a script one of whose tests isn't where its row says (a translated story's older or newer copy) gets none,
+    rather than another "if" of the story taken for a bonus (audit TOOL-3)."""
+    rows = [row for row in getattr(_tables(tables), 'GATES', {}).get(name, ()) if row[0] == scene]
+    if not rows:
+        return None
+    hints = [row for row in getattr(_tables(tables), 'HINTS', {}).get(name, ()) if row[0] == scene]
+    if program is not None and not all(fits(program, row[1], row[2]) for row in rows + hints):
+        return None
+    gates = {row[1]: row[3] for row in rows}
+    gates.update({row[1]: None for row in hints})
+    return gates
 
 
 def verdict_start(name, text, tables=None):

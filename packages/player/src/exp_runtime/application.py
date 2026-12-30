@@ -1400,10 +1400,10 @@ class Application:
         if kind in ('export_episodes', 'mark_read'):
             return {r['id'] for r in episodes}
         if kind == 'mark_trophies':
-            from .score_lines import case_trophy_eligible
+            from .score_lines import case_trophy_eligible, listed
             from .score_lines_data import TROPHY
             addons = [a.get('addon') for a in getattr(library, 'addons', None) or ()]
-            return ({r['id'] for r in episodes if r.get('name') in TROPHY or case_trophy_eligible(r, addons)}
+            return ({r['id'] for r in episodes if listed(r, TROPHY) or case_trophy_eligible(r, addons)}
                     | {i for i in Application.trophy_ids(self, library) if scope.owns_id(i)})
         return {r['id'] for r in episodes if self.has_tree(r, library)}
 
@@ -2600,9 +2600,10 @@ class Application:
         cached = getattr(self, '_bonus_offered', None)
         if cached is None or cached[0] != key:
             from .episode_split import table_name
+            from .score_lines import listed
             from .score_lines_data import GATES
             wanted = self.episode_filter()
-            cached = (key, any(table_name(e) in GATES and wanted(e) for e in library.episodes))
+            cached = (key, any(listed(e, GATES, table_name(e)) and wanted(e) for e in library.episodes))
             self._bonus_offered = cached
         return cached[1]
 
@@ -3577,9 +3578,9 @@ class Application:
             from .score_lines import case_trophy_eligible
             from .score_lines_data import TROPHY
             addons = [a.get('addon') for a in getattr(library, 'addons', None) or ()]
-            from .score_lines import split_trophy_eligible
+            from .score_lines import listed, split_trophy_eligible
             cached = (key, frozenset(e['id'] for e in library.episodes
-                                     if e.get('name') in TROPHY or split_trophy_eligible(e)
+                                     if listed(e, TROPHY) or split_trophy_eligible(e)
                                      or case_trophy_eligible(e, addons)))   # (I1: cases)
             self._trophy_eligible = cached
         return cached[1]

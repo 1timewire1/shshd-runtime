@@ -1797,7 +1797,7 @@ class Session:
             return
         from .score_lines import gates_for
         name = table_name(getattr(self.resources, 'record', None) or {})
-        gates = gates_for(name, self.scene, self.trophy_tables)
+        gates = gates_for(name, self.scene, self.trophy_tables, self.vm.program)
         self.vm.gates = gates
         self.vm.gate_decide = self._decide_gate if gates else None
 

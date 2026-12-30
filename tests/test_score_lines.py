@@ -346,11 +346,12 @@ BONUS = 'The authored bonus scene plays.'
 AFTER = 'See you next time.'
 
 
-def gated(passed, *, mode='off', bracketed=False, hint=None, named=False):
+def gated(passed, *, mode='off', bracketed=False, hint=None, named=False, shifted=0):
     """STORY, then a bonus test (its value `passed`), its branch PRAISE / PERFECT_BONUS / BONUS, then AFTER. `bracketed`
     keys the lists by the lines in parentheses, as an '07/'08 translation's script strings have them (its script blanks
     them before showing the line). `hint`: a line a later test of the script's shows (HINTS), before AFTER.
-    `named`: a speaker says the lines (service 15)."""
+    `named`: a speaker says the lines (service 15). `shifted`: the lists are another copy's, whose test was that many
+    instructions earlier."""
     from exp_runtime.promo_lines import digest as plain
 
     def digest(text):
@@ -374,7 +375,7 @@ def gated(passed, *, mode='off', bracketed=False, hint=None, named=False):
     played = Session(resources)
     played.trophy_tables = SimpleNamespace(
         TROPHY={'gated.exp': frozenset((digest(PERFECT_BONUS),))}, CHAPTERS={},
-        GATES={'gated.exp': ((25001, jump, 'push0', True),)},
+        GATES={'gated.exp': ((25001, jump - shifted, 'push0', True),)},
         HINTS={'gated.exp': ((25001, hint_jump, 'push1'),)} if hint else {},
         VERDICTS={'gated.exp': {digest(PRAISE): -1, digest(PERFECT_BONUS): PERFECT_BONUS.index('Enjoy') + bracketed}})
     played.bonus_scenes = mode
@@ -409,6 +410,33 @@ class BonusSceneTests(unittest.TestCase):
         self.assertEqual(lines(played), [STORY, 'Enjoy your bonus scene!', BONUS, AFTER])
         self.assertEqual(played.trophies, set())
         self.assertTrue(played.bonus_forced)
+
+    def test_a_test_that_isnt_where_the_list_says_is_never_taken_for_one(self):
+        # (audit TOOL-3: the lists go by instruction number, and a rebuilt story's instructions move)
+        from exp_runtime.score_lines import expression, fits
+        for mode in ('always', 'ask'):
+            played = gated(False, mode=mode, shifted=1)
+            self.assertEqual(lines(played), [STORY, AFTER])
+            self.assertFalse(played.bonus_forced)
+        played = gated(True, mode='always')                               # (another test at that very jump)
+        program, jump = played.vm.program, played.trophy_tables.GATES['gated.exp'][0][1]
+        self.assertEqual(expression(program, jump), 'push1')
+        self.assertFalse(fits(program, jump, 'push0'))
+        self.assertTrue(fits(program, jump, 'push1'))
+        self.assertFalse(fits(program, 10 ** 6, 'push1'))
+        hinted = gated(False, mode='always', hint='Nearly!')              # one row off: none of the script's is used
+        hinted.trophy_tables.HINTS = {'gated.exp': ((25001, 2, 'push1'),)}
+        self.assertEqual(lines(hinted), [STORY, 'Nearly!', AFTER])
+
+    def test_another_episode_under_a_listed_storys_file_name_has_no_trophy(self):
+        # (The Super New Girl showed one that nothing in it can earn)
+        from exp_runtime.score_lines import NAMESAKES, listed
+        name = 'MTX_Super_New_Girl.exp'
+        self.assertIn(name, data.TROPHY)
+        self.assertTrue(listed({'id': '4f2c', 'name': name}, data.TROPHY))
+        for other in NAMESAKES:
+            self.assertFalse(listed({'id': other, 'name': name}, data.TROPHY))
+            self.assertFalse(listed({'id': other, 'name': name}, data.GATES, name))
 
     def test_lines_listed_in_brackets_their_script_blanks_still_count(self):
         played = gated(True, bracketed=True)
