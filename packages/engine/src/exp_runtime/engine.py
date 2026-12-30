@@ -577,9 +577,10 @@ class EngineState:
 
     def translation(self, language=None):
         """shshd-runtime: the DSiWare add-on's translation this episode shows (`translation_source`, dsi.Translation): in
-        the HD presentation only (owner, 2026-11-15: SD's bitmap fonts have no accents), for `language` or the one picked."""
+        the HD presentation only (owner, 2026-11-15: SD's bitmap fonts have no accents), for `language` or the one picked.
+        A language asked for by name is given with any build: a save made with the HD one may be loaded without it."""
         source = self.translation_source
-        found = None if source is None or self.hd_version is None else source(language)
+        found = None if source is None or language is None and self.hd_version is None else source(language)
         if found is None or not hasattr(found, 'view'):
             return found
         # The episode's one table, read through this engine's own view: which line came last is this copy of the story's,
@@ -637,9 +638,10 @@ class EngineState:
     def raw_forms(self, text: str) -> set:
         """Every way `shown_raw` can have shown `text` (a save keeps it as shown; the switch and the language can
         change before it's loaded), an add-on story's input words in every input's form (a catch game's Instructions page
-        could not be loaded at all, `$[Tap]` shown as Click: the walks, 2026-12-29)."""
+        could not be loaded at all, `$[Tap]` shown as Click: the walks, 2026-12-29), in every language the story has."""
         from .addon_help import story_forms
-        forms = {text, self.translated_raw(text)}
+        forms = {text} | {table.line(text, remember=False) for language in self._languages()
+                          if (table := self.translation(language)) is not None}
         if self.correction_table:
             from .story_corrections import correct
             forms.add(correct(self.correction_table, text))
@@ -651,20 +653,24 @@ class EngineState:
         translation = self.translation()
         return text if translation is None else translation.line(text)
 
+    def _languages(self):
+        """Every language the story's lines can be shown in (its translations'), none for a story without."""
+        from .dsi import LANGUAGES
+        return () if self.translation_source is None else tuple(getattr(self.translation_source, 'languages', LANGUAGES))
+
     def shown_forms(self, text: str) -> set:
         """shshd-runtime: every way `text` can have been shown: as the game shows it, natively, and in each language the
         DSiWare add-on has (a save keeps the line as shown, and the language can change before it's loaded), with an
         add-on story's input words in every input's form (a save made with the mouse and loaded on a phone)."""
         from .addon_help import story_forms
-        from .dsi import LANGUAGE_OFF, LANGUAGES
+        from .dsi import LANGUAGE_OFF
         forms = {self.substitute(text, display=False), self.substitute(text, inputs=False)}
         # (Story Corrections: a save made with it on loads with it off, and back; it also names a $KEY no episode stored)
         if self.correction_table or '$' in text:
             forms.add(self.substitute(text, corrected=not self.corrections_on, inputs=False))
         if self.translation_source is not None:
-            languages = getattr(self.translation_source, 'languages', LANGUAGES)
             forms |= {self.substitute(text, language=language, remember=False, inputs=False)
-                      for language in (LANGUAGE_OFF, *languages)}
+                      for language in (LANGUAGE_OFF, *self._languages())}
         return {shown for form in forms for shown in story_forms(form)}
 
     # shshd-runtime: {key a story uses: key the shared names table keeps it under} (presentation `name_keys`; the BREW '07

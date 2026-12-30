@@ -181,16 +181,13 @@ def read_packed_save(path) -> dict:
     return data
 
 
-def _title_forms(engine, vm, args):
-    """A title card's details as shown, with Story Corrections either way (a save keeps the card as shown, and the
-    switch can change before it's loaded; 2026-12-16): its lines, and a default name for a $KEY no episode stored."""
-    forms = [engine.title_details(vm, args)]
-    engine.corrections_on = not engine.corrections_on
-    try:
-        forms.append(engine.title_details(vm, args))
-    finally:
-        engine.corrections_on = not engine.corrections_on
-    return forms
+def _title_matches(engine, vm, args, details):
+    """Whether a saved title card is this call's: a save keeps its two lines as shown, so they may be in any language the
+    story has, with Story Corrections either way and an input's own words, as a line of dialogue's (audit WLK-1)."""
+    return (len(args) == 4 and set(details) == {'title', 'subtitle', 'asset_id', 'flag'}
+            and (details['asset_id'], details['flag']) == tuple(args[2:])
+            and details['title'] in ({''} if args[0] < 0 else engine.shown_forms(engine.read_text(vm, args[0])))
+            and details['subtitle'] in engine.shown_forms(engine.read_text(vm, args[1])))
 
 
 def _validate_choice(details):
@@ -3263,7 +3260,7 @@ class Session:
                         _typed_value(details[key], str)
                     for key in ('asset_id', 'flag'):
                         _typed_value(details[key], int)
-                    if len(request.args) != 4 or details not in _title_forms(engine, session.vm, request.args):
+                    if not _title_matches(engine, session.vm, request.args, details):
                         raise SaveError('Title screen does not match its VM arguments')
                     if state['version'] < 11:
                         engine.title_screen = TitleScreen.settled()

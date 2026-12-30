@@ -375,6 +375,43 @@ class TranslationTests(unittest.TestCase):
         forms = engine.shown_forms('Hey there, $USR!')
         self.assertTrue({'Hey there, Sam!', 'Salut, Sam\u00a0!', 'Hallo, Sam!'} <= forms)
 
+    def test_a_save_loads_in_another_language_and_without_the_hd_build(self):
+        """Audit WLK-1: a save at a title card or a message page was refused, and set aside as corrupt, once the language
+        had changed; at a line too on a device without the HD build."""
+        from exp_runtime.runtime import SaveError, Session
+        from test_runtime import Resources, host_call, text_words
+        from test_vm import program
+        words, refs = text_words('Make your choice!', 'Hey there, $USR!', 'Dad')
+        pages = dict(message_panel=host_call(33, refs[0], refs[1], 0), presentation=host_call(8, refs[0], refs[1], 0, 0),
+                     untitled=host_call(8, -1, refs[1], 0, 0), dialogue=host_call(15, refs[2], refs[1]))
+        for name, call in pages.items():
+            resources = Resources(program(*call, 0x21, (0x1f, 0xfe02), 0x33, words=words))
+            resources.record = dict(titles=['01: Making Some Dough'], pack_id=101)
+            resources.required_addons, resources.library = (), TextLibrary()
+            resources.library.directory = Path('.')
+            resources.dsi_translation = lambda language=None, r=resources: dsi.translation(
+                r, r.library.dsi_language if language is None else language)
+            shown = set()
+            for language in ('off', 'fr', 'de'):
+                resources.library.dsi_language, resources.library.hd_app_version = language, lambda: '1.4.38'
+                session = Session(resources)
+                session.engine.strings['$USR'] = 'Sam'
+                pending = session.advance()
+                self.assertEqual(pending.name, 'presentation' if name == 'untitled' else name)
+                saved = session.snapshot()
+                shown.add(str((session.engine.message_panel, pending.details)))
+                for other in ('off', 'fr', 'de'):
+                    for build in ('1.4.38', None):
+                        with self.subTest(name=name, saved=language, loaded=other, build=build):
+                            resources.library.dsi_language, resources.library.hd_app_version = other, lambda: build
+                            loaded = Session.from_snapshot(resources, saved)
+                            self.assertEqual(loaded.snapshot()['pending'], saved['pending'])
+            self.assertEqual(len(shown), 3, name)                   # (the three did show something different)
+            if name == 'presentation':
+                saved['pending']['details']['subtitle'] = 'Another card'
+                with self.assertRaises(SaveError):
+                    Session.from_snapshot(resources, saved)
+
     def test_a_story_keeps_its_number_in_the_episode_list(self):
         library = TextLibrary()
         self.assertEqual(dsi.episode_title(library, dict(titles=['01: Making Some Dough']), 'fr'),
