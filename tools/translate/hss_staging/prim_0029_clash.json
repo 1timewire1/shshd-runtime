@@ -1,4 +1,5 @@
 {
+  "card": "ch:bgz_romance_int_arena_robot_neutral",
   "about": "Clash of Companies (batch 4, 2026-12-05): Professor Edwin's final round, Trent Walker's talk, the SakuBot tests, PaytonDatin's nerd dates, Wes's spybot in the vents, the stolen robot, the student council's peace talks, the finals on stage and your deciding vote.",
   "picks": {"prim_0029_clash_10": {"2": {"choose": true, "ask": "Who do you ask to judge?"}, "3": {"choose": true, "ask": "And the other judge?"}}},
   "scenes": {

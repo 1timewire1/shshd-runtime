@@ -868,6 +868,41 @@ class StagingTests(unittest.TestCase):
             hss_staging.picture_id('ch:not_in_the_add_on')
         self.assertTrue(hss_staging.check({'scenes': {'nowhere': {}}}, {'outro_bg_1': 2}))
 
+    def test_the_title_card_shows_the_storys_own_place(self):
+        # (owner, 2026-12-30: every card showed the school front; SHS's show where the story is. The setup before the card
+        # stays over the school, and the first scene's picture is its own)
+        import hss_backgrounds as bg
+        import hss_staging
+        game = BackgroundTests.game(self)
+        keys = keys_for(game)
+
+        def pictures(staging, art=None):
+            nodes = hss.translate(game, 'bg', keys=keys, art=art, staging=staging)[0].nodes
+            return (next(n.params['background'] for n in nodes if n.kind == 'title'),
+                    [n.asset for n in nodes if n.kind == 'background'])
+
+        scenes = {'outro_bg_1': {'bg': 'park'}}
+        school, plain = pictures({'scenes': scenes}, FakeArt(game.config))
+        self.assertEqual(school, bg.bank_id(hss.OPENING_PLACE))
+        card, shown = pictures({'card': 'field/night', 'scenes': scenes}, FakeArt(game.config))
+        self.assertEqual((card, shown), (bg.bank_id('field', 'night'), plain))
+        # without the add-on, an add-on picture falls back to the opening's
+        self.assertEqual(pictures({'card': bg.ADDON_BACKGROUNDS[0], 'scenes': scenes}, False)[0], hss.PLACEHOLDER_BACKGROUND)
+        with self.assertRaises(hss_staging.StagingError):
+            pictures({'card': 'nowhere', 'scenes': scenes}, FakeArt(game.config))
+
+    def test_every_staged_story_names_a_title_card_the_add_on_has(self):
+        import hss_staging
+        without = set()
+        for path in sorted(Path(hss_staging.__file__).with_name('hss_staging').glob('*.json')):
+            card = json.loads(path.read_text(encoding='utf-8')).get('card')
+            if card is None:
+                without.add(path.stem)
+            else:
+                self.assertTrue(hss_staging.picture_id(card), path.stem)
+        # (The Ambush is no episode of its own: School Overnight plays it)
+        self.assertLessEqual(without, {'premium_0003_julian'})
+
     def test_a_staged_chain_speaks_no_cards_and_its_lines_can_be_left_out_or_reworded(self):
         # (owner, 2026-12-03, on The Mean Girl: the quest cards' captions said again what the scenes say; a line about the
         # game's quests is left out or said in the story's words, its cue playing all the same; narration after the last)

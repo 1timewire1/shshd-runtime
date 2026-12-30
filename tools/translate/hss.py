@@ -47,8 +47,8 @@ import hss_staging  # noqa: E402
 import lua_subset  # noqa: E402
 
 PACK_ID = 31650                         # High School Story's pack (presentation.TRANSLATION_PACKS; Hollywood U 31750)
-EPISODE_VERSION = 5     # (2: music by mood, bd20ef83; 3: box colours, hand staging; 4: Choices' loops as own music; 2026-12-03;
-#                         5: no music under the title card, 2026-12-04)
+EPISODE_VERSION = 6     # (2: music by mood, bd20ef83; 3: box colours, hand staging; 4: Choices' loops as own music; 2026-12-03;
+#                         5: no music under the title card, 2026-12-04; 6: each story's own title card picture, 2026-12-30)
 NAME_KEY = '$HSS_YOU'                   # the player's name in HSS, its own (decision D5), carried between its episodes
 NAME_PROMPT = "What's your name?"
 GAME_TITLE = 'High School Story'
@@ -519,9 +519,15 @@ def scene_background(episode, scene, body, title, previous):
 
 
 def opening_background(episode):
-    """The opening's and the title card's background: the school by day (the add-on's), or without the add-on the
-    shared bank's school building."""
+    """The opening's background: the school by day (the add-on's), or without the add-on the shared bank's school building."""
     return hss_backgrounds.bank_id(OPENING_PLACE) if episode.table is not None else PLACEHOLDER_BACKGROUND
+
+
+def card_background(episode):
+    """The title card's background: the place its staging names ("card"; owner, 2026-12-30: SHS's cards show where the
+    story is, not always the school), else the opening's."""
+    card = episode.staging.get('card')
+    return (card and hss_staging.picture_id(card, episode.table is not None)) or opening_background(episode)
 
 
 def requirements(quest):
@@ -3254,7 +3260,8 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None, staging=N
     missing = []
     opening_picture = opening_background(episode)
     body.shown = opening_picture
-    body.backgrounds.add(opening_picture)
+    card_picture = card_background(episode)
+    body.backgrounds.update((opening_picture, card_picture))
     # (music, with the add-on: the episode's own track from the opening, a mood's where a scene asks: hss_music)
     own = hss_music.resource(hss_music.own_track(chain_id)) if episode.table is not None else None
     # (no music under the setup and the title card, as SHS has none there (owner, 2026-12-04): the episode's own track
@@ -3398,7 +3405,7 @@ def translate(game: Game, chain_id, episode_id=1, art=True, keys=None, staging=N
     for key, (name, _) in sorted(episode.generics.items()):
         opening.text('text_default', key, name)
     opening.add('title', text=chain_title(episode.quests),     # (the title card: the title alone, a Date's too)
-                params={'subtitle': GAME_TITLE, 'background': opening_picture, 'flag': 0})
+                params={'subtitle': GAME_TITLE, 'background': card_picture, 'flag': 0})
     opening.link(body.nodes[0].id)
 
     speaking = {n.character for n in body.nodes if n.kind == 'dialogue' and n.character}

@@ -5,7 +5,8 @@ chain with no staging file keeps the automatic choice (hss_backgrounds' keywords
 
 A staging file, hss_staging/<chain id>.json:
 
-    {"scenes": {"<scene>": {"bg": PICTURE, "music": TRACK, "narration": ["...", ...], "after": ["...", ...],
+    {"card": PICTURE,
+     "scenes": {"<scene>": {"bg": PICTURE, "music": TRACK, "narration": ["...", ...], "after": ["...", ...],
                             "lines": {"<n>": {"bg": PICTURE, "music": TRACK, "narration": ["...", ...],
                                               "skip": true, "text": "...", "fix": {"..": "."}}},
                             "detour": {"chain": SIDE CHAIN, "ask": "What do you say?", "go": "...", "stay": "...",
@@ -21,6 +22,9 @@ A staging file, hss_staging/<chain id>.json:
      "place": MAIN CHAIN,
      "revision": N}
 
+"card" is the title card's picture (so the episode's preview's and Up Next's): the place the story is about, one it uses, and
+none that gives a surprise away; the school front for a story about the school itself (owner, 2026-12-30;
+HSS_TITLE_CARDS_PLAN.md).
 A scene is a quest's intro, outro or one of the scenes between them that its card had the player play ("pass
 script": Opening Night's "Julian!" and "Payton!"; hss.quest_scenes), by its function's name, as `dump` lists it. Its "bg", "music" and "narration" apply as
 it starts (narration over its picture, before its first line); "after" is narration past its last line (before the next quest's
