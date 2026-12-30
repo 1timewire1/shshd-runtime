@@ -75,7 +75,7 @@ assert not any(n.startswith(('pygame', 'PIL', 'exp_runtime.engine', 'exp_runtime
 
 if 'shshd-runtime-engine' not in actual:
     result = subprocess.run([sys.executable, '-I', '-m', 'exp_runtime', 'trace', 'authored.exp'], text=True, capture_output=True)
-    assert result.returncode == 2 and 'exp-runtime[engine' in result.stderr and 'Traceback' not in result.stderr
+    assert result.returncode == 2 and 'shshd-runtime-engine' in result.stderr and 'Traceback' not in result.stderr
 else:
     from exp_runtime.content import ExpArchive as CompatibleArchive
     from exp_runtime.games import GAMES, GameUnavailableError
@@ -93,7 +93,7 @@ else:
         try:
             GAMES[missing]
         except GameUnavailableError as error:
-            assert f'exp-runtime[{missing}]' in str(error)
+            assert f'shshd-runtime-{missing}' in str(error)
         else:
             raise AssertionError('Missing adapter silently accepted')
     for game in games:

@@ -1,6 +1,6 @@
 """Skip Promos' line list, exported by tools/export_promo_lines.py from the owner's line-by-line review
 (reference/C3_REVIEW_BATCHES.md, batches 1-10, 2026-11-28). Digests only (promo_lines.digest), no story text.
-Kinds: 'ad_intros', 'store', 'social', 'other', 'announcements', 'next', 'signoffs'. Re-export after a review change."""
+Kinds: 'store', 'social', 'other', 'announcements', 'next', 'signoffs', 'surveys', 'faceplace'. Re-export after a review change."""
 
 LINES = {
     '001a95f82eaf84fe': 'store',

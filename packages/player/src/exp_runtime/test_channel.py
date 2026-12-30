@@ -684,7 +684,8 @@ class Commands:
         import sys
         from .launcher import DEV_MODULES
         dev = next((path for path in sys.path if Path(path).name == DEV_MODULES), None)
-        return dict(ok=True, screen=self.app.screen, dev_modules=dev)
+        platform = 'android' if 'ANDROID_ARGUMENT' in os.environ else 'ios' if sys.platform == 'ios' else 'desktop'
+        return dict(ok=True, screen=self.app.screen, dev_modules=dev, platform=platform)
 
     def do_state(self, _=''):
         app, game = self.app, self.game

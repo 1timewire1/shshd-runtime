@@ -12,7 +12,8 @@ presentation. It is a separate app: its own name, data folder
 (`SHSHD Runtime` in your application data), window, app identifiers and
 release downloads. It never opens, changes or shares an exp-runtime
 installation's libraries, saves or settings, so both can be installed side by
-side. Its update check asks this repository's releases only.
+side. Its update check asks this repository's releases only; see
+[what the app sends](#what-the-app-sends).
 
 Supply your own game files: the **SHS Android 1.0.9 APK** (optionally with the
 **SHS HD 1.4.38 IPA**), an **SHS IPA**, or a **Cause of Death IPA**, plus any
@@ -283,6 +284,21 @@ Library** (or **Data Management → Open Another Library**) and select the
 existing library directory. It can stay outside this project. See
 [runtime setup](docs/RUNTIME.md) for paths, controls, formats and command-line
 import.
+
+### What the app sends
+
+Nothing about you or your play is collected. The app uses the network for three things:
+
+- **The update check** asks GitHub for this repository's newest release. Options → General → **Check for Updates** turns it off.
+- **Sync** talks to your own devices on your own network, only while a Sync page is open.
+- **Report a Problem** (the pause menu, and Help & About) sends a report only when you press **Send**: your words, the
+  name you may give, the app's version and changed options, the device's model and system, where you were in the story,
+  the end of the app's log, a picture of the screen (which you can leave out) and the story's save. The names you typed
+  in stories are taken out of all but the picture. If the story is one the project doesn't have, it asks before adding
+  the episode file. After a crash or a freeze the app offers a report at its next start. Reports go to a private list
+  for this fork's owner. One that can't be sent waits on the device, and goes at a later start within 30 days.
+
+If a story stops, the page that says so offers a report too, and Help & About has the log.
 
 ## Commands
 

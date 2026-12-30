@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT / 'packages/engine/src'))
 sys.path.insert(0, str(ROOT / 'packages/formats/src'))
 sys.path.insert(0, str(ROOT / 'tools'))
 
+import _table  # noqa: E402
 from exp_runtime.exp import ExpArchive  # noqa: E402
 from exp_runtime.promo_lines import digest, options_digest  # noqa: E402
 
@@ -137,6 +138,7 @@ def main():
     parser.add_argument('--shs-library', type=Path, required=True)
     parser.add_argument('--cod-library', type=Path, required=True)
     parser.add_argument('--library', type=Path, action='append', default=[])
+    _table.add_check(parser)
     args = parser.parse_args()
     found = defaultdict(set)
     for directory in (args.shs_library, args.cod_library, *args.library):
@@ -189,7 +191,7 @@ def main():
             *block('PICTURES', PICTURES),
             "# Faceplace Ads: the wall posts (by no character) that only advertise another game, by their digests.",
             f'FACEPLACE_ADS = frozenset({ads!r})', '']
-    OUTPUT.write_text('\n'.join(body), encoding='utf-8', newline='\n')
+    _table.write(OUTPUT, '\n'.join(body), args.check)
     print(f'{OUTPUT}: {len(options)} by options, {len(questions)} by question, {len(lines)} lines, '
           f'{len(connectors)} connectors')
 

@@ -96,9 +96,10 @@ def ios_notices(bundle):
     pillow = sorted(bundle.glob('app_packages/[Pp]illow-*.dist-info/licenses/LICENSE'))
     if not python or not pillow:
         raise FileNotFoundError("The bundle lacks Python's or Pillow's licence")
-    version = pillow[0].parents[1].name.split('-')[1]
+    version = pillow[0].parents[1].name.removesuffix('.dist-info').split('-', 1)[1]
+    python_version = python[0].parent.name.removeprefix('python')
     parts = header('iOS')
-    parts += section('Python 3.14', 'PSF-2.0', 'https://www.python.org/', [python[0].read_text(encoding='utf-8')])
+    parts += section(f'Python {python_version}', 'PSF-2.0', 'https://www.python.org/', [python[0].read_text(encoding='utf-8')])
     parts += section(f'Pillow {version}, with the libraries it bundles', 'MIT-CMU, and as each says below',
                      'https://python-pillow.github.io/', [pillow[0].read_text(encoding='utf-8')])
     return '\n'.join(parts).rstrip() + '\n'

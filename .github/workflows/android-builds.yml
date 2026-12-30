@@ -3,6 +3,11 @@ name: Android APK
 on:
   # Builds calls it on a version tag, so the release carries the tag's APK (shshd-runtime, v1.1.0).
   workflow_call:
+    secrets:
+      ANDROID_KEYSTORE_BASE64: {required: false}
+      ANDROID_KEY_ALIAS: {required: false}
+      ANDROID_STORE_PASSWORD: {required: false}
+      ANDROID_KEY_PASSWORD: {required: false}
   workflow_dispatch:
   push:
     branches: ['master']
@@ -20,10 +25,25 @@ concurrency:
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
+  # Whether the repository has the release key, asked where nothing else runs: a job that names a secret is handed it, even
+  # only to compare it (audit FXT-2).
+  key:
+    name: Release key
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      held: ${{ steps.key.outputs.held }}
+    steps:
+      - id: key
+        env:
+          HELD: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        run: echo "held=$HELD" >> "$GITHUB_OUTPUT"
+
   # The build runs others' code (python-for-android, its downloads, pip, Gradle), so it never sees the release key: the
   # APK job below signs what it made (audit BLD-4). Every action is pinned to a commit, as in the other workflows.
   build:
     name: APK build
+    needs: key
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -58,14 +78,14 @@ jobs:
         id: native-cache
         with:
           path: build/android/p4a
-          key: android-native-${{ runner.os }}-${{ hashFiles('android/build-requirements.txt') }}-${{ github.run_id }}
+          key: android-native-${{ runner.os }}-ndk28.2-${{ hashFiles('android/build-requirements.txt') }}-${{ github.run_id }}
           restore-keys: |
-            android-native-${{ runner.os }}-${{ hashFiles('android/build-requirements.txt') }}-
+            android-native-${{ runner.os }}-ndk28.2-${{ hashFiles('android/build-requirements.txt') }}-
       # Unsigned for the release key when the repository has one; without it (a fork), a debug build with the runner's own.
       - name: Build APK
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/28.2.13676358
-          HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+          HAS_KEY: ${{ needs.key.outputs.held }}
         run: |
           if [ "$HAS_KEY" = true ]; then
             python tools/build_android.py --build --release --unsigned
@@ -74,7 +94,7 @@ jobs:
             python tools/build_android.py --build
           fi
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: always() && !cancelled()
+        if: success()                   # (a build that stopped half-way would be the next one's start: audit BLD-5)
         with:
           path: build/android/p4a
           key: ${{ steps.native-cache.outputs.cache-primary-key }}
@@ -113,6 +133,10 @@ jobs:
           if [ -z "$KEYSTORE" ]; then
             echo "No release key: the debug APK goes out as it is"
             exit 0
+          fi
+          if ! ls dist/android/shshd-release-unsigned-*.apk > /dev/null 2>&1; then
+            echo "The key is here, but the build job made no unsigned release APK"
+            exit 1
           fi
           umask 077
           mkdir -p "$RUNNER_TEMP/signing"

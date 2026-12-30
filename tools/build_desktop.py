@@ -9,9 +9,12 @@ resource collection.
 import argparse
 from pathlib import Path
 import os
+import plistlib
+import re
 import subprocess
 import sys
 import tempfile
+import tomllib
 
 if __package__:
     from .components import RUNTIME_COMPONENTS as COMPONENTS, check_versions, source_roots
@@ -36,6 +39,30 @@ def build_icon(svg, destination):
 APP, CREATOR_APP = 'SHSHD Runtime', 'SHSHD Runtime Creator'
 
 
+def version_info(version, name):
+    """PyInstaller's Windows version file: what Explorer's Properties shows (it showed nothing; audit BLD-12)."""
+    numbers = tuple([*(int(n) for n in re.findall(r'\d+', version)[:4]), 0, 0, 0][:4])
+    strings = dict(ProductName=name, FileDescription=name, ProductVersion=version, FileVersion=version, InternalName=name,
+                   OriginalFilename=f'{name}.exe')
+    rows = ', '.join(f'StringStruct({key!r}, {value!r})' for key, value in strings.items())
+    return (f'VSVersionInfo(ffi=FixedFileInfo(filevers={numbers}, prodvers={numbers}, mask=0x3f, flags=0x0, OS=0x40004, '
+            'fileType=0x1, subtype=0x0, date=(0, 0)),\n'
+            f"    kids=[StringFileInfo([StringTable('040904B0', [{rows}])]), VarFileInfo([VarStruct('Translation', "
+            '[1033, 1200])])])\n')
+
+
+def set_bundle_version(app, version):
+    """The .app's own version, which PyInstaller's command line leaves at 0.0.0, and its ad-hoc signature again: an edited
+    Info.plist breaks it (package_desktop.py's smoke test verifies the result)."""
+    path = app / 'Contents/Info.plist'
+    with path.open('rb') as source:
+        info = plistlib.load(source)
+    info['CFBundleShortVersionString'] = info['CFBundleVersion'] = version
+    with path.open('wb') as target:
+        plistlib.dump(info, target)
+    subprocess.run(['codesign', '--force', '--deep', '--sign', '-', str(app)], check=True)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--creator', action='store_true', help='Build the standalone episode creator')
@@ -44,6 +71,7 @@ def main(argv=None):
     components = (*COMPONENTS, 'creator') if creator else COMPONENTS
     root = Path(__file__).resolve().parents[1]
     check_versions(root)
+    version = tomllib.loads((root / 'pyproject.toml').read_text(encoding='utf-8'))['project']['version']
     output = root / 'dist' / 'desktop'
     work = root / 'build' / ('creator-desktop' if creator else 'desktop')
     work.mkdir(parents=True, exist_ok=True)
@@ -89,6 +117,10 @@ def main(argv=None):
             icon = stage / (('kiwi-hammer' if creator else 'kiwi') + ('.icns' if sys.platform == 'darwin' else '.ico'))
             build_icon(logo, icon)
             args += ['--icon', str(icon)]
+        if sys.platform == 'win32':
+            details = stage / 'version_info.txt'
+            details.write_text(version_info(version, name), encoding='utf-8')
+            args += ['--version-file', str(details)]
         if sys.platform == 'darwin':
             args += ['--osx-bundle-identifier', 'org.shshd.creator' if creator else 'org.shshd.runtime']   # this fork's own
         else:
@@ -103,6 +135,8 @@ def main(argv=None):
                 print('warning: libarchive is not built (tools/build_rar.py); this build cannot import RAR archives')
         env = dict(os.environ, PYINSTALLER_CONFIG_DIR=str(work / 'pyinstaller-cache'))
         subprocess.run([*args, str(entry)], cwd=stage, env=env, check=True)
+    if sys.platform == 'darwin':
+        set_bundle_version(output / f'{name}.app', version)
     # An empty staging folder beside the executable, ready for a player to drop their own APK, HD ipa, CoD ipa,
     # font and episodes into before first launch (staged_import.py). Only on the onedir layout PyInstaller produces
     # on Windows/Linux -- macOS's .app bundle has no such sibling-of-_internal location to match.

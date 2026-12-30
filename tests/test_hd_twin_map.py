@@ -133,7 +133,11 @@ class ShippedMapTests(unittest.TestCase):
         from exp_runtime.shs.profile import twin_map
         shipped = twin_map()
         self.assertRegex(shipped.VERSION, r'^[0-9a-f]{12}$')
-        self.assertGreater(len(shipped.TWINS), 0)
+        # (what the reviewed store gave; an export from a damaged one would ship less to every player: audit TOOL-2)
+        self.assertGreaterEqual(len(shipped.TWINS), 2028)
+        self.assertGreaterEqual(sum(len(row) > 3 for row in shipped.TWINS.values()), 40)
+        for name, least in (('COVERAGE', 80), ('SD_OF', 1300), ('SD_OF_EPISODE', 122), ('REDESIGNED', 54), ('BANK_PORTRAITS', 570)):
+            self.assertGreaterEqual(len(getattr(shipped, name)), least, name)
         from exp_runtime.hd_effects import recreate
         for standard, (hd, width, height, *effect) in shipped.TWINS.items():
             self.assertRegex(standard, r'^[0-9a-f]{20}$')

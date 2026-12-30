@@ -3,6 +3,7 @@ import argparse
 from pathlib import Path
 import time
 
+import _checkout  # noqa: F401  (this checkout's packages: first)
 from exp_runtime.content import ContentLibrary
 from exp_runtime.episode_index import same_story
 from exp_runtime.hd_twins import best_by_source_count, pair_art_detailed

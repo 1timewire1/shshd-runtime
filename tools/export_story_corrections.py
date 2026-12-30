@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 for package in ('engine', 'formats'):
     sys.path.insert(0, str(ROOT / f'packages/{package}/src'))
 
+import _table  # noqa: E402
 from exp_runtime.content import ContentLibrary  # noqa: E402
 from exp_runtime.decode.bytecode import decode_program  # noqa: E402
 from exp_runtime.exp import ExpArchive  # noqa: E402
@@ -95,6 +96,7 @@ def main():
     parser.add_argument('--reference', type=Path, required=True, help='reference/corrections-review')
     parser.add_argument('--shs-library', type=Path, required=True)
     parser.add_argument('--cod-library', type=Path, required=True)
+    _table.add_check(parser)
     args = parser.parse_args()
     names, lines, problems = {}, {}, []
     counts = {}
@@ -129,20 +131,21 @@ def main():
         sys.exit(f'{len(problems)} problems; nothing written')
     table = sorted(names, key=names.get)
     rows = [[game, key, [list(edit) for edit in fix], list(index)] for (game, key), (fix, index) in sorted(lines.items())]
-    with open(OUTPUT, 'w', encoding='utf-8', newline='\n') as out:
-        out.write('"""Story Corrections\' text fixes, exported by tools/export_story_corrections.py from the approved '
-                  'proofreading sets\n(reference/corrections-review). Digests and corrected pieces only, no story text. '
-                  'Re-export after a review change.\n\nEPISODES: (game, episode file name). LINES: JSON, a list of '
-                  '[game, line digest, edits, episode indexes],\neach edit [start, end, replacement] on the script\'s text '
-                  '(one string, which loads far faster than a dict\nliteral where no .pyc is kept)."""\n\n')
-        out.write('EPISODES = (\n')
-        for game, name in table:
-            out.write(f'    ({game!r}, {name!r}),\n')
-        out.write(')\n\nLINES = (\n')
-        text = json.dumps(rows, separators=(',', ':'), ensure_ascii=True)
-        for start in range(0, len(text), 100):
-            out.write(f'    {text[start:start + 100]!r}\n')
-        out.write(')\n')
+    out = []
+    out.append('"""Story Corrections\' text fixes, exported by tools/export_story_corrections.py from the approved '
+              'proofreading sets\n(reference/corrections-review). Digests and corrected pieces only, no story text. '
+              'Re-export after a review change.\n\nEPISODES: (game, episode file name). LINES: JSON, a list of '
+              '[game, line digest, edits, episode indexes],\neach edit [start, end, replacement] on the script\'s text '
+              '(one string, which loads far faster than a dict\nliteral where no .pyc is kept)."""\n\n')
+    out.append('EPISODES = (\n')
+    for game, name in table:
+        out.append(f'    ({game!r}, {name!r}),\n')
+    out.append(')\n\nLINES = (\n')
+    text = json.dumps(rows, separators=(',', ':'), ensure_ascii=True)
+    for start in range(0, len(text), 100):
+        out.append(f'    {text[start:start + 100]!r}\n')
+    out.append(')\n')
+    _table.write(OUTPUT, ''.join(out), args.check)
     print(f'{len(lines)} lines ({counts}) in {len(table)} episodes -> {OUTPUT.relative_to(ROOT)}')
 
 

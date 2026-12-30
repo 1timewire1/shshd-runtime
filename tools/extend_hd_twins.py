@@ -33,6 +33,7 @@ from pathlib import Path
 
 from PIL import Image
 
+import _checkout  # noqa: F401  (this checkout's packages: first)
 from exp_runtime.content import ContentLibrary
 from exp_runtime.hd_twins import LOCAL_ART, fingerprint, is_upgraded, pair_art_detailed
 

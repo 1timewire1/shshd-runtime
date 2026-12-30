@@ -104,12 +104,36 @@ def ios_forward(port):
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         for _ in range(50):                             # (up once it accepts a connection)
+            if process.poll() is not None:              # (the port is taken, by an app on this computer perhaps: TOOL-4)
+                raise SystemExit(f'usbmux could not forward port {port}: is an app or another forward using it here?')
             with contextlib.suppress(OSError), socket.create_connection(('127.0.0.1', port), timeout=0.2):
                 break
             time.sleep(0.1)
         yield
     finally:
         process.terminate()
+
+
+@contextlib.contextmanager
+def adb_forward(serial, port):
+    """adb's forwarding of `port`, taken away again when this call made it: left in place, a later command meant for an app
+    on this computer reached the phone's (audit TOOL-4)."""
+    rule = f'tcp:{port}'
+    held = any(line.split()[:2] == [serial, rule] for line in adb(serial, 'forward', '--list', text=True).stdout.splitlines())
+    adb(serial, 'forward', rule, rule)
+    try:
+        yield
+    finally:
+        if not held:
+            adb(serial, 'forward', '--remove', rule)
+
+
+def meant_for(port, platform):
+    """Stop unless the app that answers on `port` is the one meant. An app from before v1.3.0 doesn't say, and is taken."""
+    reply = next(iter(send(port, ['ping'])))[1]
+    if reply.get('platform', platform) != platform:
+        raise SystemExit(f"The app that answers on port {port} is the {reply['platform']} one, not the {platform} one: "
+                         'nothing was sent (another forward? `adb forward --list`)')
 
 
 def send(port, commands):
@@ -152,7 +176,6 @@ def main(argv=None):
     if args.adb:
         if args.enable:
             enable(args.adb, args.port)
-        adb(args.adb, 'forward', f'tcp:{args.port}', f'tcp:{args.port}')
     elif args.ios and args.enable:
         ios_enable(args.bundle, args.port, args.fresh)
         print(json.dumps(dict(ok=True, enabled=args.port, note='start (or restart) the app on the device')))
@@ -165,7 +188,9 @@ def main(argv=None):
         commands.append(f'get {args.get[0]}')
     if not commands:
         return 0
-    with ios_forward(args.port) if args.ios else contextlib.nullcontext():
+    with (adb_forward(args.adb, args.port) if args.adb else ios_forward(args.port) if args.ios
+          else contextlib.nullcontext()):
+        meant_for(args.port, 'android' if args.adb else 'ios' if args.ios else 'desktop')
         for command, reply in send(args.port, commands):
             if 'png' in reply and args.shot:
                 Path(args.shot[1]).write_bytes(base64.b64decode(reply.pop('png')))

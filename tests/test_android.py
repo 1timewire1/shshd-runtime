@@ -520,8 +520,10 @@ class NoticesTests(unittest.TestCase):
                 (bundle / path).parent.mkdir(parents=True)
                 (bundle / path).write_text(text)
             text = self.module.ios_notices(bundle)
-            for part in ('PSF terms', 'Pillow 12.3.0', 'Pillow terms'):
+            for part in ('PSF terms', 'Pillow terms'):
                 self.assertIn(part, text)
+            for heading in ('Python 3.14', 'Pillow 12.3.0, with the libraries it bundles'):     # (was "12.3.0.dist": TOOL-1)
+                self.assertIn(heading, text.splitlines())
 
 
 class StagingTests(unittest.TestCase):
@@ -709,9 +711,13 @@ class SigningTests(unittest.TestCase):
                 if 'uses:' in line and './.github/' not in line:
                     with self.subTest(name, line=line.strip()):
                         self.assertRegex(line, r'uses: [\w./-]+@[0-9a-f]{40} # v')
-        build, sign = workflows['android-builds.yml'].split('\n  apk:\n')
-        self.assertEqual([line.strip() for line in build.splitlines() if 'secrets.' in line],
-                         ["HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}"])
+        before, sign = workflows['android-builds.yml'].split('\n  apk:\n')
+        key, build = before.split('\n  build:\n')
+        self.assertEqual([line.strip() for line in key.splitlines() if 'secrets.' in line],
+                         ["HELD: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}"])
+        self.assertNotIn('uses:', key)                                  # (nothing of anyone else's runs beside it)
+        self.assertNotIn('secrets.', build)                             # (audit FXT-2)
+        self.assertNotIn('secrets: inherit', workflows['desktop-builds.yml'])
         for thirds in ('pip ', 'setup-', 'cache/', '--build'):
             self.assertNotIn(thirds, sign)
         for line in (root / 'android/build-requirements.txt').read_text().splitlines():

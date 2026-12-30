@@ -31,6 +31,10 @@ leaves an unsigned release build. **APK** signs that with the Android SDK's
 `apksigner` and refuses it unless its certificate is the one in
 `android/release-certificate.sha256`, the one every earlier build carries. A
 fork with a release key of its own puts its certificate's SHA-256 digest there.
+A first job, **Release key**, runs nothing but the question whether the key is there.
+
+A successful build's python-for-android folder is kept for the next one. If builds keep failing on something left in it,
+delete the caches whose names begin `android-native-` (Actions → Caches, or `gh cache delete`) and run it again.
 
 1. Push the changes to a repository you control. The workflow runs on pushes
    to `master` that touch the app. Forks may need Actions enabled first.

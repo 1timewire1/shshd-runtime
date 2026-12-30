@@ -19,6 +19,7 @@ import hashlib
 import json
 from pathlib import Path
 
+import _checkout  # noqa: F401  (this checkout's packages: first)
 from exp_runtime.exp import ExpArchive
 
 ROOT = Path(__file__).resolve().parents[1]

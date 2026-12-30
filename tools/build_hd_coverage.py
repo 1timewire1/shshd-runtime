@@ -11,6 +11,7 @@ import argparse
 from pathlib import Path
 import time
 
+import _checkout  # noqa: F401  (this checkout's packages: first)
 from export_art_catalog import picture             # this folder's own catalogue tool
 from exp_runtime.content import ContentLibrary, is_bundled
 from exp_runtime.episode_index import HD, STANDARD, duplicates

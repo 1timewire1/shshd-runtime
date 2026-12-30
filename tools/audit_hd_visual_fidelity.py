@@ -86,7 +86,7 @@ def drive_episode(resources, *, before_start=None):
     -- Desktop.__init__ itself calls advance() as its last construction
     step, so any test-only session seeding (see audit_hd_football.py) must
     happen here, not after a Session/Desktop object already exists."""
-    session = Session(resources)
+    session = Session(resources, ephemeral=True)       # (never the library's own tree or saves)
     if before_start is not None:
         before_start(session)
     backgrounds, portraits = {}, {}

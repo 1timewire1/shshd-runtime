@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'packages/engine/src'))
 sys.path.insert(0, str(ROOT / 'packages/formats/src'))
 
+import _table  # noqa: E402
 from exp_runtime.exp import ExpArchive  # noqa: E402
 from exp_runtime.promo_lines import KINDS, digest  # noqa: E402
 from exp_runtime.upsell_intro import SEQUENCES, line_digest  # noqa: E402
@@ -158,18 +159,18 @@ def role(proposal):
     return None                                     # Keep, or Revisit with the surveys
 
 
-def export(reference, libraries):
+def export(reference, libraries, check=False):
     episodes = scan(libraries)
     known = defaultdict(set)
     for name, lines in episodes.items():
         for line in lines:
             known[line].add(name)
     entries, problems = {}, []
+    folded = {digest(line): line for line in known}      # (as the player finds a line: a story's casing may change since)
 
     def add(text, kind, *, only=(), but=(), source=''):
         if text not in known:
-            alternatives = [text.replace(' / ', '\n')]
-            text = next((t for t in alternatives if t in known), None)
+            text = folded.get(digest(text)) or folded.get(digest(text.replace(' / ', '\n')))
             if text is None:
                 problems.append(f'not in any script: {source}')
                 return
@@ -238,14 +239,14 @@ def export(reference, libraries):
             swaps[digest(text)] = (kind, shown)
     if problems:
         sys.exit('\n'.join(problems))
-    write(entries, swaps)
+    write(entries, swaps, check)
     counts = defaultdict(int)
     for (kind, only, but), _ in entries.values():
         counts[kind] += 1
     print(len(entries), 'lines', dict(counts), len(swaps), 'swap')
 
 
-def write(entries, swaps):
+def write(entries, swaps, check=False):
     groups = defaultdict(list)
     for key, ((kind, only, but), _text) in sorted(entries.items()):
         if kind == 'leadin':
@@ -273,7 +274,7 @@ def write(entries, swaps):
            'CONNECTORS = frozenset((', *groups['CONNECTORS'], '))', '',
            '# Shown cut short (the characters kept) or reworded (the text shown) while their kind is skipped.',
            'SWAPS = {', *(f"    '{key}': ('{kind}', {keep!r})," for key, (kind, keep) in sorted(swaps.items())), '}', '']
-    OUTPUT.write_text('\n'.join(out), encoding='utf-8', newline='\n')
+    _table.write(OUTPUT, '\n'.join(out), check)
 
 
 def main():
@@ -281,8 +282,9 @@ def main():
     parser.add_argument('--reference', type=Path, required=True)
     parser.add_argument('--shs-library', type=Path, required=True)
     parser.add_argument('--cod-library', type=Path, required=True)
+    _table.add_check(parser)
     args = parser.parse_args()
-    export(args.reference, (args.shs_library, args.cod_library))
+    export(args.reference, (args.shs_library, args.cod_library), args.check)
 
 
 if __name__ == '__main__':

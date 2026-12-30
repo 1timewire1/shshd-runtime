@@ -28,14 +28,11 @@ import argparse
 from pathlib import Path
 import sys
 
-try:
-    from exp_runtime.addon_pack import *            # noqa: F401,F403  (the packer: packages/engine)
-    from exp_runtime.addon_pack import PackError, pack
-except ImportError:                                 # (run from a checkout without the packages installed)
-    root = Path(__file__).resolve().parents[1] / 'packages'
-    sys.path[:0] = [str(root / part / 'src') for part in ('formats', 'engine')]
-    from exp_runtime.addon_pack import *            # noqa: F401,F403
-    from exp_runtime.addon_pack import PackError, pack
+# The checkout's own packer when the tool sits in one, else the installed one (an install may be another checkout's: TOOL-8).
+sys.path[:0] = [str(path) for path in sorted((Path(__file__).resolve().parents[1] / 'packages').glob('*/src'))]
+from exp_runtime.addon_pack import *                # noqa: E402,F401,F403  (the packer: packages/engine)
+from exp_runtime.addon_pack import PackError, pack  # noqa: E402
+
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)

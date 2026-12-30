@@ -17,6 +17,7 @@ import argparse
 import json
 from pathlib import Path
 
+import _checkout  # noqa: F401  (this checkout's packages: first)
 from exp_runtime.content import ContentLibrary
 from exp_runtime.hd_effects import apply as apply_effect
 from exp_runtime.hd_twins import EFFECTS, PORTRAITS, fingerprint
@@ -51,6 +52,7 @@ def main():
     parser.add_argument('--pairs', type=Path, required=True)
     parser.add_argument('--source', type=Path, action='append', default=[])
     parser.add_argument('--dry-run', action='store_true')
+    parser.add_argument('--allow-missing', action='store_true', help='write the store without the pairs no library holds')
     args = parser.parse_args()
     document = json.loads(args.pairs.read_text(encoding='utf-8'))
     pairs = document['pairs']
@@ -76,6 +78,8 @@ def main():
             print('  missing:', pair['sd'], '->', pair['hd'], pair.get('effect') or '')
         if args.dry_run:
             return
+        if missing and not args.allow_missing:
+            raise SystemExit('Nothing written: add the library that holds them (--source), or --allow-missing.')
         store = library.twin_store()
         store.clear()
         store.add_pictures(pictures)

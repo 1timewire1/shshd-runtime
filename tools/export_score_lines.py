@@ -38,6 +38,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'packages/engine/src'))
 sys.path.insert(0, str(ROOT / 'packages/formats/src'))
 
+import _table  # noqa: E402
 from exp_runtime.exp import ExpArchive  # noqa: E402
 from exp_runtime.promo_lines import digest  # noqa: E402
 from exp_runtime.score_lines import JUMPS, expression  # noqa: E402
@@ -104,7 +105,7 @@ def shown_last(name, text):
     return pieces[-1] if len(pieces) > 1 else text
 
 
-def export(reference, libraries):
+def export(reference, libraries, check=False):
     programs = scan(libraries)
     lines = {name: {pid: strings(p) for pid, p in progs.items()} for name, progs in programs.items()}
     where = defaultdict(set)
@@ -196,7 +197,7 @@ def export(reference, libraries):
             verdicts[name][digest(text)] = start
     all_lines = defaultdict(list)
     extra = reference / 'TROPHIES_352_LINES.tsv'
-    for row in csv.DictReader(extra.open(encoding='utf-8'), delimiter='\t') if extra.exists() else ():
+    for row in csv.DictReader(extra.open(encoding='utf-8'), delimiter='\t'):
         name, text = row['file'], row['text']
         if name not in lines:
             problems.append(f'3.52: no episode {name}')
@@ -210,12 +211,12 @@ def export(reference, libraries):
             all_lines[name].append((digest(shown), int(row['count'])))
     if problems:
         sys.exit('\n'.join(problems))
-    write(trophy, chapters, gates, hints, verdicts, all_lines)
+    write(trophy, chapters, gates, hints, verdicts, all_lines, check)
     print(len(trophy), 'episodes with trophy lines,', len(chapters), 'bundles,', len(gates), 'with bonus tests,',
           sum(map(len, verdicts.values())), 'verdict entries')
 
 
-def write(trophy, chapters, gates, hints, verdicts, all_lines=None):
+def write(trophy, chapters, gates, hints, verdicts, all_lines=None, check=False):
     out = ['"""The best-score trophy\'s and the bonus setting\'s lists, exported by tools/export_score_lines.py from the',
            "owner's reviews (reference/C4_REVIEW_BATCHES.md, 2026-11-28; TROPHIES_352_LINES.tsv, 2026-12-19). Digests only",
            '(promo_lines.digest), no story text.',
@@ -243,7 +244,7 @@ def write(trophy, chapters, gates, hints, verdicts, all_lines=None):
     for name in sorted(all_lines or {}):
         out.append(f'    {name!r}: {tuple(all_lines[name])!r},')
     out += ['}', '']
-    OUTPUT.write_text('\n'.join(out), encoding='utf-8', newline='\n')
+    _table.write(OUTPUT, '\n'.join(out), check)
 
 
 def main():
@@ -251,8 +252,9 @@ def main():
     parser.add_argument('--reference', type=Path, required=True)
     parser.add_argument('--shs-library', type=Path, required=True)
     parser.add_argument('--cod-library', type=Path, required=True)
+    _table.add_check(parser)
     args = parser.parse_args()
-    export(args.reference, {'shs': args.shs_library, 'cod': args.cod_library})
+    export(args.reference, {'shs': args.shs_library, 'cod': args.cod_library}, args.check)
 
 
 if __name__ == '__main__':

@@ -17,7 +17,7 @@ def audit(directory):
             try:
                 resources = library.open_episode(record['id'])
                 script_count += len(resources.programs)
-                session = Session(resources)
+                session = Session(resources, ephemeral=True)       # (never the library's own tree or saves)
                 action = session.advance()
                 starts[(action.name, action.request.yield_id)] += 1
             except Exception as error:

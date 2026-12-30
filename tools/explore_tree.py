@@ -2,6 +2,7 @@
 import argparse
 from pathlib import Path
 
+import _checkout  # noqa: F401  (this checkout's packages: first)
 from exp_runtime.tree_explorer import explore_library
 
 

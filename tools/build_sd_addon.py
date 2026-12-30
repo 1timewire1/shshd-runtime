@@ -1,7 +1,8 @@
 """Build the SD Portraits add-on (`shssd`): the standard originals of the HD portraits an install shows, which its own
 files do not hold, from the player's own standard episodes.
 
-    python tools/build_sd_addon.py --source LIBRARY [--source LIBRARY ...] --install INSTALL [--install ...] --out DIR
+    python tools/build_sd_addon.py --source LIBRARY [--source LIBRARY ...] --install INSTALL [--install ...] \
+        --scene-source DIR [--scene-source DIR ...] --out DIR
 
 SD Portraits (Options > Extras, owner 2026-11-25) draws every portrait in its standard original, or only the
 redesigned ones. A standard episode keeps its own; an HD episode needs the original from somewhere, and the shipped
@@ -31,6 +32,7 @@ from pathlib import Path
 import struct
 import zipfile
 
+import _checkout  # noqa: F401  (this checkout's packages: first)
 from exp_runtime.addons import RESOURCE as ADDON_RECORD, provides_bytes
 from exp_runtime.content import ContentLibrary
 from exp_runtime.exp import ExpArchive, Metadata, encode_exp
@@ -280,6 +282,7 @@ def main():
     parser.add_argument('--previous', type=Path, help='an earlier revision whose pictures to carry over')
     parser.add_argument('--scene-source', type=Path, action='append', required=True)
     parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--allow-missing', action='store_true', help='build without the originals no source holds')
     args = parser.parse_args()
     scenes = cut_scenes(args.scene_source)
     if args.previous:
@@ -308,13 +311,16 @@ def main():
     need = needed(hd_twin_map, [*files, ('apk', bank)])
     found = find(libraries, set(need))
     missing = [key for key in need if key not in found]
+    for key in missing:
+        print('  not found:', key)
+    if missing and not args.allow_missing:                  # (an add-on short of pictures looked like a good build)
+        raise SystemExit(f'{len(missing)} of {len(need)} originals not found, nothing written: add their library '
+                         '(--source), or --allow-missing')
     data = build([found[key] for key in need if key in found] + scenes)
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / NAME).write_bytes(data)
     print(f'{len(files)} install files; {len(need)} originals needed, {len(need) - len(missing)} found '
           f'-> {args.out / NAME} ({len(data) // 1024} KB)')
-    for key in missing:
-        print('  not found:', key)
     for library in libraries:
         library.close()
 

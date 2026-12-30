@@ -244,6 +244,15 @@ explain why the dependency is needed. Do not include generated build output.
 
 ## Release maintenance
 
+After the last rebuild of any translated story, run the five line tables'
+exports with `--check` (`tools/export_story_corrections.py`,
+`export_promo_lines.py`, `export_score_lines.py`, `export_survey_lines.py` and
+`export_choice_marks.py`; the first four need the owner's reviews and both
+libraries). Each fails where a story's words or layout have moved from under its
+table; run that one without `--check` and look at the difference. The HD twin
+map's export (`export_hd_twin_map.py`) refuses to write a map that has lost
+rows.
+
 The repository owner handles merges, version tags and publication. Before a
 release, update the root [RELEASE.md](RELEASE.md), which supplies the GitHub
 release body, and move the relevant changelog entries into a versioned section

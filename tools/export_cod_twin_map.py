@@ -22,6 +22,7 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageStat
 
+import _checkout  # noqa: F401  (this checkout's packages: first)
 from exp_runtime.content import ContentLibrary
 from exp_runtime.hd_twins import fingerprint, image_size
 

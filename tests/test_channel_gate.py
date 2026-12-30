@@ -308,6 +308,26 @@ class ToolTests(unittest.TestCase):
             self.tool.ios_enable('app', 47920)
             self.assertEqual(self.device, dict(version=1, check_for_updates=True, test_channel=47920))
 
+    def test_a_forward_it_made_is_taken_away_and_one_already_there_stays(self):
+        # audit TOOL-4: left in place, a later command meant for an app on this computer reached the phone's.
+        for held in ('', 'phone tcp:47920 tcp:47920\n'):
+            with patch.object(self.tool, 'adb') as adb:
+                adb.return_value.stdout = held
+                with self.tool.adb_forward('phone', 47920):
+                    pass
+                removed = [call.args for call in adb.call_args_list if '--remove' in call.args]
+            self.assertEqual(removed, [] if held else [('phone', 'forward', '--remove', 'tcp:47920')])
+
+    def test_it_stops_when_another_devices_app_answers(self):
+        for reply, stops in (({'ok': True, 'platform': 'android'}, True), ({'ok': True, 'platform': 'desktop'}, False),
+                             ({'ok': True}, False)):                    # (an app from before v1.3.0 doesn't say)
+            with patch.object(self.tool, 'send', lambda port, commands: iter([('ping', reply)])):
+                if stops:
+                    with self.assertRaisesRegex(SystemExit, 'is the android one, not the desktop one'):
+                        self.tool.meant_for(47920, 'desktop')
+                else:
+                    self.tool.meant_for(47920, 'desktop')
+
     def test_disable_on_android_takes_the_variable_out(self):
         with patch.object(self.tool, 'adb') as adb:
             self.tool.enable('phone', None)

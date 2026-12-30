@@ -23,6 +23,21 @@ def round_spec(**changes):
     return spec
 
 
+class RoundCheckTests(unittest.TestCase):
+    def test_a_damaged_rounds_numbers_and_lists_are_refused_as_the_engine_expects(self):
+        # audit TOOL-9: NaN and Infinity passed, and two malformed lists raised a TypeError the engine doesn't catch.
+        from exp_runtime.hss_services import check_round
+        check_round(round_spec())
+        launch = round_spec()['spawn_configs'][0]
+        for changes in (dict(wave_duration_initial=float('nan')), dict(wave_burst_size_initial=float('inf')),
+                        dict(wave_burst_size_initial=1e12), dict(duration=10 ** 9), dict(wave_duration_min=float('nan')),
+                        dict(bad_match_spawn_delay=float('inf')),
+                        dict(spawn_configs=[dict(launch, spawn_points='here')]),
+                        dict(spawn_configs=[dict(launch, target_points={'x': 1})])):
+            with self.subTest(changes), self.assertRaises(ValueError):
+                check_round(round_spec(**changes))
+
+
 class BubbleGameTests(unittest.TestCase):
     def game(self, **changes):
         game = BubbleGame.opened(round_spec(**changes), NativeRandom(5))

@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 for package in ('engine', 'formats'):
     sys.path.insert(0, str(ROOT / f'packages/{package}/src'))
 
+import _table  # noqa: E402
 from exp_runtime.choice_marks import KINDS, digest  # noqa: E402
 
 OUTPUT = ROOT / 'packages/engine/src/exp_runtime/choice_marks_data.py'
@@ -47,12 +48,12 @@ def rows(reference):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--reference', type=Path, default=REFERENCE)
+    _table.add_check(parser)
     args = parser.parse_args(argv)
     data = rows(args.reference)
     text = json.dumps(data, separators=(',', ':'))
     lines = [text[i:i + 110] for i in range(0, len(text), 110)]
-    OUTPUT.write_text(HEADER + '(\n' + '\n'.join(f'    {line!r}' for line in lines) + '\n)\n',
-                      encoding='utf-8', newline='\n')
+    _table.write(OUTPUT, HEADER + '(\n' + '\n'.join(f'    {line!r}' for line in lines) + '\n)\n', args.check)
     print(f'{len(data)} places, {sum(len(r[5]) for r in data)} answers -> {OUTPUT.relative_to(ROOT)}')
     return 0
 
