@@ -91,7 +91,8 @@ from v1.2.1 carry over: no re-import needed.
 - **Android:** `shshd-runtime-<version>-android.apk`, for Android 7.0 or newer. Sideload it; it isn't on the Play
   Store. It installs over v1.2.1 and keeps your data.
 - **iOS:** `shshd-runtime-<version>-ios-arm64-unsigned.ipa`. It's unsigned: sign it with your own Apple ID
-  or a signing tool before installing.
+  or a signing tool before installing. Install it over the app you have. Don't delete the app first: that
+  deletes your games, saves and backups with it.
 
 Each download has a SHA-256 checksum beside it.
 

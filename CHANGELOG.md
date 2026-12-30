@@ -113,7 +113,8 @@
   "Playback paused", which has a Main Menu button now, so a finger or a mouse can leave it as well as the keyboard. A story
   stopped halfway through a step isn't saved over: Continue goes back to its last save. A menu that can't be drawn at all
   gives way to the game chooser. What went wrong is written to `shshd-runtime.log` in the app's data folder on every
-  platform, not only on iPad and iPhone; it stays on the device.
+  platform, not only on iPad and iPhone. It stays on the device unless you send a report yourself: Report a Problem takes the
+  last part of it along.
 - Saved games that couldn't be opened again ("Save file was corrupt"), though nothing was wrong with them: one made as a
   word quiz ran out of time right before a change of scene, or as a word grid's two clocks ran out together; one made on a
   line that shows a name never entered, once Story Corrections was switched; and one from an older version whose line would

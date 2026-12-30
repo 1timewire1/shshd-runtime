@@ -188,6 +188,13 @@ Android bitmap fonts retain their existing layout path.
 The global update preference lives in `settings.json` alongside the libraries
 and survives ordinary app relaunches and game switches.
 
+**Keeping your progress.** Install each new IPA over the app you have, signed the
+same way: libraries and saves stay. Don't delete the app first, even when its
+signature has run out: that deletes the libraries, the saves and the backups,
+which are all in the app's own folder. To keep a copy outside the app, use Back
+Up Progress and then copy the **SHSHD Runtime Backups** folder in Files to iCloud
+Drive or a computer, or use Sync Devices to another device.
+
 ## Verification
 
 `tools/test_ios.py` creates its own temporary simulator, installs the app,

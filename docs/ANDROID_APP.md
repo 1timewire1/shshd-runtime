@@ -46,7 +46,10 @@ Every build signed with the release key installs over the last, keeping the
 player's libraries and saves. An APK signed with another key (a fork's debug
 build, or one built before the release key) cannot: Android refuses it with a
 signature mismatch, and only uninstalling (which deletes the app's data) lets
-it in. Back up any progress you want to keep first.
+it in. Back up any progress you want to keep first, **and copy the backup off
+the phone before uninstalling** (the `SHSHD Runtime Backups` folder over USB to a
+computer, or Sync Devices to another device), then check the copy is there:
+the backups are in the app's own folder, which Android deletes with the app.
 
 The initial native build can take tens of minutes. The workflow has a
 90-minute timeout and keeps the downloadable APK for 30 days. It grants
@@ -113,7 +116,8 @@ Libraries, settings and saves stay in private app storage. Do not clear app
 data or uninstall if you want to retain them. Options → Data Management backs up
 progress and exports episodes into the app's external files folder
 (`Android/data/<package>/files`), which a computer can reach over USB, and Sync
-Devices sends them to another device. No broad storage permission is requested. Internet
+Devices sends them to another device. Uninstalling the app deletes that folder,
+backups included, so keep a copy elsewhere. No broad storage permission is requested. Internet
 access supports the optional update check (Options > General > Check for Updates),
 whose Yes opens the release page in the phone's browser. Versions up to 1.2.2 never
 found an update on Android; their players have to be told.

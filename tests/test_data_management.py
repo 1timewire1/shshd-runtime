@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from font_file import FONT_FILE
 
@@ -558,6 +558,13 @@ class LibraryActionTests(unittest.TestCase):
         self.assertIn('2 saved games', app.shell.notify.call_args.args[1])
         app.backed_up((path, dict(manifest, trees=3)))             # (roadmap 9.11: the trees named when it has them)
         self.assertIn('2 saved games of Surviving High School, the Decision Trees and the names', app.shell.notify.call_args.args[1])
+        self.assertNotIn('Removing the app', app.shell.notify.call_args.args[1])
+        # (audit W2, M1: a phone's and a tablet's Backups folder is the app's own, and goes with it)
+        from exp_runtime.application import Application
+        for root, warned in ((self.root, True), (self.root / 'elsewhere', False)):
+            with patch.object(Application, 'USER_FOLDER_ROOT', str(root)):
+                app.backed_up((path, manifest))
+            self.assertEqual('Removing the app deletes this folder too' in app.shell.notify.call_args.args[1], warned)
         # Newer progress: a save deleted, a name changed.
         app.delete_save('a')
         app.state.names['$USR'] = 'Max'

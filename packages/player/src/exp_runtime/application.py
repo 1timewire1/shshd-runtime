@@ -1869,7 +1869,15 @@ class Application:
         trees += ', the mini-game scores' if manifest.get('mini_games') else ''
         self.shell.notify('Progress Backed Up', f'{count} saved game{"s" if count != 1 else ""} of '
                           f'{manifest.get("title") or self.title_of(None)}{trees} and the names went to '
-                          f'{self.folder_text(path.parent)}, as "{path.stem}".')
+                          f'{self.folder_text(path.parent)}, as "{path.stem}".{self.goes_with_the_app(path)}')
+
+    @classmethod
+    def goes_with_the_app(cls, path):
+        """What a backup's notice adds on a phone or tablet, where the folder is the app's own and is deleted with it: "back
+        up, then reinstall" lost the backup with the saves (audit W2, M1, 2026-12-29)."""
+        if cls.USER_FOLDER_ROOT is None or not Path(path).is_relative_to(cls.USER_FOLDER_ROOT):
+            return ''
+        return ' Removing the app deletes this folder too, so keep a copy somewhere else.'
 
     def backups(self):
         """This game's backups in backup_folder (and the default one, when another was chosen), newest first:
