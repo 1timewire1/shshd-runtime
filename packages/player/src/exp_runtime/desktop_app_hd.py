@@ -1389,6 +1389,7 @@ class AppScreens:
             picker.height = self.height
             if hasattr(app, 'menu_top_pad'):
                 picker.top_pad, picker.bottom_pad = app.menu_top_pad(self.height), app.menu_bottom_pad(self.height)
+        picker.under = self.flat
         drawn = picker.draw(backdrop=False)
         if drawn.get_size() == layer.get_size():
             return drawn            # (the page's layer itself: a second full-screen blend cost the g54 ~6 ms a frame)
@@ -1450,6 +1451,21 @@ class AppScreens:
     # 4.85 ms of All Episodes' on the g54 (audit speed I-4). A host's own backend makes and copies them for nothing.
     _canvas = None
     _layers = ()
+    flat = None         # All Episodes standing still: the backdrop its list draws itself on, with no layer of its own
+
+    def lies_flat(self, screen):
+        """Whether the page is a list that no slide shows, now or in this frame: it's drawn right on the backdrop."""
+        picker = getattr(getattr(self, 'choice', None), 'picker', None)
+        return (screen == 'choice' and self.slide is None and self.last is not None and self.last[0] == screen
+                and hasattr(picker, 'flat_layer') and not pygame.native())
+
+    def last_layer(self):
+        """The last page's own layer, for the slide it leaves by: a list drawn flat draws itself once more, on a clear one."""
+        picker = self.last[2] if len(self.last) > 2 else None
+        if picker is None:
+            return self.last[1]
+        picker.under = None
+        return picker.draw(backdrop=False)
 
     def frame_canvas(self, backdrop):
         """The frame's canvas with `backdrop` (which is opaque) on it."""
@@ -1499,8 +1515,9 @@ class AppScreens:
             self.options.enter()                        # Options opens on its list (or the page asked for)
         # The pages are drawn on a clear layer over a backdrop that stays put (owner, 2026-10-30): the gradient with the
         # kiwi, which only a card over it hides; a library's browser has its game's main menu there instead.
-        canvas = ((self.game_backdrop(app) if screen == 'browser' else None)
-                  or self.frame_canvas(self.backdrop(self.height, screen != 'choice')))
+        self.flat = self.backdrop(self.height, False) if self.lies_flat(screen) else None
+        canvas = self.flat or ((self.game_backdrop(app) if screen == 'browser' else None)
+                               or self.frame_canvas(self.backdrop(self.height, screen != 'choice')))
         if canvas.get_height() < round(self.height * S):
             # (A game's main menu still drawn at 3:4 behind the browser: centred on the gradient.)
             whole = self.frame_canvas(self.backdrop(self.height))
@@ -1518,9 +1535,14 @@ class AppScreens:
             layer = drawn           # (a list's own clear layer, as draw_choice hands it on: All Episodes, owner 2026-12-09)
         now = time.monotonic() * 1000
         if self.last is not None and self.last[0] != screen:
-            self.slide = (getattr(app, 'transition_direction', 1), self.last[1], now)
+            self.slide = (getattr(app, 'transition_direction', 1), self.last_layer(), now)
             self.lift_from = lifted
-        self.last = (screen, layer)
+        flat = self.flat is not None and drawn is not None      # (`drawn`: the whole picture, backdrop and all)
+        self.last = (screen, layer, self.choice.picker) if flat else (screen, layer)
+        if flat:
+            canvas = layer
+        elif self.flat is not None:
+            canvas = self.frame_canvas(self.flat)               # (never drawn on: it's kept)
         progress = 1.
         if self.slide is not None and not ui_motion.reduced():
             progress = ease_in_out(min(1., (now - self.slide[2]) / SLIDE_MS))
@@ -1538,7 +1560,8 @@ class AppScreens:
                 canvas.blit(layer, (width * direction - offset, 0))
                 self.buttons = []                       # nothing takes a tap while it slides
         if self.slide is None:
-            canvas.blit(layer, (0, 0))
+            if not flat:
+                canvas.blit(layer, (0, 0))
             if screen == 'options' and self.options is not None and self.options.ask is None and not (
                     app.busy or app.message or app.update_prompt is not None):
                 # (Not under a question or notice of its own: UIKit's switches show over everything, and after Sync

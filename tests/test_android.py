@@ -13,7 +13,7 @@ from exp_runtime.platforms.android import Host
 class LinkTests(unittest.TestCase):
     def test_a_link_nothing_opens_is_logged_and_said_so(self):
         host = Host.__new__(Host)
-        host.intent, host.uri, host.activity = Mock(), Mock(), Mock()
+        host.intent, host.uri, host.activity, host.autoclass = Mock(), Mock(), Mock(), Mock()
         self.assertTrue(host.open_url('https://example.invalid/'))
         host.activity.startActivity.side_effect = RuntimeError('ActivityNotFoundException')
         with self.assertLogs(level='WARNING'):
@@ -121,14 +121,18 @@ class ImportTests(unittest.TestCase):
         import os
         host = self.host()                              # (owner, 2026-12-29: the app's own folder goes with the app)
         host.pending = False
-        host.intent, host.uri, host.activity = Mock(), Mock(), Mock()
+        host.intent, host.uri, host.activity, host.autoclass = Mock(), Mock(), Mock(), Mock()
         host.copier = SimpleNamespace(submit=lambda work, *args: work(*args))
         held, place = host.staging / 'SHS 2026.zip', host.staging / 'copy.zip'
         held.write_bytes(b'a backup')
         host.give_copy(held)
         host.give_copy(held)                            # (Android's page is up: once)
         host.activity.startActivityForResult.assert_called_once()
-        host.intent.return_value.putExtra.assert_called_once_with(host.intent.EXTRA_TITLE, 'SHS 2026.zip')
+        # (never `putExtra`: pyjnius sends a str through it as a char[], which the page drops)
+        host.intent.return_value.putExtra.assert_not_called()
+        named = host.autoclass.return_value.return_value
+        named.putString.assert_called_once_with(host.intent.EXTRA_TITLE, 'SHS 2026.zip')
+        host.intent.return_value.putExtras.assert_called_once_with(named)
         opened = host.activity.getContentResolver.return_value.openFileDescriptor.return_value
         opened.detachFd.side_effect = lambda: os.open(place, os.O_WRONLY | os.O_CREAT | getattr(os, 'O_BINARY', 0))
         host.on_result(Host.COPY_REQUEST, -1, Mock())
@@ -386,14 +390,15 @@ class LoopTests(unittest.TestCase):
         host.activity_api, host.copier, host.on_result = Mock(), Mock(), None
         turns = iter(range(count))
         app.deliver = Mock(side_effect=lambda *a, **k: next(turns, None) is not None)
-        with patch('exp_runtime.gamepad.Gamepads.start', return_value=None), patch.object(pygame.event, 'get', return_value=[]):
+        with patch('exp_runtime.gamepad.Gamepads.start', return_value=None), patch.object(pygame.event, 'get', return_value=[]), \
+                patch.object(pygame.display, 'set_allow_screensaver'):
             host.run()
         return host
 
     def app(self, **more):
         called = []
         return SimpleNamespace(**dict(
-            dict(active=True, skip_elapsed=False, test_channel=None, busy=False, sync=None, called=called, tick=Mock(), render=Mock(),
+            dict(active=True, skip_elapsed=False, test_channel=None, busy=False, sync=None, keeps_awake=lambda: False, called=called, tick=Mock(), render=Mock(),
                  sync_controller=Mock(), close=Mock(), input_token=lambda: 0, guarded=lambda name, work, *args: called.append(name),
                  _frame_log_place=lambda: ()), **more))
 
@@ -406,15 +411,35 @@ class LoopTests(unittest.TestCase):
 
     def test_the_screen_is_held_on_only_while_something_runs(self):
         import pygame
-        app = self.app()
-        states = iter([(False, None), (True, None), (True, None), (False, SimpleNamespace(session=object())),
-                       (False, SimpleNamespace(session=None)), (False, None)])
         host = Host.__new__(Host)
-        host.app = app
+        host.app = Mock()
         with patch.object(pygame.display, 'set_allow_screensaver') as allow:
-            for app.busy, app.sync in states:
+            for awake in (False, False, True, True, False):
+                host.app.keeps_awake.return_value = awake
                 host.stay_awake()
-        self.assertEqual([call.args for call in allow.call_args_list], [(False,), (True,)])
+        # (the first lets go of what SDL holds from its start)
+        self.assertEqual([call.args for call in allow.call_args_list], [(True,), (False,), (True,)])
+
+    def test_what_holds_the_screen_on(self):
+        from exp_runtime.application import Application
+        from exp_runtime.desktop import Desktop
+        app = SimpleNamespace(busy=False, sync=None, game=None)
+        awake = lambda: Application.keeps_awake(app)
+        self.assertFalse(awake())
+        app.busy = True
+        self.assertTrue(awake())
+        app.busy, app.sync = False, SimpleNamespace(active=True, session=None)      # (looking, or waiting for a sender)
+        self.assertTrue(awake())
+        app.sync.active = False
+        game = app.game = SimpleNamespace(autoplay=False, menu_open=False, session=SimpleNamespace(pending=SimpleNamespace(name='dialogue')))
+        game.reads_itself = lambda: Desktop.reads_itself(game)
+        self.assertFalse(awake())
+        game.autoplay = True
+        self.assertTrue(awake())
+        game.menu_open = True
+        self.assertFalse(awake())
+        game.menu_open, game.session.pending = False, SimpleNamespace(name='choice')
+        self.assertFalse(awake())
 
     def test_the_loop_asks_it_each_frame(self):
         with patch.object(Host, 'stay_awake') as asked:

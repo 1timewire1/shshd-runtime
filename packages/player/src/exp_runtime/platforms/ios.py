@@ -576,7 +576,8 @@ class Host:
                     controls=self.controls(),
                     alert=game.input_alert() if game is not None and self.app.report is None else None,
                     text=self.typed_text(),
-                    busy=self.app.busy, screen=self.app.screen, game=self.app.selected_game,
+                    busy=self.app.keeps_awake(),            # (all Swift does with it is keep the iPad from locking)
+                    screen=self.app.screen, game=self.app.selected_game,
                     pending=pending.name if pending else None, scene=game.session.scene if game else None,
                     error=game.error if game else self.app.message or None)
 

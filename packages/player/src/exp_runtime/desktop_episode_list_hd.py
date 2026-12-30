@@ -717,6 +717,8 @@ class HdEpisodeList(SearchableList, HdEpisodePicker):
         list's frame on the g54 (2026-11-30)."""
         dim = self.card is None
         key = None
+        if self.under is not None and not backdrop:
+            return self.flat_layer(title)
         if backdrop:
             source = self.backdrop(self.height) if dim else self.plain_backdrop()
             geometry = self.card_layout() if self.card is not None else (self.extra,)
@@ -765,6 +767,27 @@ class HdEpisodeList(SearchableList, HdEpisodePicker):
                 if not pygame.native():
                     self._clear_base[1].set_alpha(None)         # (copied in whole, clear parts and all)
         return layer
+
+    under = None                # an opaque picture for a clear layer's list to be drawn right on (AppScreens.draw): `flat_layer`
+
+    def flat_layer(self, title):
+        """The clear layer's start already on `under`, opaque: the page's own clearing, its backdrop and the blend of one over
+        the other are one copy (All Episodes on the g54, 2026-12-30: 16 ms a frame at the phone's best, 24 on its small
+        cores)."""
+        geometry = self.card_layout() if self.card is not None else (self.extra,)
+        key = (id(self.under), self.under.get_size(), id(self.card), geometry, title, self.TITLE_COLOR, dark_mode.on())
+        kept = self.__dict__.get('_flat_base')
+        if kept is None or kept[0] != key:
+            under, self.under = self.under, None
+            try:
+                clear = self.base_layer(False, title)
+            finally:
+                self.under = under
+            flat = under.copy()
+            flat.blit(clear, (0, 0))
+            kept = self._flat_base = key, flat, flat.copy()
+        kept[2].blit(kept[1], (0, 0))
+        return kept[2]
 
     def draw(self, *, backdrop=True):
         """Render into the 2x canvas; returns it. `self.hits` lists the clickable rectangles (points). With
@@ -818,7 +841,10 @@ class HdEpisodeList(SearchableList, HdEpisodePicker):
                 self.text(layer, NONE_FOUND, menu_text.px(TITLE_SIZE), list_rect.x, list_rect.y + 40,
                           color=self.TEXT_ROW_COLOR, outline=False, width=list_rect.width, alpha=ROW_SUBTITLE_ALPHA)
             if key is not None and self.__dict__.get('_rows_last') == key:
-                self._rows = (key, layer.subsurface(clip).copy(), self.hits[first_hit:])
+                rows = layer.subsurface(clip).copy()
+                if not pygame.native():
+                    rows.set_alpha(None)                        # (what is there, put back whole: nothing to blend)
+                self._rows = (key, rows, self.hits[first_hit:])
             self._rows_last = key
         dim = bool(self.popup or self.alert)
         if self.card is not None:

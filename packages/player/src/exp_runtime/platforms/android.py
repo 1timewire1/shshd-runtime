@@ -207,7 +207,11 @@ class Host:
             intent = self.intent(self.intent.ACTION_CREATE_DOCUMENT)
             intent.addCategory(self.intent.CATEGORY_OPENABLE)
             intent.setType('application/zip')
-            intent.putExtra(self.intent.EXTRA_TITLE, self.copying_out.name)
+            # (through a Bundle: of `putExtra`'s many versions pyjnius took the char[] one, and Android's page opened with no
+            # name filled in; g54, 2026-12-30)
+            named = self.autoclass('android.os.Bundle')()
+            named.putString(self.intent.EXTRA_TITLE, self.copying_out.name)
+            intent.putExtras(named)
             self.activity.startActivityForResult(intent, self.COPY_REQUEST)
         except Exception as error:                      # noqa: BLE001 -- whatever Java raises
             logging.warning('No page to save a copy with: %s', error)
@@ -309,14 +313,13 @@ class Host:
             self.imported = value
             self.app._attempt(lambda: self.app.import_paths(value))
 
-    awake = False                       # whether the screen is held on (stay_awake)
+    awake = None                        # whether the screen is held on (stay_awake); SDL starts by holding it, until told
 
     def stay_awake(self):
         """The phone doesn't lock itself while the app copies, imports, prepares or syncs, as the iPad's host has it (owner,
         2026-12-29): locked, it stopped the Sync. SDL holds the screen on through its own window."""
         import pygame
-        sync = getattr(self.app, 'sync', None)
-        awake = bool(self.app.busy or (sync is not None and sync.session is not None))
+        awake = self.app.keeps_awake()
         if awake != self.awake:
             self.awake = awake
             pygame.display.set_allow_screensaver(not awake)

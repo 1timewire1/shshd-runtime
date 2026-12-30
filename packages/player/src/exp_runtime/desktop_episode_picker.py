@@ -500,7 +500,7 @@ class HdEpisodePicker(HdUi):
         each is made again when it's shown."""
         self.model.release_previews()
         self._faces = None
-        for name in ('_pieces', '_row_store', '_rows', '_base', '_clear_base', '_held', '_shots', '_card'):
+        for name in ('_pieces', '_row_store', '_rows', '_base', '_clear_base', '_flat_base', '_held', '_shots', '_card'):
             self.__dict__.pop(name, None)
 
     def draw_tile(self, layer, record, x, y):

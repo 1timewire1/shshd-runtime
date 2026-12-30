@@ -139,6 +139,33 @@ class ListTests(unittest.TestCase):
         self.assertEqual(pygame.image.tobytes(kept.draw(backdrop=False), 'RGBA'),
                          pygame.image.tobytes(fresh.draw(backdrop=False), 'RGBA'))
 
+    def test_a_list_at_rest_is_drawn_right_on_the_choosers_backdrop(self):
+        # (All Episodes on the g54, 2026-12-30: a clear layer blended over the backdrop was a third of a frame)
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from exp_runtime.desktop_app_hd import AppScreens
+        clock, looks = [100.], []
+        with patch('exp_runtime.desktop_app_hd.time.monotonic', lambda: clock[0]):
+            for flat in (True, False):
+                clock[0] = 100.
+                screens, shown, laid = AppScreens(), [], []
+                screens.choice = SimpleNamespace(picker=HdEpisodeList(self.list.model.library, self.list.model, lambda r: None))
+                screens.choice.picker.strings = lambda: collections.defaultdict(str)
+                screens.draw_games = lambda app, layer: None
+                if not flat:
+                    screens.lies_flat = lambda screen: False
+                app = SimpleNamespace(screen='games', pressed=None, busy=False, message='', update_prompt=None)
+                for app.screen, passed in (('games', 1.), ('choice', .05), ('choice', 1.), ('choice', .1), ('choice', .1),
+                                           ('games', .05), ('games', 1.), ('games', .1)):
+                    shown.append(pygame.surfarray.array3d(screens.draw(app)).astype(int))
+                    laid.append(screens.flat is not None)
+                    clock[0] += passed
+                looks.append(shown)
+                self.assertEqual(laid, [False] * 4 + [flat] + [False] * 3)
+        for n, (one, other) in enumerate(zip(*looks)):
+            self.assertLessEqual(abs(one - other).max(), 4, n)              # (blended in one step or in two)
+        self.assertTrue((looks[0][5] == looks[1][5]).all())                 # sliding out: the kiwi stays put behind it
+
     def test_a_header_tap_toggles_its_row_and_is_never_forwarded_as_an_app_command(self):
         key = self.model.rows[0].key
         rect = pygame.Rect(0, 0, 700, 52)

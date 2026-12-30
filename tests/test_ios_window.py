@@ -96,7 +96,7 @@ class IosWindowTests(unittest.TestCase):
         host = self.host()
         host.request(dict(operation='frame', elapsed=16, size=[1179, 2556], insets=dict(top=0.0692, bottom=0.0399)))
         self.assertEqual((host.app.top_inset, host.app.bottom_inset), (0.0692, 0.0399))
-        host.app.game = SimpleNamespace(top_inset=0., bottom_inset=0.)
+        host.app.game = SimpleNamespace(top_inset=0., bottom_inset=0., reads_itself=lambda: False)
         host.request(dict(operation='frame', elapsed=16, insets=dict(top=0.03125, bottom=0)))
         self.assertEqual((host.app.game.top_inset, host.app.game.bottom_inset), (0.03125, 0.))
         host.request(dict(operation='frame', elapsed=16, insets=dict(top='x', bottom=3)))     # nonsense: none, at most 1/4

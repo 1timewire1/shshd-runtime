@@ -2519,6 +2519,12 @@ class Desktop:
             self.choice_renderer.age_ms = 0
             self.session.engine.choice_ms = 0
 
+    def reads_itself(self):
+        """Whether Autoplay turns the page that shows (`_tick_autoplay`): nobody touches the screen meanwhile."""
+        action = self.session.pending
+        return bool(self.autoplay and not self.menu_open and action is not None and action.name in (
+            'dialogue', 'message_panel', 'survey_confirmation', 'presentation', 'cutscene'))
+
     def _tick_autoplay(self, elapsed_ms):
         """Autoplay Dialogue: once a dialogue page's text is out (or a title card or message panel is ready), wait
         AUTOPLAY_WAIT_MS (a title card AUTOPLAY_TITLE_WAIT_MS; either at Autoplay Speed's AUTOPLAY_PACE), then advance it as a tap would. Anything that wants an answer (a choice, name entry, a

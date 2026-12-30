@@ -55,8 +55,9 @@
 
 ### Changed
 
-- The iPad draws Word Grid faster, and a PC or an Android phone the menus and All Episodes.
-- Android keeps the screen on while it imports, copies or syncs, as the iPad does.
+- The iPad draws Word Grid faster, and a PC or an Android phone the menus and, above all, All Episodes.
+- An Android phone's screen turns off by itself as in other apps, no longer staying on for as long as the app is open. It
+  stays on while the app imports, copies or syncs, and while Autoplay turns the pages, as an iPad's now does too.
 - Lines read: an answer that's never shown (where a timer runs out) no longer counts, nor do a few texts no one can reach, so
   those stories can reach 100%. The app counts each story's lines again the first time.
 - **Story Corrections** also takes out 28 leftover store lines ("members receive a discount...") in the Claire Hart games.

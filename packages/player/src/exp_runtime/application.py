@@ -899,6 +899,11 @@ class Application:
         except ERRORS as error:
             logging.warning('after a failed job: %s', error)
 
+    def keeps_awake(self):
+        """Whether a phone or iPad must not lock itself now: a job runs, a Sync looks, waits or sends (its own pages, before
+        any job: g54, 2026-12-30), or Autoplay turns the pages."""
+        return bool(self.busy or self.sync is not None and self.sync.active or self.game is not None and self.game.reads_itself())
+
     def can_cancel_job(self):
         """Whether the busy card has a Cancel button: a sync's, until it changes this device's library."""
         return bool(self.busy and self.sync is not None and self.sync.cancellable())
