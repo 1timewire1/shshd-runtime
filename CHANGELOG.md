@@ -50,8 +50,16 @@
 - **Josh dances behind the deck** in New Rules' musical arena games with Use X360 Arena Skin on, as in the X360's Diss
   Practice: Rhythm, DJ Fever and the stories' own music games. It needs the X360 animations add-on.
 
+- **Back Up Progress** on a phone or tablet offers **Save a Copy**, which asks where, so a backup can be kept outside the app:
+  removing the app takes its own folder with it. **Restore Progress** has **Choose File** to bring one back.
+
 ### Changed
 
+- The iPad draws Word Grid, the menus and All Episodes faster.
+- Android keeps the screen on while it imports, copies or syncs, as the iPad does.
+- Lines read: an answer that's never shown (where a timer runs out) no longer counts, nor do a few texts no one can reach, so
+  those stories can reach 100%. The app counts each story's lines again the first time.
+- **Story Corrections** also takes out 28 leftover store lines ("members receive a discount...") in the Claire Hart games.
 - Surviving High School's **Choice Hints** switch is named **Choice & Answer Hints**, as Cause of Death's is: it has shown a
   typed puzzle's answer there too since v1.2.1.
 - The backups made by themselves before a sync or a restore: the newest 10 of each game are
@@ -105,6 +113,15 @@
 
 ### Fixed
 
+- A damaged list of episodes (`library.json`) no longer loses the library: the app opens the copy kept from before the last
+  change, and with neither, importing the game again keeps its saved games.
+- Continue opens the latest save even where the device's clock was changed.
+- A saved game on a line that Bonus Scenes or Skip Promos leaves out opens again.
+- After Skip Ahead or a warp, a tap counts at once with Limited Animations on, and a mini-game waits for its picture.
+- F9 with nothing saved says so plainly, and Export Episodes leaves out only the files it can't write.
+- The Super New Girl was listed with a trophy it can't earn.
+- In another language, word games' prompts that were left in English are translated, and a scene shows its own wording where a
+  line is said differently in two (needs revision 3 of the DSiWare add-on).
 - A damaged autosave no longer begins the story again while another good copy is there: Continue opens the newest one (your
   other saved game, Undo's or the Decision Tree's), and says so.
 - A place in a story that can't be saved says so as you leave it, with how old your last good save is.
