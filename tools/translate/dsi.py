@@ -37,7 +37,7 @@ from exp_runtime.addons import RESOURCE as ADDON_RECORD, provides_bytes  # noqa:
 from exp_runtime.decode.bytecode import decode_program  # noqa: E402
 from exp_runtime.exp import ExpArchive, Metadata, encode_exp  # noqa: E402
 
-ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shsdsi', 'SHS DSiWare', 2      # 1: the backgrounds; 2: the translations
+ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shsdsi', 'SHS DSiWare', 3      # 1: the backgrounds; 2: the translations; 3: OG-2, OG-4
 PACK_ID = 31800                         # its metadata's pack: it has no episodes
 SPEC = 26000                            # the spec, JSON (exp_runtime/dsi.py)
 SCREEN_BASE = 26001                     # each picture's left screen at 26001 + 2 x its place in PICTURES, its right one after

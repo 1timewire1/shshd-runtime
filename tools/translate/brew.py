@@ -2864,12 +2864,15 @@ def data_strings(program):
 
 
 def rewrite_strings(program, change):
-    """A program with its strings changed in place: `change(bytes)` gives a string no longer than it was, or None."""
+    """A program with its strings changed in place: `change(bytes)` gives a string no longer than its words have room for,
+    or None. (A longer one was cut there and ran into the next string, and nothing said so: audit TRN-5.)"""
     from dataclasses import replace
     out = list(program.main_words)
     for start, text, length in data_strings(program):
         changed = change(text)
         if changed is not None:
+            if len(changed) + 1 > 2 * length:
+                raise StoryError(f'The changed string at {start} has {2 * length - 1} bytes of room, not {len(changed)}: {changed[:60]!r}')
             kept = changed + b'\0' * (2 * length - len(changed))
             for offset in range(length):
                 out[start + offset] = kept[2 * offset] << 8 | kept[2 * offset + 1]

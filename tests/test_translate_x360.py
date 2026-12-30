@@ -704,6 +704,13 @@ QuitGame()
         self.assertEqual([g.params['result'] for g in games], ['leash'])
         lines = [(n.character, n.text) for n in project.nodes if n.kind == 'dialogue']
         self.assertEqual(lines[:2], [('a', '(Glad you said yes.)'), ('a', 'Hi from the phone')])
+        # a thought with brackets of its own gets no second pair (audit OG-6)
+        self.STRINGS['t/sniff'] = '((Sniff.))'
+        builder = x360.Builder(self.prototype(), story)
+        builder.thought = True
+        for key in ('t/sniff', 't/glad'):
+            builder.line('a', key)
+        self.assertEqual([n.text for n in builder.nodes if n.kind == 'dialogue'], ['((Sniff.))', '(Glad you said yes.)'])
         # the slot machine's word game score maps onto the script's points: 5+ -> 3, 3-4 -> 2, less -> 0
         builder = x360.Builder(self.prototype(), story)
         builder.minigame('gameSHS.RunSlotMachineMinigame')
@@ -876,6 +883,10 @@ QuitGame()
         project = self.project(['t/start'])
         games = [n.params['tutorial'] for n in project.nodes if n.kind == 'x360_diss']
         self.assertEqual(games, [1, 0])
+        # Practised once, the second evening's round is not the first again: the pick is cleared after it (audit OG-5).
+        clears = [n for n in project.nodes if n.kind == 'set' and n.variable == 'dissPractice'
+                  and n.params == {'expression': '-1'}]
+        self.assertTrue(clears)
         record = play(compile_project(project))
         self.assertEqual([e['kind'] for e in record].count('x360_diss'), 3)
         self.assertNotIn('word_game', [e['kind'] for e in record])

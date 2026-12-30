@@ -81,6 +81,17 @@ class ShownTest(unittest.TestCase):
         self.assertEqual(shown(session(SLIP, SLIP), switch_after=1), [FIXED, SLIP])
         self.assertEqual(shown(session(SLIP, SLIP, on=False), switch_after=1), [SLIP, FIXED])
 
+    def test_a_line_fixed_to_nothing_is_passed_unseen_and_counts_as_read(self):
+        # (audit OG-7: Claire Hart's store sign-offs that were a whole line; an empty box would show in its place)
+        for on, seen in ((True, ['Before.', 'After.']), (False, ['Before.', 'Members save!', 'After.'])):
+            played = session('Before.', 'Members save!', 'After.', on=on)
+            corrections._tables[('shs', 'authored.exp')][digest('Members save!')] = ((0, 13, ''),)
+            played.read_lines = set()
+            self.assertEqual(shown(played), seen)
+            self.assertEqual(len(played.read_lines), 3)
+            self.assertEqual([line[2] for line in played.history], seen)
+            self.assertEqual(played.promo_skipped, 0)
+
     def test_the_script_and_the_records_keep_the_native_text(self):
         played = session(SLIP)
         action = played.advance()

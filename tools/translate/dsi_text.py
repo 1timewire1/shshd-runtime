@@ -12,9 +12,11 @@ compiler pooled two equal strings in one language and not the other.
 import difflib
 import re
 import struct
+import textwrap
 
 from exp_runtime.episode_languages import latin1
 
+NEAR = 60                                # how far on the smartphone story's next saying of a line is looked for
 LANGUAGES = ('fr', 'it', 'de', 'es')
 FOOTBALL = {0: 'en', 1: 'fr', 2: 'it', 3: 'de', 4: 'es'}          # Football Season, one language an overlay
 CLASSICS = (5, 6, 7, 8, 9, 10, 11)
@@ -244,6 +246,21 @@ def shape(text):
     return (sorted(re.findall(r'\$[A-Za-z]\w*|%\w', text)), text.count('|'), text.count('\n'))
 
 
+PROMPT_LINES, PROMPT_WIDTH = 3, 20       # a word game's prompt as the smartphone draws one: its lines, a line's letters
+
+
+def prompt(english, translated):
+    """A word game's prompt broken elsewhere than the English one ("Solve for x!" in two lines), as the smartphone's prompt
+    has room for it, or None: another kind of line, or too long. (Such a line was left in English; audit OG-2.)"""
+    if (not translated or shape(english)[:2] != shape(translated)[:2] or english.count('\n') >= PROMPT_LINES
+            or max(map(len, english.split('\n'))) > PROMPT_WIDTH):
+        return None
+    lines = translated.split('\n')
+    if max(map(len, lines)) > PROMPT_WIDTH:
+        lines = textwrap.wrap(' '.join(lines), PROMPT_WIDTH)
+    return '\n'.join(lines) if len(lines) <= PROMPT_LINES else None
+
+
 def plausible(english, translated):
     """Whether a pairing is a translation and not a neighbour's line the alignment slipped onto."""
     if not translated or not translated.strip() or shape(english) != shape(translated):
@@ -277,11 +294,12 @@ def translations(lines_by_overlay, phone_lines, menu):
     `lines_by_overlay`: extract()'s; `phone_lines`: {overlay: [smartphone strings, in their scripts' order]} of every copy
     of that story; `menu`: gametext()'s tables. A DSi line is kept when its English is one of the smartphone story's
     lines, or (a line the DSi rewrote) when it sits alone between two kept lines whose smartphone lines are as far apart
-    (decision 10). Where one line has different translations in different scenes, the most common is the default and the
-    others are keyed by the line before."""
+    (decision 10). Where one line has different translations in different scenes, each language's most common is the default
+    and the others are keyed by the line before: the DSi's, in its code's order, and the smartphone story's."""
     report = dict(lines=0, kept=0, rewritten=0, implausible=0, unmatched=[], grids=0)
     found = {}                                   # key -> Counter of (translations tuple) and contexts
     contexts = {}
+    said_before = []                             # (key, the smartphone line before it, translations)
     words = {}                                   # a grid's words or letters, by the English exactly
     for overlay, lines in lines_by_overlay.items():
         for english, translated in lines:
@@ -292,16 +310,21 @@ def translations(lines_by_overlay, phone_lines, menu):
                     words.setdefault(english, {}).update(kept)
         lines = [(english, translated) for english, translated in lines if not GRID.fullmatch(english)]
         phone = phone_lines.get(overlay, [])
-        position = {}
+        position, places = {}, {}
         for i, text in enumerate(phone):
             position.setdefault(norm(text), i)
+            places.setdefault(norm(text), []).append(i)
         keys = [norm(english) for english, _ in lines]
         place = [position.get(k) for k in keys]
+        reached = -1
         for i, (english, translated) in enumerate(lines):
             report['lines'] += 1
             key = keys[i]
             if not key:
                 continue
+            # (where the smartphone story says it: a line it says more than once, the next time after the line before)
+            here = next((p for p in places.get(key, ()) if reached < p <= reached + NEAR), place[i])
+            reached = reached if here is None else here
             if place[i] is None:
                 before = next((j for j in range(i - 1, -1, -1) if place[j] is not None), None)
                 after = next((j for j in range(i + 1, len(lines)) if place[j] is not None), None)
@@ -314,7 +337,9 @@ def translations(lines_by_overlay, phone_lines, menu):
                     continue
             kept = {}
             for name, text in translated.items():
-                if text is not None and plausible(english, text):
+                if text is not None and not plausible(english, text) and text.count('\n') != english.count('\n'):
+                    text = prompt(english, text)
+                if text is not None and plausible(english.replace('\n', ' '), text.replace('\n', ' ')):
                     kept[name] = latin1(text)
                 else:
                     report['implausible'] += 1
@@ -326,19 +351,32 @@ def translations(lines_by_overlay, phone_lines, menu):
             value = tuple(sorted(kept.items()))
             entry[value] = entry.get(value, 0) + 1
             contexts.setdefault(key, {}).setdefault(previous, value)
+            if here:
+                said_before.append((key, norm(phone[here - 1]), value))
+    for key, previous, value in said_before:            # (the DSi's own order first)
+        contexts[key].setdefault(previous, value)
     lines_table, context_table = {}, {}
     for key, values in found.items():
-        default = max(values, key=values.get)
-        lines_table[key] = dict(default)
-        others = {previous: dict(value) for previous, value in contexts[key].items() if value != default}
+        default = {}
+        for language in LANGUAGES:                      # (each by itself: a wording five scenes share, whatever the others say)
+            said = {}
+            for value, times in values.items():
+                if dict(value).get(language):
+                    said[dict(value)[language]] = said.get(dict(value)[language], 0) + times
+            if said:
+                default[language] = max(said, key=said.get)
+        lines_table[key] = default
+        others = {previous: dict(value) for previous, value in contexts[key].items()
+                  if any(default[language] != text for language, text in value)}
         if others:
             context_table[key] = others
     names, titles = {}, {}
     english = menu['en']
     for hash_, text in english.items():
         key = norm(text)
-        if not key or key in lines_table:
+        if not key:
             continue
+        # (one a line says too stays: the lines are asked first, and a name token asks for the name alone; audit OG-4)
         translated = {name: latin1(menu[name][hash_].strip()) for name in LANGUAGES if menu[name].get(hash_, '').strip()}
         if len(translated) == len(LANGUAGES):
             names[key] = translated

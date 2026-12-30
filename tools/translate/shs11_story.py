@@ -23,6 +23,7 @@ import re
 
 from exp_runtime.addons import RESOURCE as ADDON_RECORD, requires_bytes
 from exp_runtime.episode_languages import RESOURCE as LANGUAGES_RECORD, languages_bytes
+from exp_runtime.engine import GRID_PART_SCORE
 from exp_runtime.episode_version import RESOURCE as VERSION_RECORD, version_bytes
 from exp_runtime.decode.bytecode import decode_program
 from exp_runtime.exp import ExpArchive, Metadata, encode_exp
@@ -34,9 +35,10 @@ import shs11
 
 # The stories' version (episode_version.py): a newer one replaces an older copy on import, and a rebuild at the same
 # version replaces it too. Raise it when a build must never be replaced by an earlier one.
-STORY_VERSION = 3                       # 2: '11's own Italian inside (resource 6, shs11_italian.py; owner, 2026-11-17);
-                                        # 3: the network-fees prompt gone (NETWORK_PROMPT, 2026-12-17)
-LOOPS_VERSION = 4                       # a story whose retries became loops (retry_loops): The New Girl, 2026-12-18
+STORY_VERSION = 4                       # 2: '11's own Italian inside (resource 6, shs11_italian.py; owner, 2026-11-17);
+                                        # 3: the network-fees prompt gone (NETWORK_PROMPT, 2026-12-17); 4: the Italian's
+                                        # dots drawable, The New Girl's middle practice (audit, 2026-12-30)
+LOOPS_VERSION = 5                       # a story whose retries became loops (retry_loops): The New Girl, 2026-12-18
 FIRST_SCRIPT = 25001                    # where SHS starts an episode
 TITLE_SUFFIX = ' (SHS11)'
 NARRATOR = 199                          # '11 narrates with no speaker; SHS needs a character (as newrules.NARRATOR)
@@ -91,9 +93,11 @@ class TwinWords:
 
 @dataclass(frozen=True)
 class TwinGrid:
-    """The smartphone's letter grid at that spot: its call to 96."""
+    """The smartphone's letter grid at that spot: its call to 96. `middle`: the game's middle result counts there: a
+    grid lost with one of its words spelled is 1 (audit OG-3; the grid itself says only won or lost)."""
     script: int
     pc: int
+    middle: bool = False
 
 
 @dataclass(frozen=True)
@@ -126,7 +130,7 @@ STORIES = {
     }),
     'The New Girl': Story('The New Girl', 2, range(270, 277), {
         (271, 1032): TwinWords(25002, 92),      # Catching Sam
-        (272, 1272): TwinGrid(25004, 82),       # Gym practice: the first of the smartphone's five
+        (272, 1272): TwinGrid(25004, 82, middle=True),   # Gym practice: the first of the smartphone's five
         (273, 2233): OwnWords('Roll down the hill!', 'Roll!|Tumble!', 'Crash!|Trip!|Stop!|Fall!'),
         (273, 3734): TwinGrid(25003, 90),       # The street race
         (273, 4005): MemoryGrid(16753),         # Talking Amanda into decaf
@@ -145,6 +149,9 @@ STORIES = {
 }
 
 
+GAME_ARGUMENTS = {71: 8, 96: 20}         # the smartphone's two games, and how many arguments each takes
+
+
 # -- reading the smartphone's calls ------------------------------------------------------------------------------------
 def _pushes(instruction):
     """The values a constant push puts on the stack, or None. 0x1b packs two, low byte first."""
@@ -158,10 +165,15 @@ def _pushes(instruction):
     return None
 
 
-def call_arguments(program, pc):
-    """The constant arguments of the host call at `pc`, a load of a local (0x5f-0x62, 0x3f) reading what the function
-    pushed for it on entry."""
+def call_arguments(program, pc, game=None, script=None):
+    """The constant arguments of the host call at `pc`, a load of a local (0x5f-0x62, 0x3f) reading what the
+    function pushed for it on entry. `game`: the smartphone's service it must be (STORIES' places fit one copy of each
+    smartphone episode: in another, whatever stands there was read as the game's; audit TRN-12)."""
     instructions = program.instructions
+    if game is not None and not (0 <= pc < len(instructions) and instructions[pc].opcode == 0x1f
+                                 and instructions[pc].operand == (game << 8 | GAME_ARGUMENTS[game])):
+        raise StoryError(f"the --twin episode isn't the copy STORIES was written for: script {script} has no call to "
+                         f'service {game} at {pc} (try another copy of the episode)')
     count = instructions[pc].operand & 255
     start = max(i for i in range(pc) if instructions[i].opcode == 0x4a)
     local = []
@@ -514,9 +526,10 @@ def words_game(s, description, good, bad, tiers=0):
     s.label(done)
 
 
-def grid_game(s, frame, problems, success, failure):
+def grid_game(s, frame, problems, success, failure, middle=0):
     """SHS 96, the player's portrait in the corner the smartphone's has it, no tutorial, over the picture on show, then
-    49's result. `problems`: the words of a table."""
+    49's result. `problems`: the words of a table. `middle`: a grid lost with this many of a word's letters traced in
+    their places (service 224) is the middle result; 0, a lost one is lost."""
     won, done = s.label(), s.label()
     table = s.rewriter.words(problems)
     for value in (frame['seconds'], frame['target'], frame['deadline'], frame['bonus']):
@@ -528,9 +541,20 @@ def grid_game(s, frame, problems, success, failure):
     s.push(0); s.push(0); s.push(0); s.push(0)
     s.call(96, 20)
     s.push_result(); s.jump_if_nonzero(won)
+    if middle:
+        lost = s.label()
+        s.call(GRID_PART_SCORE, 0)
+        s.push_result(); s.push(middle); s.emit(0x0d); s.jump_if_zero(lost)
+        s.result(MIDDLE); s.jump(done)
+        s.label(lost)
     s.result(LOST); s.jump(done)
     s.label(won); s.result(WON)
     s.label(done)
+
+
+def shortest_word(memory, table, count):
+    """How many letters the shortest word of a smartphone problem table has."""
+    return min(len(word) for k in range(count) for word in shs11.text_at(memory, memory[table + 10 * k + 4]).split('|'))
 
 
 def twin_problems(rewriter, memory, table, count):
@@ -660,7 +684,7 @@ def game(rewriter, pc, argc, context):
             grid_game(s, frame, memory_problems(rewriter, memory, table), 'Next round', "Time's up!")
         else:
             twin = context['twin'](plan.script)
-            arguments = call_arguments(twin.program, plan.pc)
+            arguments = call_arguments(twin.program, plan.pc, 71 if isinstance(plan, TwinWords) else 96, plan.script)
             text = lambda ref: shs11.text_at(twin.memory, ref)
             if isinstance(plan, TwinWords):
                 words_game(s, text(arguments[1]), text(arguments[2]), text(arguments[3]), plan.tiers)
@@ -668,7 +692,8 @@ def game(rewriter, pc, argc, context):
                 seconds, target, deadline, bonus = arguments[:4]
                 frame = dict(seconds=seconds, target=target, deadline=deadline, bonus=bonus)
                 problems = twin_problems(rewriter, twin.memory, arguments[12], arguments[11])
-                grid_game(s, frame, problems, text(arguments[14]), text(arguments[15]))
+                middle = shortest_word(twin.memory, arguments[12], arguments[11]) if plan.middle else 0
+                grid_game(s, frame, problems, text(arguments[14]), text(arguments[15]), middle)
     rewriter.redirect(pc, ('game', context['rid'], pc), build)
 
 
@@ -845,14 +870,15 @@ def game_sites(data):
 
 
 def smartphone_music(res, story, twin_archive):
-    """({script: {pc: [(service, *arguments)]}}, the music calls with no line to go to). Each of the smartphone's music calls
+    """({script: {pc: [(service, *arguments)]}}, the music calls with no line to go to: (the smartphone's script, pc, call,
+    the lines it says next)). Each of the smartphone's music calls
     in its scenes (its setup script's are `scene_music`'s),
     run before whichever of '11's lines it comes before. A line can be said in several places: it goes where the lines either
     side match too, or one of them; else, if the smartphone says it only once, everywhere '11 does. Where '11 adds a card of
     its own just before the line ("In English..."), it goes before the card, unless a game comes between them."""
     setup = twin_setup(twin_archive)
-    scripts = [twin_calls(twin_archive.read(i)) for i in sorted(twin_archive.entries)
-               if i != setup and twin_archive.read(i)[:4] == b'kiwi']
+    numbers = [i for i in sorted(twin_archive.entries) if i != setup and twin_archive.read(i)[:4] == b'kiwi']
+    scripts = [twin_calls(twin_archive.read(i)) for i in numbers]
     scripts = [(instructions, {pc: _plain(text) for pc, text in lines.items()}, music) for instructions, lines, music in scripts]
     said = collections.Counter(text for _, lines, _ in scripts for text in lines.values())
     sites = collections.defaultdict(list)
@@ -865,7 +891,7 @@ def smartphone_music(res, story, twin_archive):
                     and not any(spoken[k - 1][0] < game < pc for game in games) else pc)
             sites[text].append((script, card, spoken[k - 1][1] if k else None, spoken[k + 1][1] if k + 1 < len(spoken) else None))
     plan, lost = collections.defaultdict(dict), []
-    for instructions, lines, music in scripts:
+    for number, (instructions, lines, music) in zip(numbers, scripts):
         order = sorted(lines)
         previous = None
         for pc, call in sorted(music.items()):
@@ -888,7 +914,7 @@ def smartphone_music(res, story, twin_archive):
                         calls.append(call)
                     placed = True
             if not placed:
-                lost.append(call)
+                lost.append((number, pc, call, [lines[line] for line in order if line > pc][:MUSIC_REACH]))
     return dict(plan), lost
 
 
@@ -933,7 +959,7 @@ def fallback_texts(story, twin):
             found.append(dict(kind='own', description=plan.description, good=plan.good, bad=plan.bad))
         elif isinstance(plan, (TwinWords, TwinGrid)):
             source = twin(plan.script)
-            arguments = call_arguments(source.program, plan.pc)
+            arguments = call_arguments(source.program, plan.pc, 71 if isinstance(plan, TwinWords) else 96, plan.script)
             text = lambda ref: shs11.text_at(source.memory, ref)
             if isinstance(plan, TwinWords):
                 found.append(dict(kind='words', description=text(arguments[1]), good=text(arguments[2]),
@@ -1022,7 +1048,9 @@ def translate(res, story, twin_archive, italian=None):
             twins[script] = Twin(decode_program(data), shs11.script_memory(data))
         return twins[script]
     cast = cast_of(res, story)
-    music = smartphone_music(res, story, twin_archive)[0] if twin_archive is not None else {}
+    music, lost = smartphone_music(res, story, twin_archive) if twin_archive is not None else ({}, [])
+    for number, pc, call, following in lost:            # (left out: said, as the build once wasn't; audit TRN-11)
+        print(f"  no place for the smartphone's music call {call} (script {number}, {pc}); it comes before {following}")
     between = scene_music(twin_archive) if twin_archive is not None else []
     second = [1 if shs11.lightings(res[i][1]) == 2 else 0 for i in range(shs11.LOCATIONS)]
     resources, loops = {}, 0

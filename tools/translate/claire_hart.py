@@ -501,7 +501,9 @@ def trim_intro(text):
 # its next episode or Club Pogo...
 UPSELL = re.compile(r"Claire Hart Classic|Claire Hart: Soul Searcher|Club Pogo|next episode|new episode|Episode \d|"
                     r"come back for|next case|her new case|Look for the start|more episodes|next part|second part|"
-                    r"Thanks for playing|stay tuned|future storyline", re.I)
+                    r"Thanks for playing|stay tuned|future storyline|members receive a discount|"
+                    r"\b(?:in|of) Claire Hart: Secret in the Shadows|future (?:episodes|installment)", re.I)
+# (The last line: 28 the list missed, 2026-12-30, audit OG-7. The built cases keep them; Story Corrections drops them.)
 # ...and a call to the player just before one ("Want to find out...?", "Curious where this leads?"). The story's own
 # questions ("but just what was Ethan's message?"), asides and season's greetings stay (owner, 2026-11-20).
 TEASER = re.compile(r"^(Want to|Curious|Wonder|Find out|Check out|Join Claire|Be sure)|\byour help\b", re.I)

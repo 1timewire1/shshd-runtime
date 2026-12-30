@@ -1333,6 +1333,7 @@ class Session:
                 prelude = self._split_prelude()
                 panel = (dict(vars(self.engine.panel)) if self.skip_promos or self.bonus_forced or prelude
                          or self.link_arrival else None)                                    # (a skipped line leaves it so)
+                before = panel if panel is not None else dict(vars(self.engine.panel)) if self.engine.correction_table else None
                 self.engine.faceplace_ads = self._faceplace_ads()
                 self.engine.script_scene = self.scene              # (Story Corrections' switch fixes, by script)
                 action = self.engine.dispatch(self.vm, resource_exists=self.resources.exists)
@@ -1382,6 +1383,12 @@ class Session:
                     self.engine.choice_ms = 0
                 if action.name == 'character_picker':
                     self._place_picker()
+                if action.name == 'dialogue' and self._corrected_away(action):
+                    self._note_line(action)             # (read, so it never keeps an episode from 100%)
+                    passed = self._pass_promo_line(before, action, count=False)
+                    if passed is True:
+                        continue
+                    return passed
                 if prelude and action.name == 'dialogue':
                     # (a split episode: the pack's lines before its story's menu, "two stories this week!", unseen; read,
                     # as a promo's passed line is, so a menu script the split keeps never holds it below 100%: Mother's
@@ -1962,6 +1969,16 @@ class Session:
         self.engine.correction_table = {**table(*key), **own} if key and own else table(*key) if key else dict(own)
         self.engine.player_calls, self.engine.player_lines = switches(*key) if key else ({}, {})
         self.engine.corrections_on = self._story_corrections
+
+    def _corrected_away(self, action):
+        """Whether Story Corrections takes the dialogue line just dispatched out altogether: its fix leaves nothing of it
+        (Claire Hart's store sign-offs that were a line of their own; audit OG-7). It is passed, unseen."""
+        text = action.details.get('raw_text')
+        if not text or not self.engine.corrections_on or not self.engine.correction_table \
+                or self.engine.translation() is not None:
+            return False
+        from .story_corrections import correct
+        return not correct(self.engine.correction_table, text)
 
     def _promo_verdict(self, action):
         """'skip', ('swap', characters kept) or None for the action just dispatched (a promo line only skips while it's a

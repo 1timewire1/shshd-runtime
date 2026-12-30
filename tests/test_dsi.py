@@ -358,6 +358,24 @@ class TranslationTests(unittest.TestCase):
         self.assertEqual(de.token('$Kat', 'Kat'), 'Kat')
         self.assertEqual(de.line('Dad'), 'Vater')                    # a name plate, from the menu text
 
+    def test_a_scenes_wording_without_the_language_gives_way_to_the_usual_one(self):
+        # (audit OG-1: the line stayed English though the table had it in that language)
+        table = {'lines': {'why': {'fr': 'Pourquoi\u00a0?', 'de': 'Wieso?'}}, 'context': {'why': {'no': {'fr': 'Et alors\u00a0?'}}}}
+        for language, shown in (('fr', 'Et alors\u00a0?'), ('de', 'Wieso?'), ('es', 'Why?')):
+            translation = dsi.Translation(table, language)
+            translation.line('No.')
+            self.assertEqual(translation.line('Why?'), shown)
+
+    def test_a_name_never_takes_the_translation_of_a_line_that_says_it(self):
+        # (audit OG-4: a lead renamed Summer, or a classmate a line calls out, was shown as that line)
+        table = {'lines': {'brendan': {'fr': 'Brendan\u00a0?!', 'de': 'Michael?!'}, 'ash': {'de': 'Asche!'},
+                           'darcy': {'fr': 'Darcy', 'de': 'Doris'}}, 'menu': {'brendan': {'fr': 'Brendan', 'de': 'Michael'}}}
+        fr, de = (dsi.Translation(table, language) for language in ('fr', 'de'))
+        self.assertEqual((fr.token('$DATE', 'Brendan'), de.token('$DATE', 'Brendan')), ('Brendan', 'Michael'))
+        self.assertEqual(de.token('$Player', 'Ash'), 'Ash')
+        self.assertEqual(de.token('$DATE', 'Darcy'), 'Doris')               # (a name only a line has, as revision 2's table)
+        self.assertEqual(de.line('Brendan!'), 'Michael?!')
+
     def test_a_grid_takes_its_own_list_by_the_english_exactly(self):
         fr = dsi.translation(story(), 'fr')
         self.assertEqual(fr.line('sugar|flour'), 'farine|sucre')
@@ -454,6 +472,30 @@ class TableBuilderTests(unittest.TestCase):
         self.assertFalse(dsi_text.plausible('Yes.|No.', 'Oui.'))
         self.assertTrue(dsi_text.plausible('Are you coming?', 'Tu viens.'))             # a question may become a statement
         self.assertFalse(dsi_text.plausible('To my left was a pretty blonde girl, and to my right...', 'Matt'))
+
+    def test_a_prompt_broken_elsewhere_is_kept_where_it_fits(self):
+        self.assertEqual(dsi_text.prompt('Solve for x!', 'L\u00f6se nach\nx auf!'), 'L\u00f6se nach\nx auf!')
+        self.assertEqual(dsi_text.prompt('Find or \nspot her!', 'Suche Raven am Ende des Raums!'),
+                         'Suche Raven am Ende\ndes Raums!')
+        self.assertIsNone(dsi_text.prompt('Run!', ' '.join(['Ganz schnell laufen'] * 4)))
+        self.assertIsNone(dsi_text.prompt('A line somebody says, not a prompt.', 'Une\nphrase.'))
+        self.assertIsNone(dsi_text.prompt('Go, $USR!', 'Allez\n!'))
+
+    def test_each_language_has_its_own_usual_wording_and_names_stay_beside_lines(self):
+        lines = {8: [('One.', {'fr': 'Un.'})] + [step for i, de in enumerate(('Klar!', 'Klar.', 'Sicher.', 'Sicher.')) for step in (
+            (f'Line {i}.', {'fr': f'Ligne {i}.'}), ('Sure.', {'fr': 'Tout juste.' if i > 1 else 'Bien s\xfbr.', 'de': de}))]
+            + [('Line 9.', {'fr': 'Ligne 9.'}), ('Sure.', {'fr': 'Bien s\xfbr.'}), ('Holly?', {'fr': 'Holly\u00a0?'})]}
+        phone = {8: [english for english, _ in lines[8]]}
+        phone[8].insert(3, 'A line the DSi cut.')
+        menu = {name: {1: 'Make your choice!', 2: 'Diana' if name == 'de' else 'Holly'} for name in ('en', 'fr', 'it', 'de', 'es')}
+        table, _ = dsi_text.translations(lines, phone, menu)
+        self.assertEqual(table['lines']['sure'], {'fr': 'Bien s\xfbr.', 'de': 'Sicher.'})   # (three and two; as sets, a pair won)
+        self.assertEqual(table['context']['sure']['line 2']['fr'], 'Tout juste.')
+        self.assertEqual(table['lines']['holly'], {'fr': 'Holly\u00a0?'})
+        self.assertEqual(table['menu']['holly']['de'], 'Diana')                 # (a name token's; the line has none)
+        phone[8].insert(phone[8].index('Line 2.') + 1, 'Another the DSi cut.')
+        table, _ = dsi_text.translations(lines, phone, menu)
+        self.assertEqual(table['context']['sure']['another the dsi cut']['fr'], 'Tout juste.')    # (as the player sees them)
 
     def test_loads_pair_in_code_order_and_a_copied_register_counts(self):
         ldr = lambda register: ('ldr', register)

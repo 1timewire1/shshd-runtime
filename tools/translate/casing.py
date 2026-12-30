@@ -141,9 +141,9 @@ def learn_from_library(expd_folder, library, exclude=(), twin_of=None, twin_file
             continue
         episode = newrules.read_expd((Path(expd_folder) / pair['expd']).read_bytes())
         archive = ExpArchive((Path(library) / pair['file']).read_bytes())
-        theirs = [t for r in archive.entries if archive.read(r)[:4] == b'kiwi'
+        theirs = [straight(t) for r in archive.entries if archive.read(r)[:4] == b'kiwi'
                   for _, t in strings(decode_program(archive.read(r)))]
-        data.append(([t for p in episode.scripts.values() for _, t in strings(p)], theirs))
+        data.append(([straight(t) for p in episode.scripts.values() for _, t in strings(p)], theirs))
     titles, related = [], []
     records = twin_records(expd_folder, library, twin_of, twin_files)
     if records:
@@ -154,6 +154,7 @@ def learn_from_library(expd_folder, library, exclude=(), twin_of=None, twin_file
                 if archive.read(r)[:4] != b'kiwi':
                     continue
                 for _, text in strings(decode_program(archive.read(r))):
+                    text = straight(text)
                     related.append(text)
                     # the twins keep some lowercase leftovers: the best-cased copy wins
                     if capitals(text) > capitals(exact.get(text.lower(), '')):
@@ -188,6 +189,7 @@ def library_word_forms(library):
     for _, programs in pairing.library_episodes(Path(library)):
         for program in programs:
             for _, text in strings(program):
+                text = straight(text)
                 starts = sentence_starts(text)
                 words = list(WORD.finditer(text))
                 for n, match in enumerate(words):
@@ -222,6 +224,18 @@ def story_words(texts):
     return result
 
 
+# The curly quotes as the games' fonts hold them, which the engine draws as ' (profile.py): five New Rules stories write
+# seven lines' apostrophes so. Not counted as text, those lines stayed all in lowercase (audit TRN-4).
+QUOTES = b'\x18\x19'
+# ...and only a line with one inside a word: a table of numbers holds those bytes too (Dancing Queen's would have changed).
+QUOTED_WORD = re.compile(rb'(?=.* )(?=.*[a-z]{3}).*[A-Za-z][\x18\x19][A-Za-z]', re.S)
+
+
+def straight(text):
+    """`text` with its QUOTES as ', to be compared and cased as the same words written with one are."""
+    return text.replace('\x18', "'").replace('\x19', "'")
+
+
 def strings(program):
     """(address, text) of every printable NUL-terminated string that starts on a word after another string's end."""
     data = struct.pack(f'>{len(program.main_words)}H', *program.main_words)
@@ -231,7 +245,8 @@ def strings(program):
         if end < 0:
             break
         raw = data[start:end]
-        if len(raw) >= 2 and all(32 <= b < 127 or b in (9, 10) for b in raw):
+        if len(raw) >= 2 and all(32 <= b < 127 or b in (9, 10) or b in QUOTES for b in raw) \
+                and (not any(b in QUOTES for b in raw) or QUOTED_WORD.search(raw)):
             result.append((start // 2, raw.decode('latin-1')))
         start = (end + 2) // 2 * 2
     return result
@@ -433,6 +448,7 @@ def recase_program(program, dictionary, names=(), titles=(), addresses=None, unk
     for address, text in strings(program):
         if addresses is not None and address not in addresses:
             continue
+        written, text = text, straight(text)
         found = []
         if len(text) >= SUBSTRING_MIN and text == text.lower():
             start = twin_lower.find(text)
@@ -461,5 +477,7 @@ def recase_program(program, dictionary, names=(), titles=(), addresses=None, unk
             cased = headline_case(cased)
         if fixes:
             cased = owner_fixes(text, cased)
-        _write(data, address, text, cased)
+        if written != text and len(cased) == len(written):          # (its own quotes back, where they were)
+            cased = ''.join(old if ord(old) in QUOTES else new for old, new in zip(written, cased))
+        _write(data, address, written, cased)
     return tuple(struct.unpack(f'>{len(words)}H', bytes(data)))

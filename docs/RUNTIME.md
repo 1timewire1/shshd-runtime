@@ -466,7 +466,9 @@ script has. The add-on games read so far ('07, '08, New Rules, X360, '11, Surviv
 Hart games), and Football Star and Battle of the Schools, which the first read missed, are covered the same way, by
 their packs' episodes (the export's `SHS_ADDON_PACKS`, `COD_ADDON_PACKS`); a line exactly the same as a corrected original's takes that fix
 there too. An episode made in the Creator can carry its own fixes (resource 11, `episode_corrections`; [SCHEMA.md](SCHEMA.md)),
-joined to the table at each start (`Session._set_corrections`).
+joined to the table at each start (`Session._set_corrections`). A correction can also take a line out: Claire Hart's
+store sign-offs, whose fixed text is empty. The line then counts as read and the story goes straight on; with Story
+Corrections off it shows as written.
 
 - The fixes apply only to what is shown: `EngineState.substitute(display=True)` corrects a line before names go in,
   so scripts, comparisons, the read marks and saves keep the native text. A thought or an emphasised line is matched

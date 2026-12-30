@@ -66,6 +66,10 @@ def run(data, rng, limit=20000, taken=None, right=None):
             action = s.tick(4000)
             if s.pending is not None and s.pending.name == kind:
                 action = s.answer()
+        elif kind == 'presentation':                        # a title card
+            action = s.tick(4000)
+            if s.pending is not None and s.pending.name == kind:
+                action = s.answer()
         else:
             return events, f'stopped at {kind}'
         if action is None:

@@ -335,7 +335,7 @@ python tools/translate/shw_full.py --jar DEMO_JAR --addon shshw.exp --out OUT_DI
 
 ### `shsdsi`: SHS DSiWare
 
-Optional, for SHS's own episodes. Revision 2, about 5.9 MB. Built from the player's own image of *Surviving High School*
+Optional, for SHS's own episodes. Revision 3, about 5.9 MB (3 adds translated word-game prompts that were left in English, and tells apart a line said differently in two scenes). Built from the player's own image of *Surviving High School*
 for DSiWare (2010, A2M; the EUR `.nds` or its CDN content file, the same bytes; all text is taken from EUR, decision 12) and
 an SHS library holding the eight stories the DSi ported, as the owner decided on 2026-11-15
 (`reference/Other Games/docs/DSI_ADDON_SCOPE.md`). It brings two things: the DSi's redrawn backgrounds (revision 1), and its

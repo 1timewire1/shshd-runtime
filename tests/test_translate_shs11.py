@@ -586,7 +586,7 @@ class MusicPlacementTests(unittest.TestCase):
     def test_a_line_said_twice_with_no_matching_line_before_it_has_no_place(self):
         twin = [*self.line('Hello'), *self.line('Again'), *self.line('Goodbye'), *push(1000), call(81, 1), *self.line('Again'), 0x33]
         plan, lost = self.music([('Other', 'Again')], twin)
-        self.assertEqual((plan, lost), ({}, [(81, 1000)]))
+        self.assertEqual((plan, [(call, following) for _, _, call, following in lost]), ({}, [((81, 1000), ['Again'])]))
 
     def test_a_line_said_once_takes_the_music_wherever_11_says_it(self):
         plan, lost = self.music([('Other', 'Goodbye', 'Again', 'Goodbye')],
@@ -599,7 +599,7 @@ class MusicPlacementTests(unittest.TestCase):
         near = [*push(8201, 0), call(80, 2), *self.line('Unknown'), *self.line('Goodbye'), 0x33]
         self.assertEqual(self.music([('Hello', 'Goodbye')], near)[1], [])
         far = [*push(8201, 0), call(80, 2), *self.line('Unknown') * (shs11_story.MUSIC_REACH + 1), *self.line('Goodbye'), 0x33]
-        self.assertEqual(self.music([('Hello', 'Goodbye')], far)[1], [(80, 8201, 0)])
+        self.assertEqual(self.music([('Hello', 'Goodbye')], far)[1][0][2], (80, 8201, 0))
 
     def test_music_in_a_function_goes_before_the_line_after_its_call(self):
         function = [(0x29, 9), 0x48, 0x4A, *push(8201, 0), call(80, 2), 0x22, 0x43, 0x42, (0x29, 1), *self.line('Goodbye'), 0x33]
@@ -699,6 +699,33 @@ class StoryTests(unittest.TestCase):
         archive = ExpArchive(encode_exp({25002: twin}))
         plan = shs11_story.TwinWords(25002, 10, tiers=3)
         self.assertEqual(self.game_results(plan, archive), [0, 1, 2])
+
+    def test_a_grid_lost_with_a_word_spelled_is_the_middle_result_where_the_game_has_one(self):
+        # (audit OG-3: The New Girl's gym practice said the worst thing after every grid lost, however near)
+        words = [*[0] * 10, *text_words('flip|jump')]
+        words[4] = 10                                           # the one problem's words, right behind it
+        arguments = [45, 1800, 10000, 5000, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 10, 10, 0, 0, 0, 0]
+        twin = ExpArchive(encode_exp({25004: program(0x48, 0x4A, *push(*arguments), call(96, 20), 0x33, words=words)}))
+        data = setup_script(call(49, 0))
+        site = next(pc for pc, i in enumerate(decode_program(data).instructions) if i.opcode == 0x1F)
+        res = story_jar(data)[0]
+        results = {}
+        for middle in (True, False):
+            story = shs11_story.Story('Test', 7, range(FIRST, FIRST + 1),
+                                      {(FIRST, site): shs11_story.TwinGrid(25004, 22, middle=middle)})
+            script = decode_program(ExpArchive(shs11_story.translate(res, story, twin)).read(shs11_story.FIRST_SCRIPT))
+            for won, letters in ((0, 0), (0, 3), (0, 4), (0, 8), (1, 8)):
+                vm, played = KiwiVM(script), False
+                while True:
+                    stop = vm.run()
+                    if played and stop.yield_id == 81:          # the game's song stopping
+                        vm.resume(0); vm.run()
+                        results[middle, won, letters] = vm.result
+                        break
+                    played = played or stop.yield_id == 96
+                    vm.resume({96: won, shs11_story.GRID_PART_SCORE: letters}.get(stop.yield_id, 0))
+        self.assertEqual([results[True, *case] for case in ((0, 0), (0, 3), (0, 4), (0, 8), (1, 8))], [0, 0, 1, 1, 2])
+        self.assertEqual([results[False, *case] for case in ((0, 0), (0, 3), (0, 4), (0, 8), (1, 8))], [0, 0, 0, 0, 2])
 
     def test_the_smartphones_music_runs_before_its_line(self):
         body = (*push(1), call(33, 1))                      # (a line's first push is its first instruction here)
@@ -811,6 +838,12 @@ class StoryTests(unittest.TestCase):
     def test_a_twins_game_is_read_from_its_constants_and_locals(self):
         twin = decode_program(program(0x48, 0x4A, *push(1234), *push(9), 0x5F, 0x3F, *push(5), call(96, 3), 0x33))
         self.assertEqual(shs11_story.call_arguments(twin, 7), [9, 1234, 5])
+        # (audit TRN-12: from another copy of the episode, whatever stood there was read as the game)
+        for pc, game in ((7, 71), (6, 96), (7, 96), (99, 96)):
+            with self.assertRaisesRegex(shs11_story.StoryError, 'another copy'):
+                shs11_story.call_arguments(twin, pc, game, 25004)
+        whole = decode_program(program(0x48, 0x4A, *push(*range(8)), call(71, 8), 0x33))
+        self.assertEqual(shs11_story.call_arguments(whole, 10, 71), list(range(8)))
 
     def test_a_story_says_its_addon_and_pack(self):
         archive = translated(setup_script())

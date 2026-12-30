@@ -231,6 +231,7 @@ class Story:
     # A title card before its first event, where the prototype has none: (its background, SCENES; the subtitle), under the
     # story's title (owner, 2026-11-11, from reference/screenshots/verify/title_cards/X360_BACKGROUNDS.png).
     title_card: tuple = ()
+    version: int = STORY_VERSION
 
 
 # The New Rules looks King of Diss gives these characters (nr_looks.json; its $josh's first look).
@@ -336,6 +337,7 @@ MONDAY_PLANNER = Story('Monday Planner', 4, ['episode3/monday_morning'], [
                                    'english_classroom', 'parking_lot', 'josh_house_in', 'kim_house_in')},
     player='josh', voices={'255 192 192': 'kim'},       # Kim on the phone (the telephone bubble has no speaker)
     title_card=('front_afternoon', 'King of Diss'),
+    version=2,                                          # 2: the practice's tutorial shown once (audit OG-5)
     script_music={'chilled': 'chilled', 'diss_001': 'diss_001', 'lazy': 'lazy'}, addon_revision=18,   # 18: dissdown
     # Andy is fully modelled and nobody's in the prototype (its `andy` template wears Moondog): he's Spike (owner, 2026-11-02).
     renders={'spike': 'andy'},
@@ -981,6 +983,9 @@ class Builder:
         self.pending = [(first.id, 'otherwise')]
         self.add('x360_diss', params={'result': 'diss_score', 'tutorial': 0})
         self.pending += ends
+        # The tutorial is shown once. The script's own line saying so follows its call to the practice, which here is
+        # the whole round and every way on from it, so it was never reached (audit OG-5).
+        self.add('set', variable='dissPractice', params={'expression': '-1'})
         self.add('set', variable='diss_passed', params={'expression': f'(diss_score > {DISS_PASS})'})
         ends = self.pending
         self.pending = [(real.id, 'otherwise')]
@@ -1098,7 +1103,8 @@ class Builder:
         if self.bubble == SING_TYPE:            # the sing bubble: SHS frames a song line in its music notes
             text = f'{SING_MARK} {text} {SING_MARK}'
         if self.thought:                        # a think bubble: in parentheses, as SHS (and BREW's original) write thoughts
-            text = f'({text})'
+            if not (text.startswith('(') and text.endswith(')')):       # (one has its own: "((Sniff.))", audit OG-6)
+                text = f'({text})'
         effects, self.effects = self.effects, []
         self.line_start = f'n{self.count + 1}'
         if not who:
@@ -1471,7 +1477,7 @@ def translate(proto: Prototype, story: Story, art: nr_art.Art, hires_art=None, l
     assets, chained = music_assets(music_files if story.own_music and music_files else {}, music, under)
     builder = Builder(proto, story, music, chained)
     project = Project(title=story.title + TITLE_SUFFIX, game='shs', pack_id=PACK_ID, episode_id=story.episode_id,
-                      episode_version=STORY_VERSION, nodes=[])
+                      episode_version=story.version, nodes=[])
     project.assets.extend(assets)
     # New Rules backgrounds only for the locations the prototype's own don't cover
     scenes_covered = story.event_scenes and all(scene in backgrounds for scene in story.event_scenes.values())

@@ -40,6 +40,13 @@ class TranslatorRuleTests(unittest.TestCase):
         self.assertIsNone(shw_full.tidy(b'\x06c\x07['))                          # the setup's cast table
         self.assertEqual(shw_full.tidy(b"hi, $usr! { press '1' to view."), b"hi, $USR! pause to view it.")
 
+    def test_the_lites_tables_that_read_as_text_are_left_alone_too(self):
+        import shw_lite                                                          # (audit TRN-10)
+        self.assertIsNone(shw_lite.tidy(b'\x07\xd5\x01\x7b'))
+        self.assertIsNone(shw_lite.tidy(b'\n[\n]'))
+        self.assertEqual(shw_lite.tidy(b'hi, $usr! {'), b'hi, $USR!')
+        self.assertEqual(shw_lite.tidy(b'....{'), b'....')
+
     def test_its_casing_rules(self):
         import shw_full
         case = shw_full.case_text

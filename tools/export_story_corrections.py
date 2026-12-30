@@ -105,6 +105,9 @@ def main():
         counts[game] = 0
         for change in changes:
             old, new = (change['line'].replace('\\n', '\n'), change['fixed'].replace('\\n', '\n'))
+            # "former": the files whose earlier builds had the line, which players may still hold (a rebuilt story's own fix)
+            for name in change.get('former') or ():
+                where[old].add(name)
             if old not in where:
                 problems.append((game, change['id'], 'no script has the line'))
                 continue

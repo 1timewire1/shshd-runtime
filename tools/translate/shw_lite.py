@@ -100,11 +100,15 @@ PAGE_TITLE = brew.CATCH_GENERIC_TITLE.decode('latin-1')      # the catch page's 
 QUIZ_ARGS = 12
 QUIZ_LIST_WORDS = 40                    # each of the word game's lists: the routine's four words, `|` between
 EMOTICONS = re.compile(rb' ?[{}\[\]]')
+GLYPH_DOTS = re.compile(rb'\.{2,} ?[{}\[\]]')      # a line of dots and a glyph
 DEFAULT_NAME = 'Kate'                   # 1.0.4's own (`$usr` is "kate" in 10002), as the Preview's
 
 
 def tidy(text):
-    """A string of the script as SHS shows it: no emoticon glyphs; `$usr` as SHS's token `$USR`."""
+    """A string of the script as SHS shows it: no emoticon glyphs; `$usr` as SHS's token `$USR`. Only text, as
+    shw_full.tidy: brew.data_strings reads number tables as strings too, and one shorter by a `[` would shift (TRN-10)."""
+    if not shw_full.is_text(text) and not GLYPH_DOTS.fullmatch(text):
+        return None
     changed = EMOTICONS.sub(b'', text).replace(b'$usr', b'$USR')
     return changed if changed != text else None
 

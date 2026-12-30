@@ -30,15 +30,17 @@ INPUT_VERSION = 5                       # a story with INPUT_EDITS' lines (above
 NAMED_VERSION = 3                       # 2: named lines without a portrait as the owner set them (2026-11-18): off-stage
                                         # portraits, things gray, crowds yellow, voices by speaker, no all-capital names;
                                         # 3: the casing read, as STORY_VERSION
+QUOTE_VERSION = 6                       # a story with a line whose apostrophe is a curly one, cased since (audit TRN-4)
 # A download's own title written as its smartphone twin writes it (New Rules' header has "ANDY"; the menus only, so the
 # built file keeps its name).
 TITLE_FIXES = (('ANDY Cannelloni', 'Andy Cannelloni'),)
 
 
-def story_version(edited=False, named=False):
+def story_version(edited=False, named=False, quoted=False):
     """A story's version: the highest of the reasons that apply, so a change to every story moves the named ones too (they
     kept 3 when the twin switches made the rest 4: audit TRN-1)."""
-    return max(STORY_VERSION, INPUT_VERSION if edited else 0, NAMED_VERSION if named else 0)
+    return max(STORY_VERSION, INPUT_VERSION if edited else 0, NAMED_VERSION if named else 0,
+               QUOTE_VERSION if quoted else 0)
 
 
 def shown_title(title):
@@ -439,8 +441,8 @@ def translate(episode: Episode, art: nr_art.Art, report=None, music=None, casing
     primary = report.protagonist = protagonist(episode)
     scores = speaker_scores(episode)
     player = has_player(episode, names, scores)
+    import casing
     if casing_dictionary is not None:
-        import casing
         episode = replace(episode, scripts={
             rid: replace(program, main_words=casing.recase_program(program, casing_dictionary, names,
                                                                    titles=[shown_title(episode.title), *casing_titles],
@@ -571,7 +573,10 @@ def translate(episode: Episode, art: nr_art.Art, report=None, music=None, casing
                                                  paired=switches is not None))
                 if who is not None:
                     del rewriter.redirect                   # the instance's wrapper: back to Rewriter.redirect
-            else:
+            elif service not in ARENA_SERVICES:
+                # (as every other translator does: it once went on with an answer of 0, and a line of the log; audit TRN-6)
+                raise TranslateError(f'script {rid} at {pc}: no translation for service {service} ({argc} arguments)')
+            else:                                           # the arena's, built without it: its rounds are word games
                 report.unmapped[key] = report.unmapped.get(key, 0) + 1
                 rewriter.redirect(pc, ('unmapped', service), lambda s: s.result(0))
         if arena_pcs:
@@ -600,7 +605,9 @@ def translate(episode: Episode, art: nr_art.Art, report=None, music=None, casing
     looped = any(number == episode.download_id for number, *_ in TAIL_CALL_LOOPS)
     edited = any(new.encode('latin-1') in struct.pack(f'>{len(program.main_words)}H', *program.main_words)
                  for program in episode.scripts.values() for _, new in INPUT_EDITS)
-    resources[VERSION_RECORD] = version_bytes(story_version(edited, report.owner_named or looped))
+    quoted = any(re.search(r'[A-Za-z][\x18\x19][a-z]', text) for program in episode.scripts.values()
+                 for _, text in casing.strings(program))
+    resources[VERSION_RECORD] = version_bytes(story_version(edited, report.owner_named or looped, quoted))
     # The tag tells the importer this is a New Rules story, which the picker never hides as its smartphone version.
     resources[1] = Metadata(PACK_ID, episode.download_id, (shown_title(episode.title) + TITLE_SUFFIX,) * 5).to_bytes()
     return encode_exp(resources), report

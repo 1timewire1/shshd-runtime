@@ -197,6 +197,11 @@ def key(text):
     return ' '.join(re.findall(r'[a-z0-9$]+', text.lower()))
 
 
+def _marks(text):
+    """What a name has besides its letters: its spaces, digits and punctuation."""
+    return [c for c in text if not c.isalpha()]
+
+
 def text_table(library):
     """The add-on's translations (dict: languages, lines, context, menu), or None. Kept on the library."""
     value = spec(library)
@@ -238,10 +243,11 @@ class Translation:
         return copy(self)           # (a preview's copy of the engine: the tables are large, and never change)
 
     def _entry(self, found, remember):
-        entry = self.context.get(found, {}).get(self.previous) or self.lines.get(found) or self.menu.get(found)
+        # (each asked for this language: a scene's own wording can lack one the line's usual wording has; audit OG-1)
+        entries = self.context.get(found, {}).get(self.previous), self.lines.get(found), self.menu.get(found)
         if remember:
             self.previous = found
-        return None if entry is None else entry.get(self.language)
+        return next((entry[self.language] for entry in entries if entry and entry.get(self.language)), None)
 
     def line(self, text, *, remember=True):
         if GRID.fullmatch(text):
@@ -263,11 +269,15 @@ class Translation:
     def token(self, name, value):
         """A name token's value as shown: a character's name the DSi translates (German's Brendan is Michael, whether the
         line says `$Player` or `$Brendan`) in this language; the player's own name (`$USR`), and a name the player gave a
-        lead (no DSi name), as it is."""
+        lead (no DSi name), as it is. Only a name's translation: one that differs in more than its letters is a line that
+        says that one word ("Michael !", "Why?"), not a name (audit OG-4)."""
         if name in PLAYER_TOKENS or not value:
             return value
-        entry = self.menu.get(key(value)) or self.lines.get(key(value))
-        return (entry or {}).get(self.language) or value
+        for entry in (self.menu.get(key(value)), self.lines.get(key(value))):
+            shown = (entry or {}).get(self.language)
+            if shown and _marks(shown) == _marks(value):
+                return shown
+        return value
 
 
 class Source:

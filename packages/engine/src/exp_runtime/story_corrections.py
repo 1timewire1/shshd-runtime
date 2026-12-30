@@ -6,7 +6,8 @@ each corrected line's script text and its edits, with the episodes it belongs to
 The layer is a switch (Options -> Reading -> Story Corrections, On by default): off, every line shows as the episode has
 it. A line is looked up by its exact script text, before names are put in (`$ZOE`, not the name shown), and only in the
 episodes its fix lists (by original file name, episode_split.table_name), so a translation with the same line, or one
-read later, is untouched. Edits are (start, end, replacement) on that text.
+read later, is untouched. Edits are (start, end, replacement) on that text; a fix
+that leaves nothing takes the line out (Session._corrected_away passes it, unseen).
 """
 from hashlib import sha256
 

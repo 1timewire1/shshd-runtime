@@ -329,8 +329,7 @@ def recase(program, title_addresses=(), unknown=None, rid=None):
         else:
             cased = case_text(text, unknown, rid)
         if cased != text:
-            raw = cased.encode('latin-1')
-            data[address * 2:address * 2 + len(raw)] = raw
+            casing._write(data, address, text, cased)
     return replace(program, main_words=tuple(struct.unpack(f'>{len(words)}H', bytes(data))))
 
 

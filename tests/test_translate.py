@@ -1,5 +1,6 @@
 """tools/translate: the KiWi call-site rewriter and the New Rules shims, on authored programs (no original content)."""
 import importlib.util
+import os
 from collections import Counter
 from dataclasses import replace
 from pathlib import Path
@@ -192,6 +193,14 @@ class NewRulesShimTests(unittest.TestCase):
                 borrowed_themes=borrowed_themes or {},
                 extra_speaker=extra_speaker or (lambda name: (nr.EXTRA_SPEAKER, 27000, 2))))
         return rewriter.finish(), report
+
+    def test_a_service_with_no_translation_stops_the_story(self):
+        # audit TRN-6: it answered 0 and went on, with a line in the log.
+        from types import SimpleNamespace
+        nr = self.nr
+        art = SimpleNamespace(backdrop=lambda: None)
+        with self.assertRaisesRegex(nr.TranslateError, 'script 25001 at 1: no translation for service 99'):
+            nr.translate(nr.Episode(9, 'Test', {25001: program((0x1A, 1), call(99, 1), 0x33)}), art)
 
     def test_the_minigame_library_keeps_its_place_and_calls_the_arena_services(self):
         # New Rules' library 25200 is a linked segment (VM_SPEC.md 2.3): its calls are renamed (arena 50-57, the frame
@@ -1110,6 +1119,17 @@ class CasingTests(unittest.TestCase):
             cased = casing.recase_program(source, dictionary, names=('zoe', 'sam'), exact={'x': twin})
             self.assertEqual(casing.strings(replace(source, main_words=cased))[0][1], 'Zoe tries to catch Sam, but...')
 
+    def test_a_line_with_the_games_own_quotes_gets_its_capitals_and_a_number_table_is_left(self):
+        # audit TRN-4: seven lines with New Rules' curly quotes (bytes 0x18 and 0x19) stayed all in lowercase.
+        import casing
+        dictionary = casing.learn([(["i don't know hector."], ["I don't know Hector."])])
+        source = program(0x33, words=text_words('i don\x19t know hector.'))
+        cased = casing.recase_program(source, dictionary)
+        self.assertEqual(casing.strings(replace(source, main_words=cased))[0][1], 'I don\x19t know Hector.')
+        for table in ('s\x19', 'tw\x18', '\x19\x18z'):
+            source = program(0x33, words=text_words(table))
+            self.assertEqual(casing.recase_program(source, dictionary), source.main_words, table)
+
     def test_the_owners_read_changes_only_case(self):
         # Owner, 2026-12-11: every New Rules line read (NR_CASING_READ.md); its fixes may only change case.
         import casing
@@ -1299,6 +1319,68 @@ class BrewShimTests(unittest.TestCase):
         self.assertEqual(brew.title_card(-1, brew.SEASON_TITLE, {}), 1108)
         self.assertEqual(brew.title_card(brew.SEASON_OPENING_SCENE, brew.SEASON_TITLE, {}), 1015)
         self.assertGreaterEqual(brew.SEASON_VERSION, 6)
+
+    def test_the_calendar_counts_days_past_the_end_of_a_month_and_a_year(self):
+        # audit TRN-9: the real stories the tests play stay inside one month, and CI has none of them.
+        from test_vm import program as vm_program
+        brew, numbers = self.brew, {}
+
+        def run(start, build, count):
+            """The values of service 13 `build(s, context)` calls, with the calendar started on `start` (month, date, weekday)."""
+            rewriter = Rewriter(vm_program(0x33), zero_gap=True)
+            context = brew.calendar_words(rewriter)
+            keys = brew.START_MONTH_KEY, brew.START_DATE_KEY, brew.WEEKDAY_KEY
+
+            def prologue(s):
+                for key, value in zip(keys, start):
+                    brew.set_global(s, key, lambda value=value: s.push(value))
+                build(s, context)
+            rewriter.prologue(prologue)
+            vm, seen = KiwiVM(rewriter.finish()), []
+            numbers.clear()
+            for _ in range(5000):
+                stop = vm.run()
+                if stop.kind == StopKind.HALT:
+                    self.assertEqual(len(seen), count)
+                    return seen
+                if stop.yield_id == 54:
+                    numbers[stop.args[0]] = stop.args[1]
+                elif stop.yield_id == 13:
+                    seen.append(stop.args)
+                vm.resume(numbers.get(stop.args[0], 0) if stop.yield_id == 55 else 0)
+            self.fail('it did not end')
+
+        def dates(days):
+            def build(s, context):
+                for day in days:
+                    brew.date_of(s, context, lambda: s.push(day))
+                    s.emit(0x40, context['cal_t']); s.emit(0x40, context['cal_t'] + 1)
+                    brew.push_weekday(s, lambda: s.push(day))
+                    s.call(13, 3)
+            return build
+
+        def indexes(days):
+            def build(s, context):
+                for month, date in days:
+                    brew.push_day_index(s, context, lambda: s.push(month), lambda: s.push(date))
+                    s.call(13, 1)
+            return build
+        # Thursday, April 29: a 30-day month, then May's 31 days.
+        self.assertEqual(run((4, 29, 4), dates((0, 1, 2, 33)), 4), [(4, 29, 4), (4, 30, 5), (5, 1, 6), (6, 1, 2)])
+        self.assertEqual(run((4, 29, 4), indexes(((4, 29), (4, 30), (5, 1), (6, 1))), 4), [(0,), (1,), (2,), (33,)])
+        # Wednesday, December 30, into the next year.
+        self.assertEqual(run((12, 30, 3), dates((1, 2)), 2), [(12, 31, 4), (1, 1, 5)])
+        self.assertEqual(run((12, 30, 3), indexes(((12, 31), (1, 1), (2, 1))), 3), [(1,), (2,), (33,)])
+
+    def test_a_changed_line_too_long_for_its_place_stops_the_build(self):
+        # audit TRN-5: it was cut there and ran into the next line.
+        brew = self.brew
+        source = program(0x33, words=(*text_words('abc'), *text_words('next line')))
+        strings = lambda p: [t for _, t, _ in brew.data_strings(p)]
+        self.assertEqual(strings(brew.rewrite_strings(source, lambda t: b'xyz' if t == b'abc' else None)), [b'xyz', b'next line'])
+        for text in (b'abcd', b'abcdefg'):
+            with self.assertRaisesRegex(brew.StoryError, 'bytes of room'):
+                brew.rewrite_strings(source, lambda t: text if t == b'abc' else None)
 
     def test_07s_player_name_is_kept_by_the_leads_gender(self):
         # TRANSLATION_AUDITS.md §2 (owner, 2026-11-18): eight male and eight female '07 stories and Fall '06 (male); '08's
@@ -1959,25 +2041,26 @@ class BrewShimTests(unittest.TestCase):
 
 CLASSIC_07 = (Path(__file__).resolve().parents[2] / 'reference' / 'Other Games' / "Surviving High School '07 (BREW)" / 'VX9800-backup-complete'
               / 'brew' / 'mod' / '32411')
+BREW_ADDON = os.environ.get('SHSHD_BREW_ADDON')
 BREW_08 = Path(__file__).resolve().parents[2] / 'reference' / 'Other Games' / "Surviving High School '08 (BREW)"
 
 
 @unittest.skipUnless(importlib.util.find_spec('PIL') and (CLASSIC_07 / 'detention.exp').is_file() and BREW_08.is_dir(),
                      "needs Pillow and the player's own BREW game files")
 class BrewCalendarTests(unittest.TestCase):
-    """A Classic story on the calendar (Stage 3a): Detention to the Rescue runs over two days, as on BREW."""
+    """A Classic story on the calendar (Stage 3a): Detention to the Rescue runs over two days, as on BREW. They need the built
+    BREW add-on too (SHSHD_BREW_ADDON); BrewShimTests has a calendar made up here, which runs everywhere (audit TRN-9)."""
+
+    def addon(self):
+        if not BREW_ADDON or not Path(BREW_ADDON).is_file():
+            self.skipTest('SHSHD_BREW_ADDON (the built BREW add-on, .exp) is not set')
+        return Path(BREW_ADDON)
 
     def test_its_events_run_in_order_under_a_card_for_each_date_and_a_badge_for_each_event(self):
         import brew
         from exp_runtime.exp import ExpArchive
-        spec = None                     # the BREW addon in the player's test library (read only)
-        for path in sorted((Path(__file__).resolve().parents[2] / 'test-library' / 'content').glob('*.exp')):
-            archive = ExpArchive(path.read_bytes())
-            if brew.SPEC in archive.entries and archive.read(4).find(b'shsbrew') >= 0:
-                spec, addon_path = archive, path
-                break
-        if spec is None:
-            self.skipTest('needs the BREW addon in the test library')
+        addon_path = self.addon()
+        spec = ExpArchive(addon_path.read_bytes())
         name, data = brew.build_classic(CLASSIC_07 / 'detention.exp', addon_path, BREW_08 / 'addons' / 'Classic')
         self.assertEqual(name, 'Detention_to_the_Rescue_SHS07.exp')
         import playthrough as pt
@@ -2068,11 +2151,7 @@ class BrewCalendarTests(unittest.TestCase):
         # a badge goes after its first message in any of the story's scripts.
         import brew
         from exp_runtime.exp import ExpArchive
-        addon_path = next((path for path in sorted((Path(__file__).resolve().parents[2] / 'test-library' / 'content').glob('*.exp'))
-                           if brew.SPEC in (archive := ExpArchive(path.read_bytes())).entries
-                           and archive.read(4).find(b'shsbrew') >= 0), None)
-        if addon_path is None:
-            self.skipTest('needs the BREW addon in the test library')
+        addon_path = self.addon()
         import json
         if '26501' not in json.loads(ExpArchive(addon_path.read_bytes()).read(brew.SPEC))['catch']['pictures']:
             self.skipTest("needs the BREW addon's revision 6 (its catch game catches the yawning face)")
@@ -2096,11 +2175,9 @@ class BrewCalendarTests(unittest.TestCase):
         import brew
         from exp_runtime.exp import ExpArchive
         pud = CLASSIC_07 / 'res_xlarge.pud'
-        addon_path = next((path for path in sorted((Path(__file__).resolve().parents[2] / 'test-library' / 'content').glob('*.exp'))
-                           if brew.SPEC in (archive := ExpArchive(path.read_bytes())).entries
-                           and archive.read(4).find(b'shsbrew') >= 0), None)
-        if addon_path is None or not pud.is_file():
-            self.skipTest("needs the BREW addon in the test library and '07's base pack")
+        addon_path = self.addon()
+        if not pud.is_file():
+            self.skipTest("needs '07's base pack")
         name, data = brew.build_season(pud, addon_path)
         self.assertEqual(name, 'Fall_06_Football_Season_SHS07.exp')
         archive = ExpArchive(data)
@@ -2176,11 +2253,7 @@ class BrewCalendarTests(unittest.TestCase):
         import brew
         from unittest import mock
         from exp_runtime.exp import ExpArchive
-        addon_path = next((path for path in sorted((Path(__file__).resolve().parents[2] / 'test-library' / 'content').glob('*.exp'))
-                           if brew.SPEC in (archive := ExpArchive(path.read_bytes())).entries
-                           and archive.read(4).find(b'shsbrew') >= 0), None)
-        if addon_path is None:
-            self.skipTest('needs the BREW addon in the test library')
+        addon_path = self.addon()
 
         def scenes():
             _, data = brew.build_classic(CLASSIC_07 / 'monkey.exp', addon_path, BREW_08 / 'addons' / 'Classic')
@@ -2216,11 +2289,7 @@ class BrewCalendarTests(unittest.TestCase):
         # Stage 3b: Funky Monkey's '08 file, which really differs from '07's, is its own `(Classic)` entry under '08.
         import brew
         from exp_runtime.exp import ExpArchive
-        addon_path = next((path for path in sorted((Path(__file__).resolve().parents[2] / 'test-library' / 'content').glob('*.exp'))
-                           if brew.SPEC in (archive := ExpArchive(path.read_bytes())).entries
-                           and archive.read(4).find(b'shsbrew') >= 0), None)
-        if addon_path is None:
-            self.skipTest('needs the BREW addon in the test library')
+        addon_path = self.addon()
         name, data = brew.build_classic_copy(BREW_08 / 'addons' / 'Classic' / 'clsc_038_Monkey.exp', addon_path)
         self.assertEqual(name, 'Funky_Monkey_Classic_SHS08.exp')
         metadata = ExpArchive(data).metadata()
@@ -2236,11 +2305,7 @@ class BrewCalendarTests(unittest.TestCase):
         import playthrough as pt
         from collections import Counter
         from exp_runtime.exp import ExpArchive
-        addon_path = next((path for path in sorted((Path(__file__).resolve().parents[2] / 'test-library' / 'content').glob('*.exp'))
-                           if brew.SPEC in (archive := ExpArchive(path.read_bytes())).entries
-                           and archive.read(4).find(b'shsbrew') >= 0), None)
-        if addon_path is None:
-            self.skipTest('needs the BREW addon in the test library')
+        addon_path = self.addon()
         _, data = brew.build_classic(CLASSIC_07 / 'detention.exp', addon_path, BREW_08 / 'addons' / 'Classic')
         session = pt.session(data, addons=[ExpArchive(addon_path.read_bytes())])
         session.engine.random.state = 1
