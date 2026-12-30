@@ -13,7 +13,8 @@ from .launcher import APP_NAME
 
 LOCK_NAME = 'shshd-runtime.lock'
 CLOSING_S = 3           # a copy just closed may still be saving: the new one waits this long for it
-MESSAGE = f'{APP_NAME} is already open. Two copies at once would save over each other, so this one will close.'
+MESSAGE = (f'{APP_NAME} is already open. Two copies at once would save over each other, so this one will close.\n\n'
+           "If you can't find its window, restart your computer, then open it again.")
 
 
 class AlreadyOpen(Exception):

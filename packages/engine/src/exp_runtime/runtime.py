@@ -8,7 +8,9 @@ import json
 import logging
 import os
 from pathlib import Path
+import re
 import tempfile
+import time
 from types import UnionType
 from typing import get_args, get_origin, get_type_hints
 import zlib
@@ -160,6 +162,31 @@ def _typed_value(value, annotation, *, state_types=None):
     if type(value) is not annotation:
         raise SaveError(f'Expected state value of type {annotation.__name__}')
     return deepcopy(value)
+
+
+SAVE_PAIR = ('.shs-auto.json', '.shs-save.json')
+SAVE_STAMP = re.compile(rb'\{"saved_at":(\d{1,20}),')
+
+
+def save_stamp(path):
+    """When a save was made, by the number it starts with (Session.save; nanoseconds, later than the episode's other
+    save's whatever the clock says), or None for one from before 2026-12-30 or that can't be read."""
+    try:
+        with open(path, 'rb') as stream:
+            found = SAVE_STAMP.match(stream.read(48))
+    except OSError:
+        return None
+    return int(found.group(1)) if found else None
+
+
+def next_stamp(path):
+    """The number for a save about to be written to `path`: past that of the episode's other one (the autosave's or Save
+    Progress'), so that Continue knows the later of the two even in a folder copied without its dates (audit WIP-10)."""
+    now = time.time_ns()
+    for mine, other in (SAVE_PAIR, SAVE_PAIR[::-1]):
+        if path.name.endswith(mine):
+            return max(now, (save_stamp(path.with_name(path.name[:-len(mine)] + other)) or 0) + 1)
+    return now
 
 
 def read_packed_save(path) -> dict:
@@ -3491,7 +3518,8 @@ class Session:
                 temporary = Path(stream.name)
                 # (dumps, not dump: dump streams token by token in Python, dumps encodes in C; the same text. The 60 s
                 # autosave spent ~50 ms here on the g54, 2026-12-10)
-                stream.write(json.dumps(self.snapshot(), ensure_ascii=False, separators=(',', ':')))
+                stream.write(json.dumps({'saved_at': next_stamp(path), **self.snapshot()}, ensure_ascii=False,
+                                        separators=(',', ':')))
                 stream.write('\n')
                 stream.flush()
                 os.fsync(stream.fileno())

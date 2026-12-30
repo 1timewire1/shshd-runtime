@@ -7502,6 +7502,8 @@ class Desktop:
             work()
         except OSError as error:
             logging.warning('Undo: could not keep a save: %s', error)
+        except Exception:                   # (nor may a save damaged in some new way stop the story: audit FXD-4)
+            logging.exception('Undo: could not keep a save')
 
     def _drop_stale_undo(self, session):
         """Allow Undo off: at the first new stop the story reaches, the chain's saves go (they'd skip what was played

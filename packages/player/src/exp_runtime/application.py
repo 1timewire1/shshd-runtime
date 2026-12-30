@@ -39,7 +39,7 @@ from .desktop_menu import MenuRenderer
 from .episode_picker import PickerModel, PREVIEWS_KEPT
 from . import episode_thumbnails, frame_log
 from .languages import TITLE_LANGUAGES
-from .launcher import APP_NAME
+from .launcher import APP_NAME, locations_unread
 from .games import GAMES, game_id, has_translated_minigames
 from .ui_sound import UiSounds
 from .music_stream import FADE_MS
@@ -80,6 +80,8 @@ SAVES_WAITING = ("Another program is using a story's saved game: close it, then 
 SAVE_BACK = "This story's saved game was in use by another program. It's back now: open the story again to continue it."
 STORY_IN_USE = ("This story's save can't be read right now. It's kept as it is: another program may be using it, or its drive may be "
                 'offline. Try again in a moment.')
+LOCATIONS_UNREAD = ("The list of where your games are can't be read right now. If a game is missing, close the app and open it "
+                    "again in a moment. Your saved games are safe.")
 AUTOSAVE_MS = 60000     # SHSEngine::onTick saves the game every 60 s of play
 # ...but not while a minigame plays (owner, 2026-11-16): a save is a stalled frame (109 ms on the g54 in the X360 Diss
 # Battle), so one that falls due mid-game waits until the game is over, when the story has the screen again.
@@ -150,7 +152,7 @@ FOLDER_LABEL = 22               # the rows' value: a longer folder name is short
 LIBRARY_PARTS = ('library.json', 'content', 'saves', 'dtsaves', 'dtview', 'dtview_tree.json', 'player.json', 'thumbs',
                  'hd_twins', 'sd_portraits', 'fonts', 'derived', 'dsi_backgrounds.json', 'content_checks.json', 'ended_saves.json',
                  'player.json.corrupt', 'player.json.newer', 'favorites.json', 'favorites.json.corrupt', 'library_id.json', 'arcade.json', 'arcade.json.corrupt', 'arcade-log.jsonl', 'replays',
-                 'split-pending.json', 'set_aside')      # (Mini-Games: Endless' scores, the games kept to play again)
+                 'split-pending.json', 'set_aside', 'library.json.bak', 'library.json.corrupt')      # (Mini-Games: Endless' scores, the games kept to play again)
 LIBRARY_STAGES = ('.sync-', '.sync-send-', '.restore-', '.merge-', '.exp-import-', '.player-', '.library-', '.checks-',
                   '.ended-', '.arcade-', '.dtview-')
 
@@ -190,6 +192,20 @@ def remove_stages(paths):
             logging.warning('Removed what an unfinished job left: %s', path.name)
         except OSError as error:
             logging.warning('Could not remove %s: %s', path.name, error)
+
+
+def takes_import(directory):
+    """Whether a game may be imported into this folder as it is: one of the app's own places, or one with nothing in it but
+    what a library leaves. A folder of the player's own (the command line's) with other things in it isn't: the game's
+    files would go in among them, and Delete Library then takes the parts it knows by name (audit FX3-4)."""
+    from .launcher import user_data_directory
+    directory = Path(directory)
+    if not directory.is_dir():
+        return True
+    if directory.resolve().is_relative_to((user_data_directory() / 'libraries').resolve()):
+        return True
+    return all(path.name in LIBRARY_PARTS or path.name.startswith(('.', *LIBRARY_STAGES))
+               or path.name.lower() in ('desktop.ini', 'thumbs.db') for path in directory.iterdir())
 
 
 def remove_library(directory):
@@ -504,6 +520,8 @@ class Application:
                     self.screen = 'bulk'
         if self.screen == 'setup' and self.selected_game is None:
             self.selected_game = default_game
+        if self.library is None and not self.message and self.data_folder is None and locations_unread():
+            self.message = LOCATIONS_UNREAD
         self.message = ' '.join(filter(None, (self.settings.warning, self.message)))
         if self.check_updates and self.settings.check_for_updates:
             self.updates.start()
@@ -5509,6 +5527,9 @@ class Application:
             apks = [p for p in paths if p.suffix.lower() == '.apk']
             if len(ipas) > 1 or len(apks) > 1 or not (ipas or apks):
                 raise ContentError('Choose one APK or IPA. An IPA can also include one APK for missing music.')
+            if not takes_import(self.directory):
+                raise ContentError(f'The folder {self.directory} has other files in it. Open the app with an empty folder, '
+                                   'or without one.')
             source = ipas[0] if ipas else apks[0]
             music_apk = apks[0] if ipas and apks else None
             episodes = [p for p in paths if p not in ipas + apks]

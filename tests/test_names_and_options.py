@@ -58,6 +58,15 @@ class PlayerFileTests(Files):
         state.persist()
         self.assertEqual(MenuState(self.library).warning, '')
 
+    def test_a_record_of_another_kind_is_counted_and_a_copy_is_kept(self):
+        for key, bad in (('finished', {}), ('trophies', 5), ('chapter_trophies', []), ('played', 'x'), ('read_lines', [])):
+            with self.subTest(key=key):                                 # (audit FXD-2)
+                (self.root / 'player.json.corrupt').unlink(missing_ok=True)
+                state = self.edited(**{key: bad})
+                self.assertIn('1 damaged entry', state.warning)
+                self.assertTrue((self.root / 'player.json.corrupt').is_file())
+                self.assertEqual(state.names['$USR'], 'Johnny')
+
     def test_one_bad_number_or_table_costs_only_itself(self):
         state = self.edited(stores={'hss': {'7': 2, '8': 1.5, '99999': 1, '\u00b2': 1, '--1': 1}, 'brew': [1]},
                             name_sets={'new_rules': {'$Emily': 'Emma', '$E': None}, 'x360': 'no'})

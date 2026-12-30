@@ -663,6 +663,8 @@ keeps the app shut.
 - **The autosave is always dated after the Save Progress slot** (`menu.keep_newest`): Continue opens the later of the two, and a
   clock set back made it the older game. `library.json` is forced to disk before it takes the old one's place
   (`content.write_manifest`).
+- **A save starts with `saved_at`** (`runtime.next_stamp`): Continue opens the later of an episode's two saves by it, and by
+  the files' dates only where one has none (a version before v1.3.0's, which passes over the key).
 - **A folder is a library only with its `library.json`** (`content.has_library`): what Delete Library had to leave is imported into
   (`import_game(leftovers=True)`, the app's own folders only). A `launcher.json` entry with no library there gives way to one at
   the usual place in the data folder (`launcher.default_library`), and stays for a drive that is away.

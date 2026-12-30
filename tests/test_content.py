@@ -244,6 +244,44 @@ class ImportTests(unittest.TestCase):
             import_game(self.apk, [], target)
         self.assertEqual((target / 'library.json').read_bytes(), original)
 
+    def test_a_damaged_list_opens_from_its_copy_and_without_one_the_game_can_be_imported_again(self):
+        # Audit WIP-5: a power cut could leave library.json empty, and the game could not be opened, imported or deleted.
+        from exp_runtime.content import MANIFEST_COPY, has_library
+        target = self.root / 'library'
+        import_game(self.apk, [], target)
+        path, copy = target / 'library.json', target / MANIFEST_COPY
+        ContentLibrary(target).close()
+        self.assertFalse(copy.exists())                                 # (a tool's opening writes nothing)
+        with ContentLibrary(target, remember_checks=True) as library:
+            episodes = library.episodes
+        whole = json.loads(path.read_text(encoding='utf-8'))
+        self.assertEqual(json.loads(copy.read_text(encoding='utf-8')), whole)
+        for damage in (b'', b'\0' * 400, b'[]', path.read_bytes()[:50]):
+            path.write_bytes(damage)
+            with ContentLibrary(target) as library:
+                self.assertEqual(library.episodes, episodes)
+            self.assertEqual(path.read_bytes(), damage)
+            with self.assertLogs(level='ERROR'), ContentLibrary(target, remember_checks=True) as library:
+                self.assertEqual(library.episodes, episodes)
+            self.assertEqual(json.loads(path.read_text(encoding='utf-8')), whole)
+            self.assertEqual((target / 'library.json.corrupt').read_bytes(), damage)
+        gone = dict(whole, episodes=[*whole['episodes'], dict(whole['episodes'][0], id='f' * 64, sha256='f' * 64,
+                                                               file='content/gone.exp')])
+        copy.write_text(json.dumps(gone), encoding='utf-8')
+        path.write_bytes(b'')
+        with self.assertLogs(level='ERROR'), ContentLibrary(target, remember_checks=True) as library:
+            self.assertEqual(len(library.episodes), len(episodes))      # (an episode whose file is gone is left out)
+        copy.unlink()
+        path.write_bytes(b'')
+        (target / 'saves').mkdir()
+        (target / 'saves' / 'a.shs-auto.json').write_text('mine')
+        with self.assertLogs(level='ERROR'), self.assertRaisesRegex(ContentError, 'Import the game again'):
+            ContentLibrary(target, remember_checks=True)
+        self.assertFalse(has_library(target))
+        import_game(self.apk, [], target, leftovers=True)
+        self.assertEqual((target / 'saves' / 'a.shs-auto.json').read_text(), 'mine')
+        ContentLibrary(target, remember_checks=True).close()
+
     def test_unknown_native_profile_and_modified_content_are_rejected(self):
         target = self.root / 'library'
         with patch('exp_runtime.shs.content.NATIVE_SHA256', '0' * 64), self.assertRaisesRegex(ContentError, 'Unsupported game APK'):

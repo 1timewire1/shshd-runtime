@@ -20,6 +20,7 @@ import stat
 import struct
 import tempfile
 import threading
+import uuid
 from zipfile import BadZipFile, ZipFile, ZipInfo
 from xml.parsers.expat import ExpatError
 from zlib import error as ZlibError
@@ -733,6 +734,72 @@ def write_manifest(target, manifest):
         os.fsync(stream.fileno())
 
 
+# The list as it was before the last change to it, or as the app first opened it: opened in its place when a power cut leaves
+# library.json unreadable, which no flush can rule out on every drive (audit WIP-5, 2026-12-30).
+MANIFEST_COPY = 'library.json.bak'
+MANIFEST_LOST = ("This game's list of episodes is damaged, so it can't be opened. Import the game again: your saved games are "
+                 'still here and will come back with it.')
+
+
+def put_manifest(staged, directory):
+    """The library's new list (write_manifest's) in place of its own, which is kept as MANIFEST_COPY."""
+    directory = Path(directory)
+    keep_manifest(directory)
+    Path(staged).replace(directory / 'library.json')
+
+
+def keep_manifest(directory):
+    """Keep the library's list as MANIFEST_COPY, if it can be read. A convenience: a full disk stops nothing."""
+    staged = Path(directory) / f'.library-{uuid.uuid4().hex}.json'
+    try:
+        data = json.loads((Path(directory) / 'library.json').read_text(encoding='utf-8'))
+        if isinstance(data, dict):
+            write_manifest(staged, data)
+            staged.replace(Path(directory) / MANIFEST_COPY)
+    except (OSError, ValueError) as error:
+        logging.warning('No copy of the library\'s list was kept: %s', error)
+    finally:
+        try:
+            staged.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
+def read_manifest(directory, repair=False):
+    """The library's list, or MANIFEST_COPY where it is damaged, without the episodes and add-ons whose files are gone since.
+    `repair` (the player app's own opening): the damaged one is set aside and the copy put in its place; with no copy
+    either, the folder is then one the game can be imported into again (its saves stay)."""
+    path, copy = Path(directory) / 'library.json', Path(directory) / MANIFEST_COPY
+    try:
+        data = json.loads(path.read_text(encoding='utf-8'))
+        if isinstance(data, dict):
+            if repair and not copy.is_file():
+                keep_manifest(directory)            # (a library from before the copies)
+            return data
+        raise ValueError('not a list')
+    except OSError as error:
+        raise ContentError(f'Cannot open content library: {error}') from error
+    except (ValueError, RecursionError) as error:
+        fault = error
+    try:
+        data = json.loads(copy.read_text(encoding='utf-8'))
+        for key in ('episodes', 'addons'):
+            if key in data:
+                data[key] = [r for r in data[key] if 'file' not in r or (Path(directory) / r['file']).is_file()]
+    except (OSError, ValueError, TypeError, RecursionError):
+        data = None
+    if repair:
+        logging.error('library.json is damaged (%s): %s', fault, 'its copy is used' if data else 'it has no copy')
+        path.replace(path.with_name(path.name + '.corrupt'))
+        if data:
+            staged = Path(directory) / f'.library-{uuid.uuid4().hex}.json'
+            write_manifest(staged, data)
+            staged.replace(path)
+    if not data:
+        raise ContentError(MANIFEST_LOST if repair else f'Cannot open content library: {fault}') from fault
+    return data
+
+
 def has_library(directory):
     """Whether a folder holds a library: its list is there. (A folder alone may be what Delete Library had to leave.)"""
     return (Path(directory) / 'library.json').is_file()
@@ -745,6 +812,7 @@ def _join_leftovers(staged, destination):
         target = destination / path.relative_to(staged)
         target.parent.mkdir(parents=True, exist_ok=True)
         patiently(lambda: path.replace(target))
+    (destination / MANIFEST_COPY).unlink(missing_ok=True)       # (the library's that was: this one's is kept as it opens)
 
 
 def import_game(apk_path: Path, episode_paths: list[Path], destination: Path, hd_ipa_path: Path | None = None, *,
@@ -949,8 +1017,8 @@ class ContentLibrary:
         # on the library it opens (Application.open_library); none for any other opening.
         self.neighbours = ()
         try:
-            self.manifest = json.loads((self.directory / 'library.json').read_text(encoding='utf-8'))
-        except (OSError, ValueError) as error:
+            self.manifest = read_manifest(self.directory, repair=remember_checks)
+        except OSError as error:
             raise ContentError(f'Cannot open content library: {error}') from error
         m = self.manifest
         if not isinstance(m, dict) or m.get('profile') not in PROFILES:
@@ -1253,7 +1321,7 @@ class ContentLibrary:
             manifest_path = Path(temporary) / 'library.json'
             write_manifest(manifest_path, updated)
             copied.replace(self.directory / record['file'])
-            manifest_path.replace(self.directory / 'library.json')
+            put_manifest(manifest_path, self.directory)
         if self.shs_hd_art is not None:
             self.shs_hd_art.close()
         self.manifest = updated
@@ -1649,7 +1717,7 @@ class ContentLibrary:
         updated = dict(self.manifest, episodes=[e for e in self.episodes if e not in gone])
         with tempfile.NamedTemporaryFile('wb', dir=self.directory, prefix='.library-', suffix='.json', delete=False) as stream:
             write_manifest(stream, updated)
-        Path(stream.name).replace(self.directory / 'library.json')
+        put_manifest(stream.name, self.directory)
         self.manifest, self.episodes = updated, updated['episodes']
         for record in gone:
             (self.directory / record['file']).unlink(missing_ok=True)
@@ -1751,7 +1819,7 @@ class ContentLibrary:
         updated = dict(self.manifest, addons=[a for a in self.addons if a not in gone])
         with tempfile.NamedTemporaryFile('wb', dir=self.directory, prefix='.library-', suffix='.json', delete=False) as stream:
             write_manifest(stream, updated)
-        Path(stream.name).replace(self.directory / 'library.json')
+        put_manifest(stream.name, self.directory)
         self.manifest, self.addons = updated, updated['addons']
         self._portrait_addon_map = None, None
         for record in gone:
@@ -1856,7 +1924,7 @@ class ContentLibrary:
             retained = None
             try:
                 retained = ZipFile(target)
-                manifest_path.replace(self.directory / 'library.json')
+                put_manifest(manifest_path, self.directory)
             except BaseException:
                 if retained is not None:
                     retained.close()
@@ -1939,7 +2007,7 @@ class ContentLibrary:
         with tempfile.TemporaryDirectory(prefix='.exp-import-', dir=self.directory) as temporary:
             staged = Path(temporary) / 'library.json'
             write_manifest(staged, manifest)
-            staged.replace(self.directory / 'library.json')
+            put_manifest(staged, self.directory)
         self.manifest, self.episodes = manifest, episodes
         return len(updated)
 
@@ -2223,7 +2291,7 @@ class ContentLibrary:
                 (stage / (record['id'] + '.exp')).replace(self.directory / record['file'])
             if store is not None:
                 (stage / f'{store_sha}.json').replace(self.directory / updated['store']['file'])
-            manifest_path.replace(self.directory / 'library.json')
+            put_manifest(manifest_path, self.directory)
             self.manifest, self.episodes = updated, updated['episodes']
             self.addons = updated.get('addons', [])
             for record in replaced:                                 # an older revision of an addon just imported

@@ -68,6 +68,26 @@ class BundleTests(unittest.TestCase):
             drop_old_backups(*unnamed)
         self.assertEqual(len(list(folder.iterdir())), len(left) + 12)
 
+    def test_a_whole_restore_puts_the_new_in_before_the_old_go(self):
+        # Audit WIP-8: ended in between, the library had neither the old progress nor the backup's.
+        import exp_runtime.progress_bundle as bundles
+        source = library_folder(self.root / 'from', {'a.shs-auto.json': 'then', 'b.shs-auto.json': 'then'})
+        path = self.root / 'one.zip'
+        write_bundle(source, 'shs', {}, {}, path)
+        mine = library_folder(self.root / 'mine', {'a.shs-auto.json': 'now', 'c.shs-auto.json': 'now'})
+        (mine / 'saves' / 'a.shs-undo').mkdir()
+        (mine / 'saves' / 'a.shs-undo' / '1.json.gz').write_bytes(b'undo')
+        real, seen = Path.replace, []
+
+        def replace(self, target):
+            seen.append({p.name for p in (mine / 'saves').glob('*.json')})
+            return real(self, target)
+        with patch.object(bundles.Path, 'replace', replace):
+            restore_bundle(mine, path, 'shs')
+        self.assertTrue(all('a.shs-auto.json' in names for names in seen))
+        self.assertEqual({p.name: p.read_text() for p in (mine / 'saves').iterdir()},
+                         {'a.shs-auto.json': 'then', 'b.shs-auto.json': 'then'})
+
     def test_a_library_has_an_id_of_its_own_and_a_copy_another(self):
         import shutil
         from exp_runtime.progress_bundle import LIBRARY_ID, library_id, progress_files
@@ -83,7 +103,13 @@ class BundleTests(unittest.TestCase):
         self.assertEqual((library_id(first), library_id(copy)), (mine, copied))
         moved = self.root / 'moved'
         first.rename(moved)
-        self.assertEqual((library_id(moved), library_id(moved)), (mine, mine))
+        now = library_id(moved)             # (moved, or a copy whose first is gone since: they can't be told apart, FX3-7)
+        self.assertNotIn(now, (mine, copied))
+        self.assertEqual(library_id(moved), now)
+        with patch('sys.platform', 'ios'):  # (an iPad's own folder has another path after each update)
+            shutil.move(moved, moved.with_name('updated'))
+            moved = moved.with_name('updated')
+            self.assertEqual(library_id(moved), now)
         for damaged in ('{', '[]', '{"id": 5}'):
             (moved / LIBRARY_ID).write_text(damaged)
             made = library_id(moved)

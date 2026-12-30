@@ -282,6 +282,8 @@ class MiniGameTests(Temporary):
         write_bundle(source, 'shs', {}, {}, path)
         entry = dict(kind=[], record=[], place='p', name='n', best=None)
         rewrite(path, mini_games=lambda data: dict(data, replays=dict(abc=entry, other=5)))
+        with ZipFile(path, 'a') as bundle:      # (its save too, or its entry isn't looked at: audit FXD-8)
+            bundle.writestr('replays/abc.json.gz', b'x')
         for how in (merge_bundle, restore_bundle):
             mine = folder(tempfile.mkdtemp(dir=self.root) + '/mine', a_auto='mine')
             how(mine, path, 'shs')

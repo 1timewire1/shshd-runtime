@@ -18,6 +18,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import sys
 import tempfile
 import time
 import uuid
@@ -246,7 +247,8 @@ LIBRARY_ID = 'library_id.json'
 
 def library_id(directory):
     """The library's own id, made the first time it's asked for; None if it can't be read or kept. A copy of a library's
-    folder gets one of its own (the folder its id names still has it); one moved, or an iPad's after an update, keeps its."""
+    folder gets one of its own, and so does one moved, which can't be told from a copy of a folder since gone (audit FX3-7): the
+    backups it made before then stay. An iPad's folder has another path after each update, and keeps its."""
     directory = Path(directory).resolve()
 
     def read(folder):
@@ -259,13 +261,8 @@ def library_id(directory):
         held = read(directory)
         if held and held['folder'] == str(directory):
             return held['id']
-        if held:
-            try:
-                first = Path(held['folder'])
-                if read(first).get('id') == held['id'] and not os.path.samefile(first, directory):
-                    held = {}
-            except OSError:
-                pass                            # (its drive is away, or not a folder of this device's: moved, as far as is known)
+        if sys.platform != 'ios':
+            held = {}
         made = dict(id=held.get('id') or uuid.uuid4().hex, folder=str(directory))
         temporary = directory / f'.library-id-{uuid.uuid4().hex}'
         try:
@@ -543,22 +540,15 @@ def restore_bundle(directory, path, game, into=None):
         stage = Path(tempfile.mkdtemp(prefix='.restore-', dir=directory))
         try:
             _unpack(bundle, _places(members, into), stage, manifest.get('mtimes'))
-            old = stage / '.old'
-            old.mkdir()
-            try:
-                for name in FOLDERS + FILES:
-                    if (directory / name).exists():
-                        (directory / name).replace(old / name)
-                for name in FOLDERS + FILES:
-                    if (stage / name).exists():
-                        (stage / name).replace(directory / name)
-            except BaseException:
-                # Put the library's own progress back before the stage (and `old` in it) is removed.
-                for name in FOLDERS + FILES:
-                    if (old / name).exists():
-                        _remove(directory / name)
-                        (old / name).replace(directory / name)
-                raise
+            # (the new in before the old go: ended in between, the library had neither; audit WIP-8. The undo chains, which
+            # no bundle has, are of the games replaced.)
+            _swap_in(directory, stage, {name for name, _ in progress_files(stage)}, lambda name: True)
+            for chain in (directory / 'saves').glob('*.shs-undo'):
+                shutil.rmtree(chain, ignore_errors=True)
+            for name in FOLDERS:                    # (nor a folder that holds nothing now)
+                for folder in [*(p for p in (directory / name).glob('*') if p.is_dir()), directory / name]:
+                    if folder.is_dir() and not any(folder.iterdir()):
+                        folder.rmdir()
         finally:
             shutil.rmtree(stage, ignore_errors=True)
         _take_mini_games(directory, bundle, merge=False)

@@ -889,6 +889,26 @@ class LibraryActionTests(unittest.TestCase):
         app.library.remove_episodes.assert_not_called()
         self.assertTrue((app.library.directory / 'saves' / 'n.shs-auto.json').exists())
 
+    def test_backups_before_a_sync_are_kept_to_ten_and_the_one_being_restored_stays(self):
+        # Audit FX3-6: drop_old_backups had a test of its own, and none that the app asks it, nor names what it restores.
+        import datetime as clock
+        app = self.episode_app()
+        app.library.game_id = 'shs'
+        backups = self.root / 'backups'
+        app.backup_folder = lambda: backups
+        start, tick = clock.datetime(2026, 12, 30, 9), iter(range(99))
+
+        class Clock(clock.datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return start + clock.timedelta(minutes=next(tick))
+        with patch('datetime.datetime', Clock), patch('exp_runtime.progress_bundle.datetime', Clock):
+            made = [app.back_up_progress(app.library, app.player_data(), note='before sync')[0] for _ in range(12)]
+            self.assertEqual({p for p in backups.iterdir()}, set(made[-10:]))
+            oldest = made[-10]
+            app._restore(app.library, oldest, app.player_data())
+            self.assertTrue(oldest.is_file())
+
     def test_a_chosen_folder_takes_backups_and_exports_and_restore_still_finds_the_default_ones(self):
         from exp_runtime.settings import AppSettings
         app = self.episode_app()

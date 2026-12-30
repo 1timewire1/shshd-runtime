@@ -21,7 +21,7 @@ from .launcher import default_library, remember_library
 from .dialogue_animation import TEXT_ANIMATIONS
 from .text_size import SIZES as TEXT_SIZES
 from .reading import read_patiently
-from .runtime import FileInUse, SaveError, Session, read_packed_save
+from .runtime import FileInUse, SaveError, Session, read_packed_save, save_stamp
 from .process import RuntimeProcess
 from .menu_assets import MenuFont, MenuStrings
 from .ui_assets import Rect
@@ -134,6 +134,8 @@ def _is_bool(value):
 
 
 # player.json's options whose damage is counted (the others are checked as they're read, and just left at their defaults)
+# ...and its records: one of another kind reads as empty, and the next save writes over it (audit FXD-2)
+RECORD_KINDS = dict(finished=list, trophies=list, chapter_trophies=dict, played=dict, read_lines=dict, favorites=dict)
 PLAYER_FILE_CHECKS = dict({key: _is_bool for key in (
     'music', 'sound', 'choice_hints', 'skip_minigames', 'skip_ad_intros', 'skip_upsell_intros', 'autoplay',
     'disable_choice_timer', 'vibration')},
@@ -486,6 +488,10 @@ class MenuState:
                 # was refused, its names, trophies and finished marks with it).
                 for key, good in PLAYER_FILE_CHECKS.items():
                     if key in data and not good(data[key]):
+                        del data[key]
+                        left_out += 1
+                for key, kind in RECORD_KINDS.items():
+                    if key in data and not isinstance(data[key], kind):
                         del data[key]
                         left_out += 1
                 self.music, self.sound = data.get('music', self.music), data.get('sound', self.sound)
@@ -884,7 +890,12 @@ class MenuState:
 
     def resume_path(self, episode):
         paths = [self.save_path(episode, automatic=auto) for auto in (True, False)]     # (dated alike: the autosave)
-        path = max((p for p in paths if p.is_file()), key=lambda p: p.stat().st_mtime_ns, default=None)
+        paths = [p for p in paths if p.is_file()]
+        stamps = [save_stamp(p) for p in paths] if len(paths) == 2 else []
+        if stamps and None not in stamps:
+            path = paths[stamps[1] > stamps[0]]
+        else:
+            path = max(paths, key=lambda p: p.stat().st_mtime_ns, default=None)
         if path is not None:
             try:
                 stat = path.stat()

@@ -112,6 +112,17 @@ def library_locations():
     return locations
 
 
+def locations_unread():
+    """Whether launcher.json is there but can't be read just now: a library kept in a folder of its own isn't found then."""
+    try:
+        read_patiently(user_data_directory() / 'launcher.json')
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return True
+    return False
+
+
 def default_library(game='shs') -> Path:
     if game not in GAMES:
         raise ValueError(f'Unknown game: {game}')

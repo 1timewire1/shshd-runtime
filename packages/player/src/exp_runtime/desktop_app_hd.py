@@ -1012,22 +1012,29 @@ class AllEpisodesList:
 
     def __init__(self, app, card):
         from .all_episodes import SHORT, AllEpisodesModel, Source, own_dates, own_reading
-        from .content import ContentLibrary
+        from .content import ContentError, ContentLibrary
         from .episode_picker import PickerModel
         from .episode_sorting import BY_GAME
         from .game_chooser import addon_packs, air_dates, episode_groups, game_list_rows, is_addon_episode, library_games
         from .menu import MenuState
         self.app = app
-        self.libraries, self.states, sources = {}, {}, []
+        self.libraries, self.states, sources, unread = {}, {}, [], []
         try:
             for base in ('shs', 'cod'):
                 path = app.library_path(base)
                 if not (path / 'library.json').is_file():
                     continue
-                library = ContentLibrary(path, remember_checks=True)
-                self.libraries[base] = library
+                try:
+                    library = self.libraries[base] = ContentLibrary(path, remember_checks=True)
+                    state = self.states[base] = MenuState(library, shared=app.settings)
+                except (ContentError, OSError, ValueError) as error:
+                    # (one game that can't be opened just now: the other's episodes are listed all the same)
+                    logging.warning('All Episodes: %s not listed: %s', base, error)
+                    if base in self.libraries:
+                        self.libraries.pop(base).close()
+                    unread.append((GAMES[base].TITLE, error))
+                    continue
                 library.ch_dialogue = getattr(getattr(app, 'state', None), 'ch_dialogue', 'auto')
-                state = self.states[base] = MenuState(library, shared=app.settings)
                 packs = addon_packs(base)
                 own = (lambda packs: lambda record: not is_addon_episode(record, packs))(packs)
                 if base == 'cod':
@@ -1050,7 +1057,9 @@ class AllEpisodesList:
                     if model.records:
                         sources.append(Source(game['key'], game['title'], game['short'], model, model.airdates))
             if not sources:
-                raise OSError('No game is set up yet.')
+                raise unread[0][1] if unread else OSError('No game is set up yet.')
+            if unread:
+                app.message = f"{unread[0][0]} can't be opened right now, so its episodes aren't listed."
             self.sources = sources
             first = next(iter(self.libraries.values()))
             for source in sources:          # (an info card's Last played and Lines seen, as the game's own list binds them)

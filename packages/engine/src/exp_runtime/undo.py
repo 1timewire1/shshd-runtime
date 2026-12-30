@@ -306,7 +306,18 @@ class UndoChain:
         target, dropped = self._target(session)
         if target is None:
             return None
-        restored = self._load(session, target)
+        restored = None
+        for target in [n for n in reversed(self.numbers()) if n <= target]:
+            try:
+                restored = self._load(session, target)
+                break
+            except FileInUse:
+                raise
+            except SaveError as error:      # (a damaged one: the one before it, or every Undo stopped here; audit FXD-4)
+                fault = error
+                logging.warning('Undo: a save could not be read, so the one before it is next: %s', error)
+        if restored is None:
+            raise fault
         for number in dropped + [n for n in self.numbers() if n > target]:
             self._path(number).unlink(missing_ok=True)
         self._known = self._points = None

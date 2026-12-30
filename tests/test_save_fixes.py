@@ -17,6 +17,7 @@ from exp_runtime.dtview_faceplace import DTView
 from exp_runtime.menu import SPARE_COPIES, MenuState
 from exp_runtime.replays import ReplayStore
 from exp_runtime.runtime import SaveError, Session, read_packed_save
+from exp_runtime.shs.word_grid import GridTransition
 from exp_runtime.undo import UndoChain
 from exp_runtime.vm import VMError
 from test_content import FAKE_NATIVE, archive, make_apk, metadata
@@ -74,6 +75,13 @@ class MinigameClocks(unittest.TestCase):
                     if grid.phase in (5, 7) and grid.phase not in phases:
                         phases.add(grid.phase)
                         self.assertEqual(again(session).engine.word_grid.phase, grid.phase)
+                        # (as v1.2.2 wrote it, a next board coming in under "Time's up": audit TEST-10)
+                        grid.transition = GridTransition(grid.problem, grid.board.copy(), grid.starts.copy(), grid.tutorial)
+                        with self.assertRaisesRegex(ValueError, 'Invalid departing grid'):
+                            grid.validate()
+                        older = again(session)
+                        self.assertEqual((older.engine.word_grid.phase, older.engine.word_grid.transition), (grid.phase, None))
+                        grid.transition = None
                 self.assertEqual(phases, {5, 7})
 
 
@@ -180,10 +188,12 @@ class StoryTree(unittest.TestCase):
 
 class Names(unittest.TestCase):
     def test_a_line_naming_a_player_never_stored_loads_with_the_corrections_switch_either_way(self):
-        words, (line,) = text_words('Hi, $USR.')
-        for saved in (True, False):
-            with self.subTest(saved=saved):
-                session = Session(Resources(program(*host_call(13, line, 0), 0x33, words=words)))
+        words, (name, line) = text_words('Ann', 'Hi, $USR.')
+        # (a named line's text is checked as it loads, an ordinary one's isn't: audit FXD-8)
+        for saved, call in ((True, host_call(13, line, 0)), (False, host_call(13, line, 0)),
+                            (True, host_call(15, name, line)), (False, host_call(15, name, line))):
+            with self.subTest(saved=saved, call=len(call)):
+                session = Session(Resources(program(*call, 0x33, words=words)))
                 session.engine.corrections_on = saved
                 session.advance()
                 real = Session._set_corrections
@@ -192,7 +202,7 @@ class Names(unittest.TestCase):
                     real(self)
                     self.engine.corrections_on = not saved
                 with patch.object(Session, '_set_corrections', other):
-                    self.assertEqual(again(session).pending.name, 'dialogue')
+                    self.assertEqual(again(session).pending.name, session.pending.name)
 
 
 class Counts(unittest.TestCase):
@@ -334,9 +344,11 @@ class InALibrary(unittest.TestCase):
     @unittest.skipUnless(importlib.util.find_spec('pygame'), 'desktop extra is not installed')
     def test_a_damaged_autosave_opens_the_newest_other_copy_and_says_so(self):
         # Audit WIP-9 (owner, 2026-12-29): the story began again with an hour-old good save beside it.
-        for kind in ('save', 'undo', 'scene'):
+        # ('undo alone': an episode without a Decision Tree, never saved with Save Progress; audit TEST-17)
+        for kind in ('save', 'undo', 'scene', 'undo alone'):
             with self.subTest(kind=kind):
-                library = self.forks(tree=True)
+                library = self.forks(tree=kind != 'undo alone')
+                kind = kind.split()[0]
                 app = self.app(library)
                 self.addCleanup(setattr, app, 'library', None)
                 session = app.game.session
@@ -360,6 +372,28 @@ class InALibrary(unittest.TestCase):
                 self.assertEqual(app.game.message if app.game.notice_stack is None else '', SPARE_COPIES[kind])
                 self.assertTrue(autosave.with_name(autosave.name + '.corrupt').exists())
                 self.assertIsNotNone(Session.load(library.open_episode(app.selected), autosave).pending)
+
+    def test_continue_opens_the_later_of_two_saves_in_a_folder_copied_without_its_dates(self):
+        library = self.forks()                                          # (audit WIP-10)
+        state = MenuState(library)
+        session = state.session(state.selected)
+        session.advance()
+        auto, slot = (state.save_path(state.selected, automatic=auto) for auto in (True, False))
+        for first, then in ((slot, auto), (auto, slot)):
+            with patch('exp_runtime.runtime.time.time_ns', side_effect=(2 * 10 ** 18, 10 ** 18)):    # (the clock set back)
+                session.save(first)
+                session.save(then)
+            self.assertIsNotNone(Session.load(library.open_episode(state.selected), then).pending)
+            for at, path in ((2e9, first), (1e9, then)):                # (the copy's dates the wrong way round)
+                os.utime(path, (at, at))
+            self.assertEqual(MenuState(library).resume_path(state.selected), then)
+        plain = json.loads(slot.read_text(encoding='utf-8'))            # (one of an earlier version's: by their dates)
+        del plain['saved_at']
+        slot.write_text(json.dumps(plain), encoding='utf-8')
+        for at in (3e9, 1e9):
+            os.utime(slot, (at, at))
+            os.utime(auto, (2e9, 2e9))
+            self.assertEqual(MenuState(library).resume_path(state.selected), slot if at == 3e9 else auto)
 
     @unittest.skipUnless(importlib.util.find_spec('pygame'), 'desktop extra is not installed')
     def test_a_damaged_autosave_opens_the_furthest_copy_of_the_playthrough_whatever_the_dates(self):

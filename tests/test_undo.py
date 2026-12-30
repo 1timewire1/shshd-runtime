@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from exp_runtime.runtime import Session
+from exp_runtime.runtime import SaveError, Session
 from exp_runtime.undo import UndoChain, clear, directory, is_stop
 from test_runtime import Resources, answer_screen, host_call, text_words
 from test_vm import program
@@ -196,6 +196,22 @@ class UndoTests(unittest.TestCase):
         self.chain.record(self.session)
         (root / 'saves' / 'x.shs-auto.json').write_text('{}', encoding='utf-8')
         self.assertEqual([name for name, _ in progress_files(root)], ['saves/x.shs-auto.json'])
+
+
+    def test_a_damaged_save_is_passed_over(self):
+        session = self.play(3, 0, stop_at=2)                            # (audit FXD-4)
+        numbers = self.chain.numbers()
+        self.assertEqual(len(numbers), 3)
+        self.chain._path(numbers[1]).write_bytes(b'not a save')
+        with self.assertLogs(level='WARNING'):
+            back = self.chain.undo(session)
+        self.assertEqual(len(back.history), 0)
+        self.assertEqual(self.chain.numbers(), numbers[:1])
+        session = self.play(3, 0, stop_at=2)
+        for number in self.chain.numbers():
+            self.chain._path(number).write_bytes(b'not a save')
+        with self.assertLogs(level='WARNING'), self.assertRaises(SaveError):
+            self.chain.undo(session)
 
 
 class UndoInThePlayer(unittest.TestCase):
