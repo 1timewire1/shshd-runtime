@@ -282,7 +282,11 @@ class ChoiceRenderer:
         picked = (len(getattr(getattr(session, 'real_session', session), 'read_lines', None) or ())
                   if self.show_picked or self.show_unseen else -1)
         self.text_scale = self.scale_for(session, details, game)
-        key = serial_of(session), session.scene, session.vm.steps_executed, game.round if game else None, picked, self.text_scale
+        # (last, what the choice on show can have changed under it, the pause menu's Text Size and Disable Choice Timer: laid
+        # out again, but not faded in again. The switch left the choice as it was, and the classic look's clock then stopped
+        # the story: audit SCR-1, 2026-12-30)
+        key = (serial_of(session), session.scene, session.vm.steps_executed, game.round if game else None, picked,
+               (self.text_scale, details.get('timeout_ms') or 0, len(details.get('options') or ())))
         if game:
             details = dict(details, options=game.options, enabled=[True] * len(game.options), minigame=True)
         if key != self.cached_key:
@@ -316,7 +320,7 @@ class ChoiceRenderer:
             # its age (2026-11-18: a saved game's 3:4 screenshot at 9:20 drew the choice faded out, and so did the frame after).
             previous = self.cached_key if self.cached_key is not None else self.__dict__.pop('rescaled_key', None)
             if previous is not None and previous[:-1] == key[:-1]:
-                previous = key              # (Text Size changed under it: the same choice)
+                previous = key              # (Text Size or the timer's switch changed under it: the same choice)
             if key != previous and (game is None or previous is None or previous[0] != key[0] or previous[3] is None):
                 self.age_ms = 0          # a new choice (or the quiz's first deal): it fades in, its labels fly on again
             self.cached_key = key

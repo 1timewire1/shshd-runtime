@@ -271,6 +271,23 @@ class ChoiceTimerRenderTests(unittest.TestCase):
         renderer.layout = layout
         return renderer
 
+    def test_disable_choice_timer_switched_under_a_timed_choice_lays_it_out_again(self):
+        # (audit SCR-1, 2026-12-30: its page was kept, so the classic look's clock divided None and stopped the story, no look
+        # showed "Let the Timer Run Out", and switched off again the time ran out unseen)
+        import pygame
+        from exp_runtime.desktop import _UntimedChoice
+        session = Session(timed_resources(timeout=2000)); session.advance(); session.tick(500)
+        renderer, target = self.renderer(), pygame.Surface((320, 480))
+        untimed = _UntimedChoice(session)
+        shown = []
+        for source in (session, untimed, session):
+            renderer.age_ms = 900
+            page = renderer.draw(target, source)[0]
+            shown.append((len(page.rows), page.timer_panel is not None, renderer.age_ms))
+            self.assertIs(renderer.page(source), page)
+        # (a new choice's first page starts its fade-in; the switch's don't)
+        self.assertEqual(shown, [(3, True, 0), (4, False, 900), (3, True, 900)])
+
     @unittest.skip("exp-runtime's iPhone choice entrance fade (SHSUIMenu::internalTransitionOn); not ported to this fork's choice renderer yet")
     @unittest.skip("exp-runtime's iPhone choice entrance fade (SHSUIMenu::internalTransitionOn); not ported to this fork's choice renderer yet")
     def test_ipa_choice_fades_over_background_and_restores_mid_entrance(self):
