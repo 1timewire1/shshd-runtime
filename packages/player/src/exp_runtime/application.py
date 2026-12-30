@@ -5480,7 +5480,8 @@ class Application:
             episodes = [p for p in paths if p not in ipas + apks]
             self.job_kind = 'library'
             self.job = self.executor.submit(import_game, source, episodes, self.directory,
-                                            music_apk=music_apk, game=self.selected_game, progress=self.report_progress)
+                                            music_apk=music_apk, game=self.selected_game, progress=self.report_progress,
+                                            leftovers=True)     # (of a library deleted here: audit WIP-12)
         elif any(p.suffix.lower() == '.apk' for p in paths):
             if len(paths) != 1:
                 raise ContentError('Add one music APK at a time; add episode files separately.')

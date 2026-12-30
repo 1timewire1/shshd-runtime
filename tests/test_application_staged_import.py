@@ -51,6 +51,18 @@ class StagedImportOnStartupTests(unittest.TestCase):
             self.wait_for_import(app)
             self.assertTrue((self.root / 'library' / 'library.json').is_file())
 
+    def test_a_game_goes_into_the_folder_a_deleted_library_left(self):
+        from exp_runtime.application import Application
+        make_apk(self.root / 'game.apk', archive({1: metadata(), 25001: program(0x33).to_bytes()}))
+        library = self.root / 'library'
+        library.mkdir()
+        (library / '.DS_Store').write_bytes(b'left behind')
+        app = Application(library, audio=False, settings_path=scratch_settings(self))
+        app.import_paths([self.root / 'game.apk'])
+        app.job.result(timeout=5)
+        self.assertTrue((library / 'library.json').is_file())
+        self.assertEqual((library / '.DS_Store').read_bytes(), b'left behind')
+
     def test_add_ons_chosen_where_a_game_is_wanted_say_how_to_add_them(self):
         from exp_runtime.application import Application
         addon = self.root / 'Addon.exp'
