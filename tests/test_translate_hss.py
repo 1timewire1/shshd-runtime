@@ -233,6 +233,26 @@ class TranslateTests(unittest.TestCase):
     def translate(self, chain):
         return hss.translate(self.game, chain, keys=self.keys, art=False)
 
+    def test_a_paid_answers_price_in_rings_is_left_out(self):
+        # audit TRN-8: two answers showed it. Another of the game's marks stops the build.
+        from unittest import mock
+        for answer, stops in (('[rings:15]Run.', False), (' [rings:10] Run.', False), ('[gems:3]Run.', True)):
+            scripts = dict(SCRIPTS, **{'one.lua': SCRIPTS['one.lua'].replace('"Run.|Stay."', f'"{answer}|Stay."')})
+            self.game = FakeGame()                                  # (it keeps the scripts it has read)
+            with self.subTest(answer), mock.patch.dict(SCRIPTS, scripts):
+                if stops:
+                    with self.assertRaisesRegex(hss.TranslateError, 'a mark of the game'):
+                        self.translate('one')
+                else:
+                    options = [[o['text'] if isinstance(o, dict) else o.text for o in n.options]
+                               for n in self.translate('one')[0].nodes if n.text == 'What now?']
+                    self.assertEqual(options, [['Run.', 'Stay.']])
+
+    def test_a_scene_missing_from_its_script_is_told_from_the_ones_that_never_were(self):
+        report = dict(missing=['intro_autumn_4', 'outro_x'])                     # audit TRN-7
+        self.assertEqual(hss.unknown_missing('sec_autumn', report), ['outro_x'])
+        self.assertEqual(hss.unknown_missing('one', report), ['intro_autumn_4', 'outro_x'])
+
     def test_a_chain_opens_with_the_setup_and_plays_its_quests_in_order(self):
         project, report = self.translate('one')
         self.assertEqual(project.title, 'Big News')

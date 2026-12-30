@@ -316,6 +316,22 @@ def bubble_round_spec(node):
     return spec
 
 
+# A paid answer's price in rings, in front of its label ("[rings:15]Step out"): every answer is free here, and two showed it
+# (audit TRN-8). The game's only mark in brackets; another would stop the build.
+RING_PRICE = re.compile(r'^\s*\[rings:\d+\]\s*')
+GAME_MARK = re.compile(r'\[\w+:')
+# The scenes quests name that the game has no script for (27 chapter intros, and one of Autumn's): any other one missing
+# is a script cut short or a scene the translator stopped finding, and stops build-all (audit TRN-7).
+MISSING_SCENES = Path(__file__).with_name('hss_missing.json')
+
+
+def unknown_missing(chain, report, known=None):
+    """The scenes `chain`'s quests name that weren't found and aren't in MISSING_SCENES."""
+    if known is None:
+        known = json.loads(MISSING_SCENES.read_text(encoding='utf-8'))
+    return [name for name in report['missing'] if name not in known.get(chain, ())]
+
+
 @dataclass
 class Game:
     """A High School Story (or Hollywood U) APK's extracted folder: its config's chains and cast, its scripts and renders;
@@ -1258,6 +1274,10 @@ class Builder:
                if episode.scene is not None and episode.staging else {})
         # (a typo in a menu's prompt or answers, which `fix` can't reach: the scene's "menu_fix"; 2026-12-05, "Viking
         # Bearseker" in Building the Clan's quiz)
+        answers = [RING_PRICE.sub('', answer) for answer in answers]
+        for shown in (title, *answers):
+            if GAME_MARK.search(shown):
+                raise TranslateError(f'a mark of the game\'s in a menu: {shown!r}')
         for wrong, right in (cue.get('menu_fix') or {}).items():
             title, answers = title.replace(wrong, right), [a.replace(wrong, right) for a in answers]
         taken = (cue.get('menu_take') or {}).get(title)
@@ -3638,7 +3658,11 @@ def main(argv=None):
         folder.mkdir(parents=True, exist_ok=True)
         keys = StoreKeys.load()
         for e in episodes:
-            project, _ = translate(game, e['chain'], e['episode'], keys=keys)
+            project, report = translate(game, e['chain'], e['episode'], keys=keys)
+            if lost := unknown_missing(e['chain'], report):
+                raise TranslateError(f'{e["chain"]}: no script for {", ".join(lost)} (hss_missing.json lists the known ones)')
+            if report['dropped']:
+                print(f'{e["chain"]}: {len(report["dropped"])} tutorial notes left out')
             corrected(project, e['chain'])
             (folder / f'{e["episode"]:03d}_{e["chain"]}.exp').write_bytes(compile_project(project))
         print(f'wrote {len(episodes)} episodes to {folder}')
