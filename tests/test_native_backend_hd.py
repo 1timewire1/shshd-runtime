@@ -202,6 +202,34 @@ class DrawingTests(unittest.TestCase):
             with Image.open(png) as image:
                 self.assertEqual(image.getpixel((2, 1)), (10, 200, 30, 255))
 
+    def test_a_jpeg_goes_to_the_host_as_the_file_it_is(self):
+        # (audit speed I-5: re-encoded as a PNG, a tile took 4.5 ms and ten times the room)
+        import base64
+        picture = Image.effect_noise((60, 80), 40).convert('RGB')
+
+        def coded(**options):
+            stream = BytesIO()
+            picture.save(stream, 'JPEG', **options)
+            return stream.getvalue()
+        plain = coded()
+        api = drawing.ImageAPI(None)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'tile.jpg'
+            path.write_bytes(plain)
+            for source in (path, str(path), BytesIO(plain)):
+                loaded = api.load(source)
+                self.assertEqual(base64.b64decode(loaded.snapshot().record()['png']), plain)
+                self.assertTrue(loaded.opaque)
+                self.assertEqual(loaded.get_size(), (60, 80))
+        exif = Image.Exif()
+        exif[0x0112] = 6
+        for odd in (coded(icc_profile=b'a profile'), coded(exif=exif.tobytes())):     # (as Python reads it, not the host)
+            sent = base64.b64decode(api.load(BytesIO(odd)).snapshot().record()['png'])
+            self.assertTrue(sent.startswith(b'\x89PNG'))
+        changed = api.load(BytesIO(plain))
+        changed.fill((1, 2, 3), (0, 0, 4, 4))                       # drawn on: no longer the file
+        self.assertNotIn('png', changed.snapshot().record())
+
     def test_system_faces_report_their_cap_height_and_descender(self):
         # vector_text reads these for a face it has no file for (iOS's system fonts).
         font = drawing.Fonts(FontHost()).Font('ArialMT', 100)

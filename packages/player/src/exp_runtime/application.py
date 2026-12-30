@@ -6110,7 +6110,7 @@ class Application:
         self._collect_menu_music()
         self._fade_menu_music()
         if self.app_screens is not None and not AppScreens.handles(self):
-            self.app_screens.last = None                # drawn elsewhere: an app screen comes back afresh
+            self.app_screens.let_go()                   # drawn elsewhere: an app screen comes back afresh
         if self.report is not None:
             self.render_report()
             return

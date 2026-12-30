@@ -241,11 +241,11 @@ class Surface:
         self.fill((0, 0, 0, 255 if self.opaque else 0))
 
     @classmethod
-    def from_pixels(cls, pixels):
+    def from_pixels(cls, pixels, opaque=None):
         result = cls(pixels.size, SRCALPHA)
         result._ops = []
         result._node = Node(pixels.size, pixels=pixels.convert('RGBA'))
-        result.opaque = result._node.pixels.getextrema()[3] == (255, 255)
+        result.opaque = opaque or result._node.pixels.getextrema()[3] == (255, 255)
         return result
 
     @classmethod
@@ -1016,7 +1016,20 @@ class ImageAPI:
     def load(source, namehint=''):
         try:
             with Image.open(source) as image:
-                return Surface.from_pixels(image.convert('RGBA'))
+                plain = (image.format == 'JPEG' and image.mode in ('RGB', 'L') and not image.info.get('icc_profile')
+                         and image.getexif().get(0x0112, 1) == 1)
+                result = Surface.from_pixels(image.convert('RGBA'), opaque=plain)
+            if plain:
+                # The host opens a JPEG as it does a PNG: sent as the file it is, a tenth of the PNG's size and none of its
+                # making (4.5 ms a tile; audit speed I-5). One with a colour profile or a turn is the picture as read here.
+                if hasattr(source, 'read'):
+                    source.seek(0)                          # (where Pillow reads it from)
+                    data = source.read()
+                else:
+                    with open(source, 'rb') as stream:
+                        data = stream.read()
+                result._node.encoded = base64.b64encode(data).decode('ascii')
+            return result
         except (OSError, ValueError) as error:
             raise DrawingError(str(error)) from error
 

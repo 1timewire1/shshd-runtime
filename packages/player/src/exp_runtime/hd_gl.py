@@ -15,7 +15,8 @@ image at (-pivot), so rotation and scale turn about the pivot. Positive angles
 turn clockwise on screen (the flip transform makes GL's counter-clockwise
 clockwise), as `desktop_football` already applies them.
 """
-from dataclasses import dataclass
+from collections import OrderedDict
+from dataclasses import dataclass, field
 from functools import lru_cache
 import math
 
@@ -117,6 +118,7 @@ class ImageFont:
     """A `CSImageFont`: an atlas sheet with CS glyph metrics."""
     font: AtlasFont
     sheet: pygame.Surface
+    lines: OrderedDict = field(default_factory=OrderedDict, repr=False, compare=False)     # `line_picture`'s
 
     @classmethod
     def load(cls, sheet_data, metrics_data):
@@ -140,6 +142,44 @@ class ImageFont:
 
     def text_height(self, lines):
         return self.font.text_height(lines)
+
+    LINES_KEPT = 64
+
+    def line_picture(self, text, x, monospace=None):
+        """`draw_line`'s letters as one picture and where its left edge goes, for a line drawn frame after frame: each letter
+        was a drawing of its own, and with two portraits the word grid's took the iPad past what its host draws on the GPU
+        (audit speed I-1). Kept by where each letter lands, so a line that moves keeps its picture; None for an empty one."""
+        at, places = x, []
+        for char in text:
+            glyph = self.font.glyph(char)
+            if glyph is not None and char != ' ':
+                places.append((glyph, round(at)))
+            at += self.font.char_width(char, monospace) + self.font.tracking
+        if not places:
+            return None
+        left = min(place for _, place in places)
+        key = tuple((glyph, place - left) for glyph, place in places)
+        picture = self.lines.get(key)
+        if picture is None:
+            width = max(place + glyph[2] for glyph, place in key)
+            size = width, self.font.height
+            if pygame.native():
+                picture = pygame.Surface(size, pygame.SRCALPHA)
+                for (gx, gy, gw), place in key:
+                    picture.blit(self.sheet.subsurface((gx, gy, gw, self.font.height)), (place, 0))
+            else:
+                # (by PIL: letters' soft edges overlap, and SDL's blend onto a part-clear picture isn't the one they get
+                # drawn one after another on the scene)
+                line = Image.new('RGBA', size)
+                for (gx, gy, gw), place in key:
+                    line.alpha_composite(to_pil(self.sheet.subsurface((gx, gy, gw, self.font.height)).copy()), (place, 0))
+                picture = pygame.image.frombytes(line.tobytes(), size, 'RGBA').convert_alpha()
+            self.lines[key] = picture
+            if len(self.lines) > self.LINES_KEPT:
+                self.lines.popitem(last=False)
+        else:
+            self.lines.move_to_end(key)
+        return picture, left
 
     def draw_line(self, canvas, text, x, y, alpha=1., monospace=None):
         """One line; `monospace` is a character whose advance every glyph shares
@@ -181,21 +221,29 @@ def to_pil(surface):
     return Image.frombytes('RGBA', surface.get_size(), pygame.image.tobytes(surface, 'RGBA'))
 
 
-def draw_quad(canvas, source, quad, alpha=1., resample=Image.Resampling.BILINEAR):
-    """`source` (a PIL RGBA image) projected onto the screen quad (TL, TR, BR, BL),
-    perspective-correct, as the GL cube faces are."""
+def quad_picture(source, quad, resample=Image.Resampling.BILINEAR):
+    """`source` (a PIL RGBA image) projected onto the screen quad (TL, TR, BR, BL), perspective-correct, as the GL cube
+    faces are: (the picture, its top-left corner), or None for a quad with no area."""
     xs, ys = [p[0] for p in quad], [p[1] for p in quad]
     left, top = math.floor(min(xs)), math.floor(min(ys))
     right, bottom = math.ceil(max(xs)), math.ceil(max(ys))
     width, height = right - left, bottom - top
     if width <= 0 or height <= 0 or width > 4000 or height > 4000:
-        return
+        return None
     local = [(x - left, y - top) for x, y in quad]
     coefficients = perspective_coefficients(local, source.size)
     if coefficients is None:
-        return
+        return None
     warped = source.transform((width, height), Image.Transform.PERSPECTIVE, coefficients, resample)
-    surface = pygame.image.frombytes(warped.tobytes(), (width, height), 'RGBA').convert_alpha()
+    return pygame.image.frombytes(warped.tobytes(), (width, height), 'RGBA').convert_alpha(), (left, top)
+
+
+def draw_quad(canvas, source, quad, alpha=1., resample=Image.Resampling.BILINEAR):
+    """`quad_picture` drawn on `canvas`."""
+    found = quad_picture(source, quad, resample)
+    if found is None:
+        return
+    surface, corner = found
     if alpha < 1:
         surface = faded(surface, round(255 * max(0., alpha)))
-    canvas.blit(surface, (left, top))
+    canvas.blit(surface, corner)

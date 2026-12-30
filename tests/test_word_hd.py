@@ -3,6 +3,7 @@ import importlib.util
 import os
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 
 @unittest.skipUnless(importlib.util.find_spec('pygame'), 'desktop extra is not installed')
@@ -319,6 +320,70 @@ class HdWordTests(unittest.TestCase):
         self.assertIs(atlas.scaled(1, False, (4, 4)), atlas.scaled(1, False, (4, 4)))
         self.assertIsNot(atlas.scaled(1, False, (4, 4)), atlas.scaled(1, True, (4, 4)))
         self.assertEqual(atlas.scaled(1, False, (4, 4)).get_size(), (4, 4))
+
+    def image_font(self):
+        """Three letters 6 wide with soft edges, set 5 apart: each overlaps the next, as the score's do."""
+        import pygame
+        from exp_runtime.hd_gl import ImageFont
+        sheet = pygame.Surface((18, 8), pygame.SRCALPHA).convert_alpha()
+        for i in range(18):
+            sheet.fill((200, 40 + 10 * i, 90, 90 if i % 6 in (0, 5) else 255), (i, 0, 1, 8))
+        glyphs = {c: (6 * i, 0, 6) for i, c in enumerate('abc')}
+        font = SimpleNamespace(height=8, tracking=-1, glyph=glyphs.get, char_width=lambda char, monospace=None: 6.25)
+        return ImageFont(font, sheet)
+
+    def test_a_kept_line_looks_like_its_letters_drawn_one_by_one(self):
+        # (audit speed I-1: a drawing a letter took the iPad's word grid past what its host draws on the GPU)
+        import pygame
+        font = self.image_font()
+        for x in (3, 3.5, 4.5, 7.8):
+            shown = []
+            for kept in (False, True):
+                canvas = pygame.Surface((60, 12)).convert()
+                canvas.fill((20, 60, 150))
+                if kept:
+                    picture, left = font.line_picture('ab cab', x)
+                    canvas.blit(picture, (left, 2))
+                else:
+                    font.draw_line(canvas, 'ab cab', x, 2)
+                shown.append(pygame.image.tobytes(canvas, 'RGB'))
+            self.assertLessEqual(max(abs(a - b) for a, b in zip(*shown)), 2, x)
+        self.assertIs(font.line_picture('abc', 5)[0], font.line_picture('abc', 25)[0])      # (moved, the same picture)
+        self.assertIsNone(font.line_picture('  ', 5))
+        for i in range(200):
+            font.line_picture('abc'[i % 3] * (i % 40 + 1), 0)
+        self.assertLessEqual(len(font.lines), font.LINES_KEPT)
+
+    def test_an_arrow_is_projected_once(self):
+        import pygame
+        from PIL import Image
+        renderer = self.module.HdWordRenderer.__new__(self.module.HdWordRenderer)
+        renderer.canvas = pygame.Surface((768, 1024), pygame.SRCALPHA)
+        renderer.atlas = lambda _id: SimpleNamespace(size=lambda frame: (40, 40))
+        renderer.face = lambda frame: Image.new('RGBA', (40, 40), (250, 120, 0, 255))
+        with patch.object(self.module, 'quad_picture', side_effect=self.module.quad_picture) as projected:
+            for _ in range(3):
+                renderer.arrow(self.problem(4, 4), False, 1, 1, 0)
+            renderer.arrow(self.problem(4, 4), True, 1, 1, 0)
+        self.assertEqual(projected.call_count, 2)
+        self.assertTrue(renderer.canvas.get_bounding_rect().width)
+
+    def test_a_hosts_shards_go_on_one_layer_and_land_where_they_would(self):
+        import pygame
+        module, shown, sizes = self.module, [], []
+        for native in (False, True):
+            renderer = module.HdWordRenderer.__new__(module.HdWordRenderer)
+            renderer.canvas = pygame.Surface((768, 1024), pygame.SRCALPHA)
+            renderer.atlas = lambda _id: SimpleNamespace(
+                draw=lambda canvas, frame, x, y, **_: (sizes.append(canvas.get_size()), canvas.fill((255, 0, 0), (x, y, 9, 9))))
+            shards = [SimpleNamespace(x=x, y=y, scale=1.2, angle=30, age=0) for x, y in ((101.4, 300), (161, 377.6), (755, 90))]
+            with patch.object(module.pygame, 'native', lambda: native):
+                renderer.draw_shards(shards)
+                renderer.draw_shards([])
+            shown.append(pygame.image.tobytes(renderer.canvas, 'RGBA'))
+        self.assertEqual(shown[0], shown[1])
+        self.assertEqual(set(sizes[:3]), {(768, 1024)})
+        self.assertLess(sizes[3][0] * sizes[3][1], 768 * 1024 / 2)
 
     def test_a_masked_portrait_is_made_once(self):
         import pygame

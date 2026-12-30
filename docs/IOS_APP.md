@@ -302,6 +302,11 @@ iPad mini 5 (2026-10-29, `shshd-runtime.log` frame summaries) measured:
 | Picker while scrolling | 6–27 ms | 30–75 ms | 3–9 Mpx, 0.4–0.8 MB of PNG |
 | Still screens | ~5 ms | ~0 ms | 0 |
 
+A canvas of over 64 operations is drawn whole on the CPU (`composeMaximumOps`), so a screen that redraws every frame has to
+stay under that: the HD word grid keeps each line of text and each arrow as one picture, and its flying shards on a layer of
+their own (2026-12-30: 67 to 128 operations before, 43 to 48 since). A JPEG file goes to the host as the file it is
+(`ImageAPI.load`), not re-encoded as a PNG, unless it has a colour profile or a turn.
+
 Drawing costs about 10 ms per megapixel. A busy frame draws two to three times
 the window's own area: every changed layer is rasterised into its own
 full-size bitmap and then composited into the frame. Busy screens therefore run

@@ -1388,6 +1388,7 @@ class AppScreens:
         drawn = picker.draw(backdrop=False)
         if drawn.get_size() == layer.get_size():
             return drawn            # (the page's layer itself: a second full-screen blend cost the g54 ~6 ms a frame)
+        layer.fill((0, 0, 0, 0))    # (clear_layer leaves it to this)
         layer.blit(drawn, (0, 0))
 
     def __init__(self, app=None):
@@ -1441,6 +1442,42 @@ class AppScreens:
             surface.blit(icon, ((size[0] - icon.get_width()) // 2, round((KIWI_Y + (height - FRAME[1]) / 2) * S)))
         return surface
 
+    # What a frame is drawn on, kept: a new frame-sized picture each frame was 8 to 13 ms of a page standing still at 2x, and
+    # 4.85 ms of All Episodes' on the g54 (audit speed I-4). A host's own backend makes and copies them for nothing.
+    _canvas = None
+    _layers = ()
+
+    def frame_canvas(self, backdrop):
+        """The frame's canvas with `backdrop` (which is opaque) on it."""
+        if pygame.native():
+            return backdrop.copy()
+        if self._canvas is None or self._canvas.get_size() != backdrop.get_size():
+            self._canvas = pygame.Surface(backdrop.get_size())
+        self._canvas.blit(backdrop, (0, 0))
+        return self._canvas
+
+    def clear_layer(self, size, screen):
+        """A clear layer for the page: one of those kept that no slide still shows. (A list hands on its own: not cleared for
+        it; the Mini-Games page keeps the one it's given.)"""
+        if pygame.native() or screen == 'minigames':
+            return pygame.Surface(size, pygame.SRCALPHA)
+        shown = [self.slide[1]] if self.slide is not None else []
+        if self.last is not None and self.last[0] != screen:
+            shown.append(self.last[1])
+        self._layers = tuple(layer for layer in self._layers if layer.get_size() == size)
+        layer = next((layer for layer in self._layers if not any(layer is other for other in shown)), None)
+        if layer is None:
+            layer = pygame.Surface(size, pygame.SRCALPHA)
+            self._layers += (layer,)
+        elif screen != 'choice':
+            layer.fill((0, 0, 0, 0))
+        return layer
+
+    def let_go(self):
+        """Another kind of screen is up: the next page comes afresh, and the frame-sized pictures go."""
+        self.last = self.slide = self._canvas = None
+        self._layers = ()
+
     def draw(self, app):
         """The screen and, over it, a busy / message / update card; returns the canvas."""
         self.card.pressed = app.pressed
@@ -1459,13 +1496,13 @@ class AppScreens:
         # The pages are drawn on a clear layer over a backdrop that stays put (owner, 2026-10-30): the gradient with the
         # kiwi, which only a card over it hides; a library's browser has its game's main menu there instead.
         canvas = ((self.game_backdrop(app) if screen == 'browser' else None)
-                  or self.backdrop(self.height, screen != 'choice').copy())
+                  or self.frame_canvas(self.backdrop(self.height, screen != 'choice')))
         if canvas.get_height() < round(self.height * S):
             # (A game's main menu still drawn at 3:4 behind the browser: centred on the gradient.)
-            whole = self.backdrop(self.height).copy()
+            whole = self.frame_canvas(self.backdrop(self.height))
             whole.blit(canvas, (0, round(self.dy * S)))
             canvas = whole
-        layer = pygame.Surface(canvas.get_size(), pygame.SRCALPHA)
+        layer = self.clear_layer(canvas.get_size(), screen)
         lifted, self.lift = self.lift, 0
         self.row_area = None                            # (draw_games sets it while the chooser shows)
         if screen == 'games' and (self.last is None or self.last[0] != 'games'):

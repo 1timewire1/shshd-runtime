@@ -734,7 +734,12 @@ class HdEpisodeList(SearchableList, HdEpisodePicker):
                    self.TITLE_COLOR, dark_mode.on())
             kept = self.__dict__.get('_clear_base')
             if kept is not None and kept[0] == key:
-                self.see_through = kept[1].copy()
+                own = getattr(self, 'see_through', None)
+                if own is None or own is kept[1] or own.get_size() != kept[1].get_size() or pygame.native():
+                    self.see_through = kept[1].copy()
+                else:
+                    # (into the same layer, not a new one each frame: audit speed I-4. The kept one doesn't blend: _clear_base)
+                    own.blit(kept[1], (0, 0))
                 return self.see_through
         layer = self.begin_layer(backdrop, dim=dim)
         if self.card is not None:
@@ -757,6 +762,8 @@ class HdEpisodeList(SearchableList, HdEpisodePicker):
                 self._base = (key, layer.copy())
             else:
                 self._clear_base = (key, layer.copy())
+                if not pygame.native():
+                    self._clear_base[1].set_alpha(None)         # (copied in whole, clear parts and all)
         return layer
 
     def draw(self, *, backdrop=True):

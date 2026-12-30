@@ -5,6 +5,7 @@ from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 os.environ.setdefault('SDL_VIDEODRIVER', 'dummy')
 import pygame
@@ -275,6 +276,25 @@ class AppScreenTests(unittest.TestCase):
         self.screens.draw(app(self.root, screen='bulk'))
         self.assertIsNotNone(self.screens.slide)
         self.assertEqual(self.screens.buttons, [])
+
+    def test_a_page_is_drawn_on_the_frames_kept_and_looks_the_same(self):
+        # (audit speed I-4: a new canvas and clear layer each frame was most of a page standing still)
+        from exp_runtime.desktop_app_hd import AppScreens
+        clock = [100.]
+        with patch('exp_runtime.desktop_app_hd.time.monotonic', lambda: clock[0]):
+            kept, seen = self.screens, set()
+            fresh = AppScreens()
+            steps = [('games', .5), ('bulk', .05), ('bulk', .05), ('games', .05), ('bulk', .05), ('bulk', 1.), ('bulk', .1)]
+            for screen, passed in steps:                    # (pages changed in the middle of a slide too)
+                fresh._canvas, fresh._layers = None, ()     # what it drew on before is never drawn on again
+                shown = [pygame.image.tobytes(s.draw(app(self.root, screen=screen)), 'RGB') for s in (kept, fresh)]
+                self.assertEqual(shown[0], shown[1], (screen, clock[0]))
+                seen.add(id(kept._canvas))
+                clock[0] += passed
+        self.assertEqual(len(seen), 1)
+        self.assertLessEqual(len(kept._layers), 3)
+        kept.let_go()
+        self.assertEqual((kept._canvas, kept._layers, kept.last, kept.slide), (None, (), None, None))
 
     def test_the_choosers_options_change_the_shared_settings_and_reset_them(self):
         from unittest.mock import Mock

@@ -24,7 +24,7 @@ from PIL import Image
 from .graphics import faded, opaque
 from .shs.grid_layout import clamp, ease
 from .desktop_football_hd import HdStrings
-from .hd_gl import GLAtlas, ImageFont, draw_quad, to_pil
+from .hd_gl import GLAtlas, ImageFont, draw_quad, quad_picture, to_pil
 from .menu import MenuStrings
 
 FRAME = (768, 1024)
@@ -276,7 +276,15 @@ class HdWordRenderer:
             x -= width
         elif center:
             x -= width / 2
-        font.draw_line(self.canvas, text, x, y, alpha, monospace)
+        if alpha < 1 and not pygame.native():
+            font.draw_line(self.canvas, text, x, y, alpha, monospace)       # (each letter fades, as it always has)
+            return
+        line = font.line_picture(text, x, monospace)
+        if line is not None:
+            picture, left = line
+            if alpha < 1:
+                picture = faded(picture.copy(), round(255 * alpha))
+            self.canvas.blit(picture, (left, round(y)))
 
     # -- backdrop -------------------------------------------------------
     @lru_cache(maxsize=4)
@@ -530,11 +538,7 @@ class HdWordRenderer:
         return project(p.width, p.height, col * (CUBE + GAP) + CUBE / 2, row * (CUBE + GAP) + CUBE / 2, -DEPTH / 2)
 
     def draw_effects(self, state):
-        atlas = self.atlas(ATLAS)
-        for shard in state.shards:
-            frame = SHARD_FRAME + int(shard.age / 1000 * 12) % 16
-            atlas.draw(self.canvas, frame, round(shard.x), round(shard.y), sx=shard.scale, angle=shard.angle,
-                       pivot=(26, 21))
+        self.draw_shards(state.shards)
         if ui_motion.reduced():
             # Limited Animations: no shards or flight; the found word's points wait beside the score until counted
             waiting = state.pending + sum(value for value, _, _ in state.flying)
@@ -861,14 +865,43 @@ class HdWordRenderer:
         quad = [project(p.width, p.height, x + dx, y + dy, 0) for dx, dy in ((0, 0), (CUBE, 0), (CUBE, CUBE), (0, CUBE))]
         pygame.draw.polygon(self.canvas, (255, 255, 255), quad, max(2, round(self.canvas.get_width() / 256)))
 
+    SHARD_REACH = 48                    # canvas pixels from a shard's place its picture stays within, at scale 1
+
+    def draw_shards(self, shards):
+        """The flying shards. On a host's own backend (the iPad) they go on one layer of their own first: eight a cube took
+        the canvas past what the host draws on the GPU (audit speed I-1)."""
+        atlas, target, dx, dy = self.atlas(ATLAS), self.canvas, 0, 0
+        if shards and pygame.native():
+            around = [(round(s.x), round(s.y), math.ceil(self.SHARD_REACH * s.scale)) for s in shards]
+            left, top = min(x - r for x, _, r in around), min(y - r for _, y, r in around)
+            box = pygame.Rect(left, top, max(x + r for x, _, r in around) - left, max(y + r for _, y, r in around) - top).clip(
+                self.canvas.get_rect())
+            if not box.width or not box.height:
+                return
+            box.x, box.y, box.width, box.height = box.x // 2 * 2, box.y // 2 * 2, box.width + 1, box.height + 1
+            dx, dy = box.topleft
+            target = pygame.Surface(box.size, pygame.SRCALPHA)
+        for shard in shards:
+            frame = SHARD_FRAME + int(shard.age / 1000 * 12) % 16
+            atlas.draw(target, frame, round(shard.x) - dx, round(shard.y) - dy, sx=shard.scale, angle=shard.angle, pivot=(26, 21))
+        if target is not self.canvas:
+            self.canvas.blit(target, (dx, dy))
+
     # -- arrows ---------------------------------------------------------
     DIRECTIONS = ((1, 0), (1, -1), (0, -1), (-1, -1), (-1, 0), (-1, 1), (0, 1), (1, 1))
     ORANGE_FRAMES = (8, 14, 15, 9, 10, 11, 12, 13)
 
     def arrow(self, p, hint, col, row, direction):
+        picture = self.arrow_picture(p.width, p.height, bool(hint), col, row, direction)
+        if picture is not None:
+            self.canvas.blit(*picture)
+
+    @lru_cache(maxsize=128)
+    def arrow_picture(self, width, height, hint, col, row, direction):
         """`draw3DArrow`: the arrow art on a quad centered between two cells, 50 units above
         the board (a hint's blue arrow is turned to point the way; the orange trace has art for
-        each direction, two of them mirrored)."""
+        each direction, two of them mirrored). Kept: projected anew each frame, it was half of a trace's work (audit speed
+        I-1)."""
         atlas = self.atlas(ATLAS)
         frame = BLUE_ARROW if hint else self.ORANGE_FRAMES[direction]
         fw, fh = atlas.size(frame)
@@ -881,8 +914,8 @@ class HdWordRenderer:
         corners = [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)]
         if not hint and direction in (1, 7):
             corners = [(-x, y) for x, y in corners]
-        quad = [project(p.width, p.height, cx + x * cos - y * sin, cy + x * sin + y * cos, 50) for x, y in corners]
-        draw_quad(self.canvas, self.face(frame), quad)
+        quad = [project(width, height, cx + x * cos - y * sin, cy + x * sin + y * cos, 50) for x, y in corners]
+        return quad_picture(self.face(frame), quad)
 
     def arrows(self, game, p):
         if p.show_hints:
