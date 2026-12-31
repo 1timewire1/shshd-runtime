@@ -10,6 +10,11 @@ episode starts, with nothing of how it ends. They were written for this app from
 store text. `SPLIT_DESCRIPTIONS` holds other text for the five stories whose file has a second one, shown once Split Packs has made that an
 episode of its own.
 
+`shs/addon_descriptions.py` has the add-on games' the same way, by the game's tag (`legacy`), then title: SHS '07, '08 and '11, New
+Rules, the Xbox 360 prototype and Surviving Hollywood. Claire Hart's cases carry their own (resource 8), and any other add-on can bring
+its episodes' in its manifest (`descriptions`, docs/ADDONS.md). Cause of Death's are in docs/COD_STORE.md. A Creator story shows only the
+one its author wrote, whatever its title.
+
 ## A file of others: `shs_mtxprods`
 
 A player can import a file whose descriptions take the place of the app's. It has the form of EA's store listing, read by the same code
@@ -30,7 +35,7 @@ There is no price or date: the card shows none, and the airdate is the app's own
   `shs_episodes` / `shshd_episodes`. A newer file replaces an older one.
 - **Kept as:** `content/<sha256>.json`, named by library.json's `descriptions` (CoD's is `store`: v1.2.2 refuses an SHS library that has one).
 - **Order:** an episode's own description (resource 8: a Creator's), then the file's, then the app's own. An episode the file leaves out
-  keeps the app's. Add-on games' episodes take neither.
+  keeps the app's. Add-on games' episodes and Creator stories never take the file's.
 
 ## Making one from the wiki
 

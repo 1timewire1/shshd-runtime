@@ -158,8 +158,9 @@ Volume One are imported automatically.
   (Bulk Import links it, or `shshd-tool add-hd-art`). Its store listing
   (`mtxprods`, from a 1.4.7 device backup) adds an info button to each episode
   with its store description and price; see [COD_STORE.md](docs/COD_STORE.md).
-  SHS's own was never preserved: its episodes have descriptions written for this
-  player, and a file of others can replace them; see [SHS_STORE.md](docs/SHS_STORE.md).
+  SHS's own was never preserved. Its episodes, the add-on games' and, without
+  the listing, Cause of Death's have descriptions written for this player, and a
+  file of others can replace SHS's; see [SHS_STORE.md](docs/SHS_STORE.md).
 - **More Games** (the main menu's fourth button; Switch Game in the menus
   without SHS HD) goes back to the game chooser, which lists SHS, Cause of
   Death and the add-on games (SHS '07, '08 and '11, New Rules, the Xbox 360

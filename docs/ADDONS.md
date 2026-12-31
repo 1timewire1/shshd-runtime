@@ -901,6 +901,7 @@ in `cod/profile.py`, the `chc` and `ch2` manifests), and are built-in in the sam
 | `skin` | a Story UI skin, in the Claire Hart skin's spec format (`ch_dialogue_skin.py`); your game starts on it ([below](#skins)) |
 | `rounds` | hidden-object rounds (below) |
 | `choice_marks` | Choice Hints' authored answers, by episode id (or `"pack:id"` for another pack your add-on serves): `{"12": [{"options": ["Yes!", "No."], "marks": {"0": "right", "1": "wrong"}}]}`, each question matched by its options (spaces trimmed) and by its `title` and `text` where given; `right`/`wrong` (or `better`/`worse`) show over the preview's hints for the answers named |
+| `descriptions` | Its episodes' info cards, by episode id: `{"12": "A line or two on where the story starts."}`. An episode's own description (the Creator's Description field) comes first. An app older than v1.3.0 ignores it |
 | `ambience` | scene background sound (below) |
 | `feedback_cues`, `stat_hints`, `choice_loops`, `relationship_key` | Choice Hints in your episodes: sounds (service 79) or music (80) that mean a right (+1) or wrong (-1) answer; owner-0 stats whose change, times its weight (-100 to 100, not 0), is better or worse, weighed against each other; `true` to read an answer that only loops back to its question as wrong (as Creator stories do); and the relationship property to read in place of 407, where yours runs finer than SHS's icons. Built-in packs keep theirs in `shs/profile.py` (`TRANSLATED_FEEDBACK_MUSIC`, `TRANSLATED_STAT_HINTS`, `CHOICE_LOOP_PACKS`) |
 

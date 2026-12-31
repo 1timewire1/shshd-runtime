@@ -164,5 +164,10 @@ The info card (`PickerModel.info`) shows:
 An episode with no product (a collection's split story, a Creator episode) shows its own description (resource 8,
 `episode_info.py`) instead.
 
+Without an imported listing, or for an episode it leaves out, the card shows a description of the app's own
+(`cod/episode_descriptions.py`, by English title; owner, 2026-12-30), with no price. They cover every episode and every chapter Split
+Packs makes, were written from the episodes, and share nothing with the store's text. A Creator story never takes one, whatever its
+title.
+
 Volume One has no product: with a listing imported, it shows the App Store listing's description (supplied by the
 owner, `VOLUME_ONE_DESCRIPTION`), priced Free.

@@ -10,6 +10,7 @@ from unittest.mock import patch
 from pathlib import Path
 from zipfile import ZipFile
 
+from exp_runtime.cod.episode_descriptions import DESCRIPTIONS
 from exp_runtime.cod.store import (Store, VOLUME_ONE_DESCRIPTION, file_stem, price_label, read_contents,
                                    read_store)
 from exp_runtime.content import ContentError, ContentLibrary, import_game
@@ -174,7 +175,7 @@ class StoreImportTests(unittest.TestCase):
         self.assertEqual(_member_path('cod_episodes/mtxprods'), 'cod_episodes/mtxprods')
         self.assertEqual(_member_path('Games/MTXPRODS'), 'Games/MTXPRODS')
 
-    def test_the_info_card_needs_the_listing(self):
+    def test_the_listing_s_card_and_without_it_ours(self):
         os.environ['SDL_VIDEODRIVER'] = 'dummy'
         from exp_runtime.episode_picker import PickerModel
         import_game(self.root / 'cod.ipa', [self.episodes], self.root / 'bare', game='cod')
@@ -182,7 +183,10 @@ class StoreImportTests(unittest.TestCase):
         import_game(self.root / 'cod.ipa', [self.episodes], self.root / 'store', game='cod')
         with ContentLibrary(self.root / 'bare') as library:
             model = PickerModel(library)
-            self.assertFalse(any(model.has_info(r) for r in model.records))
+            builtin = next(r for r in model.records if r.get('builtin') == 'volume-one')
+            # (ours, by title; owner, 2026-12-30)
+            self.assertEqual({r['titles'][0] for r in model.records if model.has_info(r)}, {'Volume One', 'Now Airing Special'})
+            self.assertEqual((model.info(builtin).description, model.info(builtin).price), (DESCRIPTIONS['Volume One'], None))
         with ContentLibrary(self.root / 'store') as library:
             model = PickerModel(library)
             by_name = {r['name']: r for r in model.records}
@@ -194,8 +198,9 @@ class StoreImportTests(unittest.TestCase):
                              (VOLUME_ONE_DESCRIPTION, 'Free'))
             for odd in ({'format': 'x'}, dict(library.store_listing(), products={'1': {}})):
                 with patch.object(library, 'store_listing', lambda odd=odd: odd):
-                    model = PickerModel(library)                    # (an odd stored listing: no info cards, not a crash)
-                    self.assertFalse(any(model.has_info(r) for r in model.records))
+                    model = PickerModel(library)                    # (an odd stored listing: as without one, not a crash)
+                    self.assertEqual({r['titles'][0] for r in model.records if model.has_info(r)},
+                                     {'Volume One', 'Now Airing Special'})
 
 
 if __name__ == '__main__':

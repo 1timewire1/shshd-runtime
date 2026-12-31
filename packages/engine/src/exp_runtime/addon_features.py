@@ -58,6 +58,8 @@ The manifest (version 1; every part but `version` and `game` optional):
                                                         optional "promos": [ids], its episodes that only promote other
                                                         games (High School Story's Choices and Hollywood U promos), left out
                                                         of its lists while Skip Promos' Other Games is on (owner, 2026-12-05)
+     "descriptions": {"12": "Text."}                    EPISODE_DESCRIPTIONS: its episodes' info cards (owner, 2026-12-30), by
+                                                        episode id; an episode's own (resource 8) comes first
 
 A game's built-in add-ons may be declared the same way by its profile (ADDON_MANIFESTS: Claire Hart's `chc` and `ch2`,
 owner 2026-11-28, in place of their rows in the tables). Those take part in the tables always, as the rows did, whatever
@@ -127,7 +129,7 @@ def parse(data, game=None):
     per_pack = ('tag', 'primary', 'narration_portraits', 'backdrop_dim', 'story_photo', 'case_titles', 'look_banks',
                 'backdrop_slices', 'frame_backdrop', 'frame_backdrop_fills', 'title_look', 'title_music', 'skin',
                 'ambience', 'feedback_cues', 'stat_hints', 'choice_loops', 'relationship_key', 'minigames', 'hint_setting',
-                'episode_groups', 'choice_marks')
+                'episode_groups', 'choice_marks', 'descriptions')
     if any(key in manifest for key in per_pack) or 'pack' in manifest:
         _int(manifest.get('pack'), 'pack', 1, 65535)
     tag = manifest.get('tag')
@@ -191,6 +193,8 @@ def parse(data, game=None):
         _episode_groups(manifest['episode_groups'])
     if 'choice_marks' in manifest:
         _choice_marks(manifest['choice_marks'])
+    if 'descriptions' in manifest:
+        _descriptions(manifest['descriptions'])
     return manifest
 
 
@@ -219,6 +223,18 @@ def _episode_groups(groups):
     promos = groups.get('promos', [])
     if not (isinstance(promos, list) and all(type(n) is int and str(n) in episodes for n in promos)):
         raise ManifestError('episode_groups.promos must be a list of the episode ids it places')
+
+
+def _descriptions(table):
+    """{"episode id": text}: each a card's worth (episode_info.MAX_LENGTH)."""
+    from .episode_info import MAX_LENGTH
+    if not isinstance(table, dict) or not 0 < len(table) <= GROUPED_MAX:
+        raise ManifestError(f'descriptions must describe 1-{GROUPED_MAX} episodes')
+    for episode, text in table.items():
+        if not episode.isdigit() or not 0 <= int(episode) <= 65535:
+            raise ManifestError(f'descriptions: {episode!r} is not an episode id (0-65535)')
+        if not isinstance(text, str) or not text.strip() or len(text) > MAX_LENGTH:
+            raise ManifestError(f'descriptions.{episode} must be a text of 1 to {MAX_LENGTH} characters')
 
 
 WEIGHTS_MAX = 256                    # sounds or stats one table may name
@@ -354,6 +370,8 @@ def contributions(addon_id, manifest):
         out['EPISODE_GROUPS'] = {pack: dict(labels=tuple(groups['labels']), story_order=groups.get('story_order'),
                                             episodes={int(k): tuple(v) for k, v in groups['episodes'].items()},
                                             promos=frozenset(groups.get('promos', ())))}
+    if 'descriptions' in manifest:
+        out['EPISODE_DESCRIPTIONS'] = {pack: {int(k): v.strip() for k, v in manifest['descriptions'].items()}}
     if 'rounds' in manifest:
         rounds = manifest['rounds']
         out['ROUND_SOURCES'] = {addon_id: (rounds['key_base'], rounds['key_count'], rounds['spec'], rounds['rules'])}

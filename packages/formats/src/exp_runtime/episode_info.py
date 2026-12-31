@@ -90,6 +90,11 @@ def import_fields(archive):
     return out
 
 
+def from_creator(pack):
+    """Whether `pack` is one the Creator gives a new story (creator/model.NEW_PACKS), or gave every one before v1.3.0 (30000)."""
+    return pack == 30000 or isinstance(pack, int) and pack % 100 != 0 and (13000 <= pack < 20000 or 24000 <= pack < 30000)
+
+
 def described(record, language=None):
     """A library record's description in `language` (a Preferred Language code) where it carries one, else its own;
     None for an episode without one."""
