@@ -2415,8 +2415,20 @@ class ContentLibrary:
             try:
                 self._importing_manifests[entry['addon']] = parse(archive.read(FEATURES), self.game_id)
             except ManifestError as error:
+                other = self._other_game(archive.read(FEATURES))
+                if other is not None:
+                    raise ContentError(f'{name} is an add-on for {other}. Open {other} and add it there.') from error
                 raise ContentError(f'{name}: its features (resource {FEATURES}) are not valid: {error}') from error
         return entry
+
+    def _other_game(self, manifest):
+        """The title of the other game an add-on's manifest (its bytes) names, or None."""
+        try:
+            game = json.loads(manifest).get('game')
+        except (ValueError, UnicodeError, RecursionError, AttributeError):
+            return None
+        titles = {'shs': 'Surviving High School', 'cod': 'Cause of Death'}      # (also with that game not installed)
+        return titles.get(game) if isinstance(game, str) and game != self.game_id else None
 
     def _built_in_tags(self):
         """The tags the library knows whatever its add-ons: the profile's and its built-in manifests' (Claire Hart's CH2)."""

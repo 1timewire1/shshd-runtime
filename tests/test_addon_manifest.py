@@ -496,8 +496,10 @@ class ManifestImportTests(unittest.TestCase):
 
     def test_a_broken_manifest_is_refused_at_import_and_says_why(self):
         with ContentLibrary(self.target) as library:
-            with self.assertRaisesRegex(ContentError, 'features .* not valid: game must be'):
+            with self.assertRaisesRegex(ContentError, 'is an add-on for Cause of Death. Open Cause of Death and'):
                 library.add_episodes([self.pack(manifest_bytes(game='cod'))])
+            with self.assertRaisesRegex(ContentError, 'features .* not valid: game must be'):
+                library.add_episodes([self.pack(manifest_bytes(game='chess'))])
             self.assertEqual(library.addons, [])
 
 
