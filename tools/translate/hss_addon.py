@@ -63,6 +63,9 @@ CHOICES_FRAMINGS = {'bg_romance_ext_campus_retro_day': (496, 1860, 330),
                     'bg_romance_ext_campus_retro_night': (496, 1860, 330)}
 
 
+DESCRIPTIONS = Path(__file__).with_name('hss_descriptions.json')      # {chain: its episode's description}
+
+
 def png(image):
     out = io.BytesIO()
     image.save(out, 'PNG', optimize=True)
@@ -71,7 +74,8 @@ def png(image):
 
 def manifest(game=None):
     """The add-on's manifest; with `game` (the APK's), its episodes' lists by kind and story order too (hss_lists; owner,
-    2026-12-05), which change when a staging's "place" does or an episode joins another."""
+    2026-12-05), which change when a staging's "place" does or an episode joins another, and its info cards' texts (hss_descriptions.json, by
+    chain; owner, 2026-12-30: HSS's own quest cards only have a line a character says)."""
     out = {'version': 1, 'game': 'shs', 'pack': hss.PACK_ID,
            'title_look': {'key': GAME_KEY, 'name': hss.GAME_TITLE, 'spec': LOOK},
            'title_music': {'key': GAME_KEY, 'name': hss.GAME_TITLE, 'resource': TITLE_MUSIC},
@@ -79,7 +83,10 @@ def manifest(game=None):
            'backdrop_slices': {'spec': SLICES, 'upright': True}}
     if game is not None:
         import hss_lists
-        out['episode_groups'] = hss_lists.episode_groups(game)
+        episodes = hss.select(game)
+        out['episode_groups'] = hss_lists.episode_groups(game, episodes)
+        texts = json.loads(DESCRIPTIONS.read_text(encoding='utf-8'))
+        out['descriptions'] = {str(e['episode']): texts[e['chain']] for e in episodes if e['chain'] in texts}
     return out
 
 

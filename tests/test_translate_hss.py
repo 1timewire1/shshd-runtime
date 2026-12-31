@@ -8,6 +8,7 @@ import re
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools' / 'translate'))
 import hss  # noqa: E402
@@ -1881,6 +1882,34 @@ class ListsTests(unittest.TestCase):
         game = FakeGame()
         game.config['quest_chain_list'] = [dict(id=c, quest_list=[]) for c in ('prim_0006_overnight', 'premium_0003_julian')]
         self.assertEqual([e['chain'] for e in hss.select(game)], ['prim_0006_overnight'])
+
+
+
+@unittest.skipUnless(HAS_PIL, 'Pillow')
+class DescriptionTests(unittest.TestCase):
+    """The add-on's manifest brings its episodes' info cards (hss_descriptions.json; owner, 2026-12-30)."""
+
+    def test_every_staged_story_has_one_in_the_apps_style(self):
+        import hss_addon
+        texts = json.loads(hss_addon.DESCRIPTIONS.read_text(encoding='utf-8'))
+        staged = {path.stem for path in (Path(hss_addon.__file__).parent / 'hss_staging').glob('*.json')}
+        self.assertEqual((set(texts) - staged, len(texts)), (set(), 429))
+        self.assertEqual(len(set(texts.values())), len(texts))
+        for chain, text in texts.items():
+            self.assertTrue(text.isascii() and text == text.strip() and text[-1] in '.?!' and '$' not in text, chain)
+            self.assertTrue(12 <= len(text.split()) <= 45, chain)
+
+    def test_the_manifest_has_them_by_episode_id(self):
+        import hss_addon
+        import hss_lists
+        from exp_runtime.addon_features import parse
+        groups = dict(labels=['Main Story'], episodes={'30': [0, 1, 1]})
+        episodes = [dict(chain='tutorial', episode=30), dict(chain='not_described', episode=31)]
+        with patch.object(hss_addon.hss, 'select', return_value=episodes), \
+                patch.object(hss_lists, 'episode_groups', return_value=groups):
+            made = parse(json.dumps(hss_addon.manifest(object())).encode(), 'shs')
+        texts = json.loads(hss_addon.DESCRIPTIONS.read_text(encoding='utf-8'))
+        self.assertEqual(made['descriptions'], {'30': texts['tutorial']})
 
 
 if __name__ == '__main__':

@@ -73,8 +73,8 @@ PORTRAIT_BASE, HIRES_OFFSET = 26000, 1000     # the add-on's portrait banks (5 e
 # and a spread of two or three side episodes a chapter (hss_lists, hss_release_dates.json); 40 the guests' introductions
 # placed by reading them (GUEST_PLACES), the dates' titles and lists, and the owner's playtest notes' eleven backgrounds;
 # 41 the game's Help pages (addon_help_pages.py, reference/addon-help-pages/hss.md; owner 2026-12-17, for v1.2.2's testers);
-# 42 fourteen of Choices' newer pictures (owner, 2026-12-30).
-ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 42
+# 42 fourteen of Choices' newer pictures (owner, 2026-12-30); 43 its episodes' descriptions (the manifest's; owner, the same day).
+ADDON_ID, ADDON_TITLE, ADDON_REVISION = 'shshss', 'High School Story', 43
 # hss.lua's animations -> SHS's expression slots (0 neutral, 1 angry, 2 happy, 3 sad, 4 surprised).
 EXPRESSION = {0: 0, 1: 2, 2: 3, 3: 1, 4: 4, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2, 10: 0, 11: 0}
 # hss.lua's speaker constants.
