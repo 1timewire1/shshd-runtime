@@ -42,7 +42,7 @@ from .shs11_services import SHS11_MINIGAMES_QUERY
 from .story_object_services import STORY_OBJECT_QUERY
 from .x360_services import X360_BATTLE_QUERY, X360_MINIGAMES_QUERY
 
-COUNT_VERSION = 15          # the pass's version: a new one counts every episode again (2: ROADMAP 3.66's pass; 3: 3.51's
+COUNT_VERSION = 16          # the pass's version: a new one counts every episode again (2: ROADMAP 3.66's pass; 3: 3.51's
                             # survey offers and link questions left out; 4: BREW's and Hollywood's bracketed twins, the sims;
                             # 5: a split episode's pack menus left out; 6: scripts nothing schedules left out; 7: the
                             # writers' debug lines left out; 8: more of them; 9: a survey's
@@ -51,7 +51,8 @@ COUNT_VERSION = 15          # the pass's version: a new one counts every episode
                             # game counted as the other mini-games are; 12: the second menu of High School Story's ad;
                             # 13: a test menu, a tutorial and an unused text of three SHS stories, UNSHOWN;
                             # 14: parts whose number is never given, never_given;
-                            # 15: the panel that stands in for Claire Hart's story pictures)
+                            # 15: the panel that stands in for Claire Hart's story pictures;
+                            # 16: scenes of Battle of the Schools, Volume One and Volume 4 nothing starts, UNSHOWN)
 # Packs whose lines aren't counted: none since 2026-12-09 (Fall '06 and Surviving Hollywood count with BUILT_PACKS' rule).
 # Kept so that one can be switched off again.
 UNCOUNTED_PACKS = frozenset()
@@ -106,6 +107,9 @@ CAPTIONS = frozenset({
 # PICKED_SALT, as in the read-lines record.
 # ...and what 10 stories keep for a third outcome of a choice of two that has no clock (the rows from 101 on: `Spencer
 # freezes, wordless...`): no answer gives it, and no time runs out.
+# ...and the last such scenes (2026-12-31): the days Battle of the Schools' timetable, one list its first script keeps,
+# never gives (Girl: parts 23, 25 and 102; Guy: 23, 25 and 98); Volume 4's `else` after three questions, one of which is
+# always still to ask; and Volume One's note of where a scene goes, for a part 9 its scripts never set.
 UNSHOWN = {31600: frozenset({0x553e41c4, 0x67c8f2b9, 0xac6b09e1}), (31100, 79): frozenset({0x972ec510}),
            (31300, 12): frozenset({0x3a9c780b}), (1101, 7): frozenset({0x77d02d08}),
            (31200, 1): frozenset({0xba262f0e, 0x59f1ea6c, 0x441af89a, 0xd0c7dbb0, 0xc90a50d4, 0xaf74994a, 0xc4eaeaad,
@@ -115,12 +119,22 @@ UNSHOWN = {31600: frozenset({0x553e41c4, 0x67c8f2b9, 0xac6b09e1}), (31100, 79): 
            (31100, 22): frozenset({0x37301ea7, 0x49780dd9, 0x0c9aa7bc, 0xcae0c87f, 0x028df70d, 0xed904b20, 0x1810a4bd,
                                    0x26eb65ff, 0xaaf95f4b, 0x7287db2d, 0x8fd409ed, 0x024af376}),
            101: frozenset({0x393b3cc0, 0xaf1d7dfe, 0xe550e214, 0x28b7adc5, 0x1d9de8d0, 0xab9bfda9, 0x352b5eee,
-                           0x3641a5bf, 0x6ec9bdf7, 0x2775414e}),
+                           0x3641a5bf, 0x6ec9bdf7, 0x2775414e,
+                           0x2100f6d9, 0x32156103, 0x42e1b607, 0x43bd6f78, 0x684e6909, 0x6b3a75d3, 0x7005ba46,
+                           0xa8a51cf3, 0x2324d7d3, 0xd7669ede}),
            1501: frozenset({0x56cef3ce, 0xd701d484, 0xbcdc87b7}), (20000, 4): frozenset({0x2d410743, 0x11d88691}),
            (2001, 40): frozenset({0xa52b13c2, 0xd056ec85, 0x849b1da3}), (7, 2004): frozenset({0xad90fb50}),
            (7, 2012): frozenset({0xec9a6dc6, 0xdfaac393, 0x15858496}),
            (7, 9003): frozenset({0xa4feccd1, 0x77f2ca71, 0x0c018dbd}),
-           (300, 314): frozenset({0xb84553a6, 0x97bf7ef8, 0x1e32e856, 0x0f2146f7, 0xa0c797de, 0xf894788a, 0x3d10261b})}
+           (300, 314): frozenset({0xb84553a6, 0x97bf7ef8, 0x1e32e856, 0x0f2146f7, 0xa0c797de, 0xf894788a, 0x3d10261b,
+                                  0x281068a9, 0x31c675aa, 0x34267728, 0x34eee3b4, 0x4e06f846, 0x51882dd9, 0x55e2b1d5,
+                                  0x61aeee32, 0x6dd6799d, 0x6f143597, 0x7372ca19, 0x755dd2e5, 0x7ddb8dc2, 0x82808089,
+                                  0x8d4204fa, 0x905442bb, 0xa40fc65e, 0xa903d178, 0xc5f553cb, 0xc72ee2e0, 0xc7986446,
+                                  0xdbec2630, 0xddf36038, 0xeb774f20, 0xf6ecc473}),
+           (300, 315): frozenset({0x046d3dae, 0x281068a9, 0x31c675aa, 0x34267728, 0x34eee3b4, 0x389cb308, 0x47d64682,
+                                  0x5940c8b2, 0x5d145bd4, 0x61aeee32, 0x6dd6799d, 0x6f143597, 0x7372ca19, 0x7ddb8dc2,
+                                  0x7f62c834, 0x82808089, 0x905442bb, 0xa490bab7, 0xa903d178, 0xc5f553cb, 0xc72ee2e0,
+                                  0xc7986446, 0xdbec2630, 0xeb774f20, 0xf6ecc473})}
 # Fall '06 and Surviving Hollywood, calendar sims that build much of their text while playing (ROADMAP 3.66): their scripts
 # hand the pass format templates (`%s seems to be trying to get my attention.`, filled in as shown) and pieces of other lines
 # cut from inside them (`es and gentlemen!`, `, right?`), which never show as written. Only a text that reads as a whole

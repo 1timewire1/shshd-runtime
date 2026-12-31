@@ -432,6 +432,11 @@ class ProgressTests(unittest.TestCase):
         self.assertEqual(len(unread.UNSHOWN[31200, 1]), 15)
         self.assertIn(crc32(unread.PICKED_SALT + b'Yiew'), unread.UNSHOWN[31700, 1])        # (the job tutorial's menu)
         self.assertEqual(len(unread.UNSHOWN[31100, 22]), 12)        # (a test menu's four answers, each one's win and loss)
+        # (days Battle of the Schools' timetable never gives, and an `else` Volume 4 can't come to)
+        for episode in (314, 315):
+            self.assertIn(line("Wednesday afternoon is your 'free study', so you head home for the day..."),
+                          unread.UNSHOWN[300, episode])
+        self.assertLess({line('Is that bad?'), line('Scene before!'), line('Scene after!')}, unread.UNSHOWN[101])
         self.assertEqual(unread.UNSHOWN[1101, 7],
                          {line('Achieving a grade of A or higher will unlock a special bonus scene!')})
 
