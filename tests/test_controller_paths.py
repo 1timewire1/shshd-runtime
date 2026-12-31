@@ -133,11 +133,16 @@ class EpisodeListTests(unittest.TestCase):
     def test_back_closes_an_info_card_before_the_list(self):
         from exp_runtime.application import Application
         left = []
-        picker = SimpleNamespace(alert=object(), popup=None, pressed=None)
+        from exp_runtime.desktop_episode_picker import HdEpisodePicker
+        info = SimpleNamespace(under=None)
+        picker = SimpleNamespace(alert=SimpleNamespace(under=info), popup=None, pressed=None)    # (its mini-games, over it)
+        picker.close_alert = lambda: HdEpisodePicker.close_alert(picker)
         app = SimpleNamespace(message='', screen='choice', shell=None, choice_kind=None,
                               app_options_open=lambda: False,
                               app_screens=SimpleNamespace(choice=SimpleNamespace(picker=picker),
                                                           leave_choice=lambda: left.append(True)))
+        Application.back(app)
+        self.assertEqual((picker.alert, left), (info, []))
         Application.back(app)
         self.assertEqual((picker.alert, left), (None, []))
         Application.back(app)
