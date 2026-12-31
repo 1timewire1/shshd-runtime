@@ -972,7 +972,8 @@ libraries together: it leads to its episodes in Reading Order (`episode_rounds.p
 rounds (`minigame_view`). First in a kind's list is **Random** (owner, 2026-12-30; `Application.start_random_round`): any episode,
 then any of its rounds, never the same twice running; the score's page says which episode it was. Back goes up the same way, each list where it was, and a round left comes back to the list it was
 picked from. An episode's **info card** has **Mini-Games** beside OK where it has some, leading to that episode's rounds alone;
-Back from there is the list the card was on. An episode with no description has a card for this, naming its mini-games.
+Back from there is the list the card was on. SHS's episodes have descriptions of the app's own, or an imported file's (docs/SHS_STORE.md); an add-on game's episode with
+none has a card for this, naming its mini-games.
 A round whose save isn't kept opens as a job (`Application.start_replay`): after 0.4 s the busy card shows how far the story has
 been played, with Cancel, and the screen is drawn 12 times a second so the work gets the time.
 

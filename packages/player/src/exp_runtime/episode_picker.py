@@ -112,7 +112,7 @@ class PickerModel:
             self.cod = cod
             try:
                 # 1.4.7's store listing, when imported: each episode's description and price (cod/store.py).
-                from .cod.store import Store
+                from .store_listing import Store
                 listing = library.store_listing()
                 self.store = Store(listing) if listing is not None else None
             except (ContentError, OSError, ValueError, KeyError, TypeError, AttributeError) as error:
@@ -120,6 +120,10 @@ class PickerModel:
             self.rows = (cod.build_airing_rows(self.records) if chronological
                          else cod.build_rows(self.records, library.catalog, bundled=is_bundled))
             self._categories = cod.category_labels(self.records, library.catalog, bundled=is_bundled)
+        else:
+            self.read_descriptions(library)
+        if self.cod is not None:
+            pass
         elif chronological:
             self.rows = build_chronological_rows(self.records, RELEASE_DATES, redundant_bundles=REDUNDANT_BUNDLES,
                                                  vote_packages=VOTE_PACKAGES)
@@ -393,9 +397,10 @@ class PickerModel:
         the base game, was never sold: its card is the App Store listing's text, free (cod/store.py). Otherwise, in
         any game, the episode's own description (resource 8, episode_info.py: Claire Hart's cases, a Creator
         project's), in the player's language where it carries one, with the price it declares, if any (owner,
-        2026-11-29: Claire Hart's Pogo gems)."""
+        2026-11-29: Claire Hart's Pogo gems). SHS's own episodes have the app's descriptions (episode_descriptions.py), or an
+        imported file's in their place (`shs_mtxprods`; owner, 2026-12-30)."""
         product = None
-        if self.store is not None:
+        if self.store is not None and self.cod is not None:
             from .cod.store import VOLUME_ONE_DESCRIPTION, price_label
             if record.get('builtin') == 'volume-one':
                 date = self.cod.RELEASE_DATES.get(record['titles'][0])
@@ -407,7 +412,7 @@ class PickerModel:
             return EpisodeInfo(self.label(record), (product.get('desc') or '').strip(),
                                f'Airdate: {format_airdate(date)}' if date else None, price_label(product))
         from .episode_info import described
-        description = described(record, self.title_language)
+        description = described(record, self.title_language) or self.shs_description(record)
         if description is None:
             # (one with mini-games has a card for them: its dates, how much of it is read and the button; owner, 2026-12-30)
             if not self.has_rounds(record):
@@ -415,6 +420,33 @@ class PickerModel:
             from .episode_rounds import described_rounds
             return EpisodeInfo(self.label(record), described_rounds(self.library, record), self.airdate(record), None)
         return EpisodeInfo(self.label(record), description, self.airdate(record), record.get('price') or None)
+
+    descriptions = split_descriptions = {}      # SHS's own episodes' (episode_descriptions.py), by English title
+
+    def read_descriptions(self, library):
+        if getattr(library, 'game_id', None) != 'shs':
+            return
+        from .game_chooser import addon_packs
+        self.addon_packs = addon_packs('shs')
+        try:
+            from .shs.episode_descriptions import DESCRIPTIONS, SPLIT_DESCRIPTIONS
+            self.descriptions, self.split_descriptions = DESCRIPTIONS, SPLIT_DESCRIPTIONS
+            from .store_listing import TitleStore
+            listing = library.store_listing()
+            self.store = TitleStore(listing) if listing is not None else None
+        except (ImportError, ContentError, OSError, ValueError, KeyError, TypeError, AttributeError, IndexError) as error:
+            logging.warning('Episode descriptions unavailable: %s', error)
+
+    def shs_description(self, record):
+        """An SHS episode's description: the imported file's, else the app's own; None for an add-on game's episode or a title
+        neither knows."""
+        from .game_chooser import is_addon_episode
+        if not self.descriptions and self.store is None or self.cod is not None or is_addon_episode(record, self.addon_packs):
+            return None
+        product = self.store.product(record) if self.store is not None else None
+        text = str(product.get('desc') or '').strip() if product else ''
+        title = record['titles'][0]
+        return text or record.get('split') and self.split_descriptions.get(title) or self.descriptions.get(title)
 
     def airdate(self, record):
         """'Airdate: ...' as the lists show it (an add-on game's own dates, else the game's), or None."""
@@ -426,7 +458,8 @@ class PickerModel:
         return f'Airdate: {format_airdate(date)}' if date else None
 
     def has_info(self, record):
-        if self.store is None and not record.get('description') and not self.has_rounds(record):
+        if (self.store is None and not record.get('description') and record['titles'][0] not in self.descriptions
+                and not self.has_rounds(record)):
             return False
         if record['id'] not in self._has_info:
             self._has_info[record["id"]] = self.card_info(record) is not None   # (not the played time: G4)

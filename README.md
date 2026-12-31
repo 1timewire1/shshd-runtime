@@ -129,7 +129,7 @@ the desktop app's executable before starting it:
 <SHS HD>.ipa           optional: SHS HD's art and screens (and CoD's HD look)
 <CoD 1.4.7>.ipa        Cause of Death's base game
 <font>.ttf             optional, e.g. arialroundedmtbold.ttf, copied into each library
-shs_episodes/          standard SHS EXPs (and shs_options.sav)
+shs_episodes/          standard SHS EXPs (and shs_options.sav and, optionally, shs_mtxprods)
 shshd_episodes/        SHS HD EXPs (and their shs_options.sav)
 cod_episodes/          CoD EXPs, cod_options.sav and, optionally, 1.4.7's mtxprods
 ```
@@ -158,6 +158,8 @@ Volume One are imported automatically.
   (Bulk Import links it, or `shshd-tool add-hd-art`). Its store listing
   (`mtxprods`, from a 1.4.7 device backup) adds an info button to each episode
   with its store description and price; see [COD_STORE.md](docs/COD_STORE.md).
+  SHS's own was never preserved: its episodes have descriptions written for this
+  player, and a file of others can replace them; see [SHS_STORE.md](docs/SHS_STORE.md).
 - **More Games** (the main menu's fourth button; Switch Game in the menus
   without SHS HD) goes back to the game chooser, which lists SHS, Cause of
   Death and the add-on games (SHS '07, '08 and '11, New Rules, the Xbox 360

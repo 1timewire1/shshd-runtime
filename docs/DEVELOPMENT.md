@@ -59,7 +59,7 @@ bounded diagnostic, not an automated episode playthrough.
 
 | Layer | Modules |
 | --- | --- |
-| Content and local import | `content`, `shs.content`, `shs.builtin_episode`, `cod.content`, `cod.store`, `episode_catalog`, `staged_import` |
+| Content and local import | `content`, `shs.content`, `shs.builtin_episode`, `cod.content`, `cod.store`, `store_listing`, `shs.episode_descriptions`, `episode_catalog`, `staged_import` |
 | RAR episode decoding | `rar` (OS libarchive on Apple, bundled decoder in Windows/Linux builds and the Android APK) |
 | KiWi decoding and execution | `decode.bytecode`, `vm`, `trace` |
 | Host services and saved sessions | `engine`, `runtime`, `shs.services`, `cod.services` |

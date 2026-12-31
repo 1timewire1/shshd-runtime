@@ -4,8 +4,8 @@ library each .exp a player picks goes to, SHS's or CoD's.
 An add-on goes by its id (the built-in ones', those the libraries hold, or its manifest's `game`); an episode by the add-ons
 it requires, then its pack (a translated game's), then its title (each game's own release dates). Split Packs Art, which
 both games make under one id, goes by the pieces it holds, and a split episode by the pack it was split from. Anything else (a Creator
-story, say) is unknown, and the chooser asks which game it is for. Fonts, catalogs and store listings stay in each game's
-own Add Content.
+story, say) is unknown, and the chooser asks which game it is for. A store listing (CoD's `mtxprods`, SHS's `shs_mtxprods`)
+goes by its name. Fonts and catalogs stay in each game's own Add Content.
 """
 import json
 from pathlib import Path
@@ -119,9 +119,18 @@ def sort_content(paths, stage, held=None, progress=None):
     device's library holds no High School Story add-on yet, and its 428 episodes were asked about)."""
     from .content import _episode_inputs, _input_open, _input_size
     stage = Path(stage)
-    found = {}
+    listings = {game.STORE_FILENAME: key for key, game in GAMES.items() if getattr(game, 'STORE_FILENAME', None)}
+    found, others = {}, []
+    for path in map(Path, paths):
+        game = listings.get(path.name.lower()) if path.is_file() else None
+        if game is None:
+            others.append(path)
+        else:
+            found[game] = [*found.get(game, []), path]
+    if found and not others:
+        return found
     batch, waiting = {}, []                             # {add-on id: game} of this import; [(staged path, required ids)]
-    with _episode_inputs(paths, game=next(iter(GAMES))) as (candidates, _catalog):
+    with _episode_inputs(others, game=next(iter(GAMES))) as (candidates, _catalog):
         candidates = list(candidates)
         if not candidates:
             raise ContentError('No EXP episodes or add-ons found in the selected files, ZIPs, RARs or folders')

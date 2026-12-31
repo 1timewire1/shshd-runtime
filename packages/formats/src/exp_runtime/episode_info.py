@@ -1,7 +1,7 @@
 """shshd-runtime: an episode's own description (owner, 2026-11-29), resource 8 (SCHEMA.md "Episode description extension").
 
 An episode can describe itself for the episode info card, as Cause of Death's store listing describes its own episodes
-(cod/store.py): Claire Hart's cases, a Creator project's Description. The record is MAGIC, then UTF-8 JSON:
+(store_listing.py): Claire Hart's cases, a Creator project's Description. The record is MAGIC, then UTF-8 JSON:
 
     {format, version, description, descriptions: {code: text}, price}
 

@@ -1295,7 +1295,7 @@ It opens a card on the alert's card, showing:
 
 There is no native screen to follow.
 
-**The store listing** is `Documents/mtxprods` from a 1.4.7 device backup (`cod/store.py`). Its format, what the
+**The store listing** is `Documents/mtxprods` from a 1.4.7 device backup (`store_listing.py`). Its format, what the
 library keeps of it, and its coverage are in [COD_STORE.md](COD_STORE.md).
 - **Importing it:** it goes in `cod_episodes/` or beside the IPAs in the import folder or a bulk archive, or comes
   through Add Content or a drop.

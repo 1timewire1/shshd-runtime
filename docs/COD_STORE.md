@@ -6,7 +6,7 @@ the IPA, so only a player with a device backup of the app has one. 1.3.4 has non
 `mtxprods` too, but with the user record only and no products.
 
 This fork reads it as an optional import for the episode info card (docs/COD.md, "Episode info"). The parser is
-`cod/store.py`. Everything below was read from the owner's 1.4.7 listing (267 products), not decompiled; the field
+`store_listing.py` (SHS's descriptions share the form: docs/SHS_STORE.md). Everything below was read from the owner's 1.4.7 listing (267 products), not decompiled; the field
 meanings come from their names and values.
 
 ## Container

@@ -20,6 +20,17 @@ KEY = 'shs'
 TITLE = 'Surviving High School'
 SOURCES = 'SHS Android 1.0.9 APK or SHS IPA'
 CATALOG_FILENAME = 'shs_options.sav'
+# This fork: a file of episode descriptions in the form of CoD's store listing (store_listing.py, docs/SHS_STORE.md): the wiki's,
+# in place of the app's own (episode_descriptions.py). Its own name, so that it can lie beside CoD's, and its own key in
+# library.json: v1.2.2 refuses a library of SHS's with a `store`.
+STORE_FILENAME = 'shs_mtxprods'
+STORE_KEY = 'descriptions'
+
+
+def read_store_listing(data):
+    """`shs_mtxprods` bytes -> the kept listing's JSON bytes."""
+    from ..store_listing import read_store, store_bytes
+    return store_bytes(read_store(data, 'file of Surviving High School descriptions (shs_mtxprods)'))
 
 
 def twin_map():

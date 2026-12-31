@@ -13,13 +13,16 @@
   Catch. Your best run is kept (Reset Scores forgets them all), and a run you leave picks up at the start of its round. Word
   Grid needs nothing else, Memory needs SHS HD or the SHS '11 add-on, and the others need their game's add-on. Nothing here
   touches a story's saves.
+- **Descriptions for Surviving High School's episodes**: every one has an info card now, with its airdate and a line or two on where
+  the episode starts, as Cause of Death's have. They're written for this player. A file of others, `shs_mtxprods`, added with Add
+  Content or Bulk Import takes their place (docs/SHS_STORE.md).
 - **Episode Rounds** (the Mini-Games page's other half, beside Endless): the mini-games inside your episodes, to play on their
   own. All of them are open from the start, whether you've played the episode or not: word quizzes, Word Grid, football, Catch,
   Claire Hart's rounds, New Rules' music and rhyming games, SHS '11's Memory and Reflex, and the Xbox 360 prototype's. Pick a
   mini-game, then an episode, or **Random** for any round of any; or press **Mini-Games** on an episode's info card. The app plays the story up to the round out of
   sight, which takes a moment, or longer for one deep in a long story (there's a Cancel button). Each is dealt afresh every
   time and ends on your score instead of going on with the story, and your best is kept. A Creator story's join as it opens
-  them. Episodes without a description now have an info card where they have mini-games.
+  them. An add-on game's episode without a description has an info card where it has mini-games.
 - **Mini-game scores in backups and Sync**: Back Up Progress and Restore Progress carry the Mini-Games page's scores and
   games. Sync Devices keeps the better score of the two devices and adds the games the other lacks. A backup that holds
   them needs this version to restore; syncing with v1.2.2 still works, without them.

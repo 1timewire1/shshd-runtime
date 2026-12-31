@@ -13,7 +13,8 @@ source checkout, where there is no installed executable to sit beside.
         <font file(s)>       -- TrueType/OpenType font(s) for each new library's own fonts/ folder (vector_text.py);
                                  any number, each copied over as-is and matched by filename at load time
         shs_episodes/        -- standard-edition EXPs (and their own shs_options.sav), root or in subfolders
-        shshd_episodes/      -- HD EXPs (and their own shs_options.sav), root or in subfolders
+        shshd_episodes/      -- HD EXPs (and their own shs_options.sav), root or in subfolders; SHS's file of
+                                 descriptions, `shs_mtxprods`, goes in either, or beside the APK
         cod_episodes/        -- Cause of Death EXPs (and cod_options.sav, and 1.4.7's store listing `mtxprods`),
                                  root or in subfolders; `mtxprods` may also sit beside the IPAs
 
@@ -133,9 +134,12 @@ def discover(directory):
         raise ContentError(f"'{directory}' has Cause of Death episodes staged but no Cause of Death .ipa -- add it "
                            'before starting the app')
     cod_paths = [folders[COD_EPISODES_DIRNAME]] if COD_EPISODES_DIRNAME in folders else []
-    store = next((p for p in directory.iterdir() if p.is_file() and p.name.lower() in STORE_NAMES), None)
-    if store is not None and cod_ipa is not None:
-        cod_paths.append(store)               # the store listing beside the IPAs (cod/store.py)
+    # A game's store listing beside its APK or IPA (store_listing.py)
+    for game, there, into in (('shs', apk, shs_folders), ('cod', cod_ipa, cod_paths)):
+        name = getattr(GAMES.get(game), 'STORE_FILENAME', None)
+        store = next((p for p in directory.iterdir() if p.is_file() and p.name.lower() == name), None)
+        if store is not None and there is not None:
+            into.append(store)
     return StagedImport(apk, ipas.get('hd'), fonts, shs_folders, cod_ipa, cod_paths)
 
 

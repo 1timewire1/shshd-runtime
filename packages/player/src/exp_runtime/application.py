@@ -113,7 +113,8 @@ STORAGE_PARTS = (('Episodes', ('library.json',)), ('Saved games', ('saves', 'pla
                  ('Previews', ('thumbs',)), ('HD art', ('hd_twins',)), ('Fonts', ('fonts',)))
 # Verify Library's names for the manifest's own files (not episodes).
 APP_FILES = (('apk', 'The Android app'), ('ipa', 'The iOS app'), ('hd_ipa', 'The SHS HD app'),
-             ('music_apk', 'The music APK'), ('shs_hd_art', 'The SHS HD art app'), ('store', 'The store listing'))
+             ('music_apk', 'The music APK'), ('shs_hd_art', 'The SHS HD art app'), ('store', 'The store listing'),
+             ('descriptions', 'The episode descriptions'))
 
 
 # Data Management's episode lists: (the list's title, its verb button, the notice when no episode fits, the busy
@@ -1498,6 +1499,8 @@ class Application:
         parts = ([f'{episodes} episode{"s" if episodes != 1 else ""}'] if episodes else []) + (
             [f'{addons} add-on{"s" if addons != 1 else ""}'] if addons else []) + (
             [f'{fonts} font{"s" if fonts != 1 else ""}'] if fonts else [])
+        if getattr(library, 'last_store_added', False):
+            parts.append('episode descriptions')
         text = f'Added {" and ".join(parts)}.' if parts else 'No new episodes were added.'
         if fonts:
             text += f' The font{"s are" if fonts != 1 else " is"} used once the game is reopened.'
@@ -5579,9 +5582,10 @@ class Application:
         if self.browser_kind == 'episodes' and self.library is None and self.import_target == self.SORT_CONTENT:
             extensions -= set(FONT_SUFFIXES)            # (the chooser's Add Content: fonts are each game's own)
         catalog_name = GAMES[self.selected_game].CATALOG_FILENAME if self.selected_game else None
-        # The game's catalog, and its store listing (CoD's mtxprods, which Add Content takes: content._store_listing).
+        # The game's catalog, and its store listing (CoD's mtxprods, SHS's descriptions), which Add Content takes
+        # (content._store_listing); from the chooser, either game's.
         sidecars = {catalog_name, getattr(GAMES[self.selected_game], 'STORE_FILENAME', None)} - {None} \
-            if self.selected_game else set()
+            if self.selected_game else {getattr(game, 'STORE_FILENAME', None) for game in GAMES.values()} - {None}
         files = [p for p in folder.iterdir() if not p.name.startswith('.')
                  and (p.is_dir() or p.suffix.lower() in extensions
                       or (self.browser_kind == 'episodes' and p.name.lower() in sidecars))]
@@ -5657,7 +5661,7 @@ class Application:
         missing = {game: paths for game, paths in found.items() if paths and game not in games}
 
         def job(_):
-            added, kept = {}, 0
+            added, kept, listings = {}, 0, []
             try:
                 for game in games:
                     paths = found.get(game)
@@ -5667,14 +5671,17 @@ class Application:
                         # (an older copy with a saved game stays beside the new one: each game's own Add Content asks)
                         added[game] = library.add_episodes(paths, replace_saved=False)
                         kept += len(getattr(library, 'last_kept', ()))
+                        if getattr(library, 'last_store_added', False):
+                            listings.append(game)
             finally:
                 shutil.rmtree(stage, ignore_errors=True)
-            return added, kept
+            return {game: count for game, count in added.items() if count or game not in listings}, kept, listings
 
         def done(result):
-            added, kept = result
+            added, kept, listings = result
             parts = [f'Added {count} file{"s" if count != 1 else ""} to {GAMES[game].TITLE}.' if count
                      else f'Nothing new for {GAMES[game].TITLE}: it has them already.' for game, count in added.items()]
+            parts += [f'Added episode descriptions to {GAMES[game].TITLE}.' for game in listings]
             if not (parts or missing or skipped):
                 parts.append('Nothing new to add.')
             for game, paths in missing.items():
@@ -6080,6 +6087,7 @@ class Application:
                     self.show('main' if self.shell is not None else 'episodes', remember=False)
                     self.message = (self.added_text(result) if result or getattr(self.library, 'last_older', None)
                                     or getattr(self.library, 'last_addons_left', None)
+                                    or getattr(self.library, 'last_store_added', False)
                                     or vars(self).get('fonts_added') else 'Library updated. No new episodes were added.')
                     if vars(self).get('fonts_refused'):
                         self.message += ' ' + not_fonts_text(self.fonts_refused)

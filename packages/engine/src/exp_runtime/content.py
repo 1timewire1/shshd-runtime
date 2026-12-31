@@ -695,9 +695,14 @@ def _episode_inputs(paths, *, game):
         yield list(episodes.values()), catalog
 
 
+def store_key(game):
+    """library.json's key of a game's store listing."""
+    return getattr(GAMES[game], 'STORE_KEY', 'store')
+
+
 def _store_listing(paths, *, game):
     """The kept store listing (JSON bytes) from a game's store file among loose import paths and folders (this fork:
-    CoD's `mtxprods`, cod/store.py), or None. Archives are not searched. Two different listings are refused."""
+    CoD's `mtxprods`, SHS's `shs_mtxprods`: store_listing.py), or None. Archives are not searched. Two different listings are refused."""
     profile = GAMES[game]
     name = getattr(profile, 'STORE_FILENAME', None)
     if name is None:
@@ -964,7 +969,7 @@ def import_game(apk_path: Path, episode_paths: list[Path], destination: Path, hd
             if store is not None:
                 sha = digest(store)
                 (staged / 'content' / f'{sha}.json').write_bytes(store)
-                manifest['store'] = dict(file=f'content/{sha}.json', sha256=sha)
+                manifest[store_key(source_game)] = dict(file=f'content/{sha}.json', sha256=sha)
             write_manifest(staged / 'library.json', manifest)
             if music_apk is not None:
                 with ContentLibrary(staged) as library:
@@ -1108,10 +1113,12 @@ class ContentLibrary:
         self._addon_indexes = {}            # an addon's id -> its file's index (addon_has)
         from .episode_catalog import EpisodeCatalog
         self.catalog = EpisodeCatalog.from_data(m.get('episode_catalog', []))
-        if 'store' in m and (getattr(GAMES[self.game_id], 'STORE_FILENAME', None) is None
-                             or not isinstance(m['store'], dict) or not isinstance(m['store'].get('sha256'), str)
-                             or m['store'].get('file') != f"content/{m['store']['sha256']}.json"
-                             or not re.fullmatch('[0-9a-f]{64}', m['store']['sha256'])):
+        self.store_key = store_key(self.game_id)
+        listing = m.get(self.store_key)
+        if self.store_key in m and (getattr(GAMES[self.game_id], 'STORE_FILENAME', None) is None
+                                    or not isinstance(listing, dict) or not isinstance(listing.get('sha256'), str)
+                                    or listing.get('file') != f"content/{listing['sha256']}.json"
+                                    or not re.fullmatch('[0-9a-f]{64}', listing['sha256'])):
             raise ContentError('Invalid store listing in the content library manifest')
         self._store = None
         path = self._content_file(m[self.kind], '.' + self.kind)
@@ -1978,8 +1985,8 @@ class ContentLibrary:
                                           saved=saved, replace_addons=replace_addons)
 
     def store_listing(self):
-        """The imported store listing (CoD's mtxprods products, cod/store.py) as data, or None."""
-        record = self.manifest.get('store')
+        """The imported store listing (CoD's mtxprods products, or SHS's file of descriptions: store_listing.py) as data, or None."""
+        record = self.manifest.get(self.store_key)
         if record is None:
             return None
         if self._store is None:
@@ -2077,6 +2084,7 @@ class ContentLibrary:
         self.last_followed = []                 # (old copy, new) the old one was replaced by: its marks follow (follows)
         self.last_addons_replaced = []          # held add-ons that gave way to one of another title
         self.last_addons_added = 0              # (0 too when nothing goes in: the notice counted the last import's)
+        self.last_store_added = False           # a store listing (or SHS's descriptions) went in
         self.last_addons_left = []              # titles of the add-ons left out for not looking like an update (_doubtful)
         self._importing_manifests = {}          # add-on id -> the manifest of one this import brings (_addon_entry)
         records = {e['id']: e for e in self.episodes if e['id'] not in drop}
@@ -2279,7 +2287,7 @@ class ContentLibrary:
             if (not additions and not addon_additions and not drop and not self.last_replaced and not self.last_carried
                     and list(records.values()) == self.episodes
                     and catalog.entries == self.catalog.entries
-                    and (store is None or self.manifest.get('store', {}).get('sha256') == store_sha)):
+                    and (store is None or self.manifest.get(self.store_key, {}).get('sha256') == store_sha)):
                 return 0
             # Refuse to lose additions made by another importer since we opened.
             current = json.loads((self.directory / 'library.json').read_text(encoding='utf-8'))
@@ -2293,13 +2301,13 @@ class ContentLibrary:
                 updated['episode_catalog'] = catalog.to_data()
             if store is not None:
                 (stage / f'{store_sha}.json').write_bytes(store)
-                updated['store'] = dict(file=f'content/{store_sha}.json', sha256=store_sha)
+                updated[self.store_key] = dict(file=f'content/{store_sha}.json', sha256=store_sha)
             manifest_path = stage / 'library.json'
             write_manifest(manifest_path, updated)
             for record in additions + addon_additions:
                 (stage / (record['id'] + '.exp')).replace(self.directory / record['file'])
             if store is not None:
-                (stage / f'{store_sha}.json').replace(self.directory / updated['store']['file'])
+                (stage / f'{store_sha}.json').replace(self.directory / updated[self.store_key]['file'])
             put_manifest(manifest_path, self.directory)
             self.manifest, self.episodes = updated, updated['episodes']
             self.addons = updated.get('addons', [])
@@ -2331,6 +2339,7 @@ class ContentLibrary:
                             logging.warning("An older build's progress has not all moved: %s", error)
                         holding.add(new['id'])
             self._store = None
+            self.last_store_added = store is not None
             self.catalog = catalog
             self.last_addons_added = len(addon_additions)
             titles = {addon['title'] for addon in self.addons}

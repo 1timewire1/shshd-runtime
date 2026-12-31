@@ -113,7 +113,7 @@ class StoreListingTests(unittest.TestCase):
                    *({'$class': UID(2), 'NS.objects': [UID(target)] * 300} for target in (8, 9, 10, 5))]
         data = plistlib.dumps({'$archiver': 'NSKeyedArchiver', '$version': 100000, '$objects': objects,
                                '$top': {'root': UID(1)}}, fmt=plistlib.FMT_BINARY)
-        with patch('exp_runtime.cod.store.MAX_VALUES', 20_000), self.assertRaisesRegex(ContentError, 'too large'):
+        with patch('exp_runtime.store_listing.MAX_VALUES', 20_000), self.assertRaisesRegex(ContentError, 'too large'):
             read_store(data)
 
     def test_an_episode_takes_its_on_demand_product_else_its_only_one(self):
