@@ -708,7 +708,7 @@ class HdEpisodePicker(HdUi):
         self.clamp()
         self._holding = backdrop
         if backdrop and self.draw_held():
-            return self.canvas
+            return self._held[3]
         layer = self.begin_layer(backdrop)
         self.hits = []
         strings = self.strings()
@@ -785,11 +785,11 @@ class HdEpisodePicker(HdUi):
             self.overlay_shown, self.overlay_opened = shown, now
         return now - self.overlay_opened
 
-    # The grid dimmed under an open popup or alert, kept while it stands still: drawing its tiles again each frame held
+    # The grid (or list) dimmed under an open popup or alert, kept while it stands still: drawing its tiles again each frame held
     # the popup at 24-30 ms on the g54 (2026-12-25). Drawn afresh every HELD_MS, for a preview that has since loaded.
     HELD_MS = 500
-    _held = None                    # (key, when it was drawn, the picture)
-    _holding = False                # (only the tile grid over its own backdrop; the lists keep their rows)
+    _held = None                    # (key, when it was drawn, the picture, the layer it goes on)
+    _holding = False                # (only on an opaque layer: over its own backdrop, or drawn flat on the chooser's)
     _held_last = None               # the key of the last frame drawn whole: kept from the second alike
 
     def held_key(self):
@@ -803,14 +803,14 @@ class HdEpisodePicker(HdUi):
             self._held = None
             return False
         ms = self.overlay_ms()
-        key, when, picture = self._held
+        key, when, picture, layer = self._held
         if (ms < PAUSE_OPEN_MS and not ui_motion.reduced()) or key != self.held_key() \
                 or pygame.time.get_ticks() - when >= self.HELD_MS:
             self._held = None
             return False
-        self.canvas.blit(picture, (0, 0))
+        layer.blit(picture, (0, 0))
         self.hits = []
-        self.draw_overlay_card(self.frame_area(self.canvas), self.strings())
+        self.draw_overlay_card(self.frame_area(layer), self.strings())
         return True
 
     def hold(self, layer):
@@ -818,8 +818,8 @@ class HdEpisodePicker(HdUi):
         if not self._holding:
             return
         key = self.held_key()
-        if layer is self.canvas and not getattr(layer, 'native', False) and self._held_last == key:
-            self._held = (key, pygame.time.get_ticks(), layer.copy())
+        if layer is not getattr(self, 'see_through', None) and not getattr(layer, 'native', False) and self._held_last == key:
+            self._held = (key, pygame.time.get_ticks(), layer.copy(), layer)
         self._held_last = key
 
     def draw_overlay(self, layer, strings):

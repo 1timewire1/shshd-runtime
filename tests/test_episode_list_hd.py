@@ -166,6 +166,45 @@ class ListTests(unittest.TestCase):
             self.assertLessEqual(abs(one - other).max(), 4, n)              # (blended in one step or in two)
         self.assertTrue((looks[0][5] == looks[1][5]).all())                 # sliding out: the kiwi stays put behind it
 
+    def test_the_list_under_an_open_card_is_kept_until_it_changes(self):
+        # (An episode's mini-games scrolling over it: 23 ms a frame on the g54, 2026-12-30)
+        from unittest.mock import patch
+        for flat in (False, True):
+            picker, clock = HdEpisodeList(self.list.model.library, self.list.model, lambda r: None), [1000]
+            picker.strings = lambda: collections.defaultdict(str)
+            menu = pygame.Surface(picker.canvas.get_size())
+            picker.backdrop = picker.plain_backdrop = lambda *height: menu
+            if flat:
+                picker.under = pygame.Surface(picker.canvas.get_size())
+                picker.under.fill((30, 60, 90))
+            shade = [10]
+            picker.draw_message = lambda layer: (layer.fill((250, 250, 250), (100, 100, 60, shade[0])),
+                                                 picker.hits.append((pygame.Rect(1, 2, 3, 4), ('dismiss',))))
+            with patch('exp_runtime.desktop_episode_picker.pygame.time.get_ticks', lambda: clock[0]), \
+                    patch.object(picker, 'title_text', wraps=picker.title_text) as whole:
+                def frame():
+                    clock[0] += 16
+                    count = whole.call_count
+                    layer = picker.draw(backdrop=not flat)
+                    return pygame.image.tobytes(layer, 'RGB'), whole.call_count > count, list(picker.hits)
+                picker.alert = ('A Story', 'Words')
+                frame()
+                clock[0] += 1000
+                opened = frame()
+                frame()
+                kept = frame()
+                self.assertEqual((opened[1], kept[1]), (True, False), flat)
+                self.assertEqual((kept[0], kept[2]), (opened[0], opened[2]), flat)
+                shade[0] = 60                                       # (the card itself moves on, over the kept list)
+                moved = frame()
+                self.assertFalse(moved[1])
+                self.assertNotEqual(moved[0], kept[0])
+                with patch.object(type(self.model), 'counted', 99):
+                    self.assertTrue(frame()[1])                     # (a read count came in: its row's percentage)
+                picker.alert = None
+                self.assertTrue(frame()[1])
+                self.assertIsNone(picker._held)
+
     def test_a_header_tap_toggles_its_row_and_is_never_forwarded_as_an_app_command(self):
         key = self.model.rows[0].key
         rect = pygame.Rect(0, 0, 700, 52)

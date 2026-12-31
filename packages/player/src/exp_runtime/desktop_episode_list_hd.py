@@ -789,11 +789,21 @@ class HdEpisodeList(SearchableList, HdEpisodePicker):
         kept[2].blit(kept[1], (0, 0))
         return kept[2]
 
+    HELD_MS = 5000                  # (no previews to come: its read counts are in the key)
+
+    def held_key(self):
+        """The list under a card is redrawn for what changes there (scrolling an episode's mini-games was 23 ms a frame on
+        the g54, the list's own 16: 2026-12-30)."""
+        return super().held_key() + (id(self.under), getattr(self.model, 'counted', 0), id(self.read_lines), menu_text.size())
+
     def draw(self, *, backdrop=True):
         """Render into the 2x canvas; returns it. `self.hits` lists the clickable rectangles (points). With
         `backdrop` off it renders onto a transparent layer instead (`begin_layer`)."""
         self.coast()
         self.clamp()
+        self._holding = backdrop or self.under is not None and not pygame.native()
+        if self._holding and self.draw_held():
+            return self._held[3]
         self.hits = []
         strings = self.strings()
         title = self.title_text()
