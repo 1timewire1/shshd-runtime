@@ -95,7 +95,7 @@ DESCRIPTIONS = {
         'London a dejected Kai gets a look at life without him.',
     'Life Lessons, Deadly Desires':
         "Three short stories: Natara's sister is accused of dealing drugs on campus, the squad takes on Oakland at a "
-        'police retreat, and a Tenderloin prostitute meets a shy stranger in a dark alley.',
+        'police retreat, and a red-haired woman meets a shy stranger in a dark alley.',
     'Love and Bullets':
         'Four short stories, from a grumpy birthday arrest and an unofficial manhunt in Big Sur to a stolen briefcase with '
         'something nasty inside and a mechanic who prays to be spared temptation.',
