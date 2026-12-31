@@ -1,10 +1,10 @@
 """Up Next (ROADMAP 3.80; owner, 2026-12-28): the episode the end-of-episode window offers after the one just finished.
 
 SHS and Cause of Death go by Reading Order (episode_sorting.reading_order_rows): each season runs on into the next, with
-the side stories where they are read. The Football episodes are the exception (owner, 2026-12-30): a story of their own, spread
-through the order by date, so each leads to the next, the last goes back to the main stories, and those pass over them. An add-on
-game goes by its own Episodes On Demand list, High School Story by its
-Story Order. Surviving Hollywood and the Xbox 360 prototype offer none (owner).
+the side stories where they are read. The exceptions (`READ_THROUGH`; owner, 2026-12-30) are the Football episodes, Magic School
+and Battle of the Schools: stories of their own, spread through the order by date. Each is read through from where its first part
+is, its last part goes back to the main stories, and those pass over the rest of it. An add-on game goes by its own Episodes On
+Demand list, High School Story by its Story Order. Surviving Hollywood and the Xbox 360 prototype offer none (owner).
 
 An episode with a place in its order has a next one even where it is never offered itself (a vote package, a set sold again
 after its episodes, a Clique Story): it was picked out of turn, so what follows is the first one after its place not
@@ -52,10 +52,27 @@ class Order:
         self.records, self.offered, self.after, self.closing = records, offered, after, closing
 
 
-def _bundle_place(title, records):
+def _read_through(records):
+    """`records` with each story of READ_THROUGH together at its first held part's place; the ids of the parts moved there,
+    and of each one's last part."""
+    from .episode_reading_order import READ_THROUGH
+    moved, last = set(), set()
+    for titles in READ_THROUGH:
+        parts = sorted((r for r in records if r['titles'][0] in titles), key=lambda r: titles.index(r['titles'][0]))
+        if len(parts) > 1:
+            rest = {r['id'] for r in parts[1:]}
+            records = [r for r in records if r['id'] not in rest]
+            at = next(index for index, r in enumerate(records) if r['id'] == parts[0]['id'])
+            records[at + 1:at + 1] = parts[1:]
+            moved |= rest
+            last.add(parts[-1]['id'])
+    return records, moved, frozenset(last)
+
+
+def _bundle_place(title, records, moved):
     """Where the episodes of a set sold again end in `records`: past the last one read up to its season's end ('Set 10: The
-    Spartan Games' is The New Girl's 'Season 11: The Spartan Games'), whether or not the library holds them."""
-    from .episode_reading_order import FOOTBALL, READING_ORDER, STORYLINES
+    Spartan Games' is The New Girl's 'Season 11: The Spartan Games'), whether or not the library holds them. (`moved`: the ids out of their own place.)"""
+    from .episode_reading_order import READING_ORDER, STORYLINES
     name = title.split(': ', 1)[-1]
     places = {other: index for index, other in enumerate(READING_ORDER)}
     ends = [places[other] for other, (_, section) in STORYLINES.items()
@@ -63,25 +80,23 @@ def _bundle_place(title, records):
     if not ends:
         return None
     return next((index for index, record in enumerate(records)
-                 if record['titles'][0] not in FOOTBALL and places.get(record['titles'][0], -1) > max(ends)), len(records))
+                 if record['id'] not in moved and places.get(record['titles'][0], -1) > max(ends)), len(records))
 
 
 def base_order(library, keep):
-    """SHS's or Cause of Death's own episodes by Reading Order, SHS's Football episodes together at its start."""
-    from .episode_reading_order import FOOTBALL
+    """SHS's or Cause of Death's own episodes by Reading Order, each story of READ_THROUGH in one piece."""
     model = PickerModel(library, keep=keep, sort=READING)
     records = [record for row in model.rows if not row.key.startswith('extra:') for record in row.episodes]
-    football = [record for record in records if record['titles'][0] in FOOTBALL]
-    records = football + [record for record in records if record['titles'][0] not in FOOTBALL]
+    records, moved, last = _read_through(records)
     offered = {record['id'] for record in records if record['titles'][0] not in VOTE_PACKAGES}
     after = {record['id']: index + 1 for index, record in enumerate(records)}
     for row in model.rows:
         if row.key == 'extra:bundles':
             for record in row.episodes:
-                place = _bundle_place(record['titles'][0], records)
+                place = _bundle_place(record['titles'][0], records, moved)
                 if place is not None:
                     after[record['id']] = place
-    return Order(records, offered, after, frozenset(record['id'] for record in football[-1:] if len(football) > 1))
+    return Order(records, offered, after, last)
 
 
 def addon_order(library, sub, packs, keep):

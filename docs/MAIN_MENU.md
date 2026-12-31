@@ -945,9 +945,10 @@ over the list's lower part.
 episode's title. A tap starts it, or continues its save, paused as the picker's Continue is. Nothing starts by itself.
 
 - **Order.** SHS's and CoD's own episodes by Reading Order, side stories in their places; an add-on game by its Episodes On
-  Demand list, High School Story by Story Order. SHS's five Football episodes are one story of their own, so each leads to the
-  next, King of Spring Break back to the first main story not finished (Summer Fling on), and the main stories pass over them
-  (owner, 2026-12-30; the lists keep them by date). An episode the library lacks is passed over, a set held story by story too, and
+  Demand list, High School Story by Story Order. SHS's Football episodes, Magic School (its side stories too, once Split
+  Packs has them apart) and Battle of the Schools with its short stories are stories of their own (`READ_THROUGH`): each is read
+  through from where its first part is, its last part goes back to the first main story after there not finished, and the main
+  stories pass over the rest of it (owner, 2026-12-30; the lists keep them by date). An episode the library lacks is passed over, a set held story by story too, and
   the stories of a pack just finished. A Creator episode goes by its series, the episodes of its pack in episode order
   (`creator_series.py`, [CREATOR.md](CREATOR.md#a-series)). Surviving Hollywood and the Xbox 360 prototype have none.
 - **Never offered:** vote packages, sets sold again after their episodes, '08's quizzes, '07's M.A.S.H. packs, New Rules' Train

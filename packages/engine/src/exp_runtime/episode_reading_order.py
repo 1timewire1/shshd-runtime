@@ -18,10 +18,16 @@ Troublemakers 3's chapters after its bundle, and each side story right after its
 ones too; they have no storyline: Magic School's books have none).
 """
 
-# The Football era, one story of its own (each sequel "continues the story from the Football Mega Pack"): Up Next reads it
-# through, though the order above it has its episodes apart (up_next.py; owner, 2026-12-30)
+# Stories of their own, whose parts the order has apart, by date: Up Next reads each through, from where its first part is
+# (up_next.py; owner, 2026-12-30). The Football era; Magic School's books, and its side stories where Split Packs has them as
+# episodes of their own; Battle of the Schools and its short stories, which the Series Finale came between.
 FOOTBALL = ('Football Star', 'Football: Big Man On Campus', 'Football: Halloween', "Football: Valentine's Carnival",
             'Football: King of Spring Break')
+MAGIC_SCHOOL = ('Magic School: Book 1', 'The Christmas Curse', 'Magic School: Book 2', 'Magic School: Book 3',
+                'Magic School Homecoming', 'Magic School: Book 4')
+BATTLE_OF_THE_SCHOOLS = ('Battle of the Schools: Guy', 'Battle of the Schools: Girl', "Sierra's Challenge", "Lauren's Story",
+                         "Peter's Story", "Matteo's Date")
+READ_THROUGH = (FOOTBALL, MAGIC_SCHOOL, BATTLE_OF_THE_SCHOOLS)
 
 READING_ORDER = (
     'Football Star',

@@ -57,8 +57,8 @@
   read in full, trophies and favorites, the one last played, and how many are finished in each list.
 - **Up Next**: when an episode ends, the window that follows offers the next one first, with its title and the scene behind its
   title card. Surviving High School and Cause of Death go by Reading Order, side stories included, and add-on games by their
-  own list, High School Story by Story Order. The five Football episodes lead into each other, then
-  to Summer Fling. One you've started continues from where you left it. Episodes you don't have are
+  own list, High School Story by Story Order. The Football episodes lead into each other, and
+  so do Magic School's books and the Battle of the Schools stories. One you've started continues from where you left it. Episodes you don't have are
   passed over, nothing starts by itself, and vote packages, quizzes and sets you hold episode by episode aren't offered.
   Turn it off in Options › Reading, on the main menu.
 - **Series from the Creator**: episodes that share a Pack number are a series, and Up Next offers each part after the one before

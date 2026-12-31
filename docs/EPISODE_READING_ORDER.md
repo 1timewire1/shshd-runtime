@@ -57,8 +57,12 @@ Magic School's books have none (`episode_reading_order.py`).
 
 ## Where the app reads it differently
 
-- **Up Next** takes the five Football episodes as one story: each leads to the next, King of Spring Break back to Summer
-  Fling, and the main stories pass over them (`episode_reading_order.FOOTBALL`; owner, 2026-12-30). The sort keeps them by date.
+- **Up Next** reads three stories of their own through (`episode_reading_order.READ_THROUGH`; owner, 2026-12-30): each part leads
+  to the next, the last back to the main stories, which pass over all but the first part. The sort keeps them by date.
+  - The five Football episodes, then Summer Fling.
+  - Magic School, from Book 1 after 4: Paige's Thanksgiving Party: Book 1, The Christmas Curse, Books 2 and 3, Magic School
+    Homecoming, Book 4 (the two side stories only where they are split from their packs), then 5: The Snow Ball, Part 1.
+  - Battle of the Schools, Guy then Girl, after 4: Prom, with its four short stories, then the Series Finale.
 - **All Episodes** has New Rules' King of Diss just before 01: Making Some Dough (`all_episodes.PLACED`; owner, 2026-12-30):
   it had no smartphone version, and Skate Video, Best Party Ever and Lost Recipe go back to it.
 
