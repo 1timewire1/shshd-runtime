@@ -303,6 +303,19 @@ class CountTests(unittest.TestCase):
         self.assertEqual(len(unread.count_programs(programs).lines), len(ids))
         self.assertEqual(unread.ROUND_LINE_PACKS, {31500, 31900})
 
+    def test_a_story_pictures_stand_in_panel_isnt_counted(self):
+        # (Claire Hart's cases show the picture itself, service 225: 153 of the 158 stopped one line short)
+        from exp_runtime.story_object_services import STORY_OBJECT, STORY_OBJECT_QUERY
+        words, (told, title, text) = text_words('She hands me the letter.', 'You found', 'Letter')
+        code = [*host_call(13, told, 0), *host_call(70, STORY_OBJECT_QUERY), 0x21]
+        code += [(0x2A, len(host_call(33, title, text, 0)) + 2), *host_call(33, title, text, 0)]
+        code += [(0x28, len(host_call(STORY_OBJECT, 900)) + 1), *host_call(STORY_OBJECT, 900), 0x33]
+        programs = {25001: program(*code, words=words)}
+        there = unread.ALWAYS_THERE['cod']
+        self.assertEqual(unread.count_programs(programs, there=there).lines, {line('She hands me the letter.')})
+        self.assertEqual(unread.count_programs(programs).lines, {line('She hands me the letter.'), line('')})
+        self.assertNotIn('shs', unread.ALWAYS_THERE)        # (SHS shows the panel)
+
     def test_the_relationship_scores_checks_arent_counted(self):
         words, ids = text_words('Hey!  Invalid atrribute for BETH!', 'Hey!  Invalid likons for Buck!', 'Hey!  Watch it!')
         calls = [part for text in ids for part in host_call(13, text, 0)]

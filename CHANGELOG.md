@@ -93,7 +93,8 @@
 - An Android phone's screen turns off by itself as in other apps, no longer staying on for as long as the app is open. It
   stays on while the app imports, copies or syncs, and while Autoplay turns the pages, as an iPad's now does too.
 - Lines read: an answer that's never shown (where a timer runs out) no longer counts, nor do a few texts no one can reach, so
-  those stories can reach 100%. The app counts each story's lines again the first time.
+  those stories can reach 100%. So can the Claire Hart games' cases, which nearly all stopped at 99%. The app counts each
+  story's lines again the first time.
 - **Skip Promos**' Surveys & Link Questions also answers the menu after the High School Story ad's sneak peek (Game of Cones, The
   Conned Artist), and its answers don't count as lines, so those three episodes can reach 100% with it on.
 - **Story Corrections** also takes out 28 leftover store lines ("members receive a discount...") in the Claire Hart games.

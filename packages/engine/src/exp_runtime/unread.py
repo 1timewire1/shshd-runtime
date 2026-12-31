@@ -39,9 +39,10 @@ from .brew_services import BREW_MINIGAMES_QUERY
 from .cutscene_spec import CUTSCENE_QUERY
 from .hss_services import CAST_COUPLES_QUERY, DATE_SALVAGE_QUERY, HSS_BUBBLES_QUERY
 from .shs11_services import SHS11_MINIGAMES_QUERY
+from .story_object_services import STORY_OBJECT_QUERY
 from .x360_services import X360_BATTLE_QUERY, X360_MINIGAMES_QUERY
 
-COUNT_VERSION = 14          # the pass's version: a new one counts every episode again (2: ROADMAP 3.66's pass; 3: 3.51's
+COUNT_VERSION = 15          # the pass's version: a new one counts every episode again (2: ROADMAP 3.66's pass; 3: 3.51's
                             # survey offers and link questions left out; 4: BREW's and Hollywood's bracketed twins, the sims;
                             # 5: a split episode's pack menus left out; 6: scripts nothing schedules left out; 7: the
                             # writers' debug lines left out; 8: more of them; 9: a survey's
@@ -49,7 +50,8 @@ COUNT_VERSION = 14          # the pass's version: a new one counts every episode
                             # templates and code nothing reaches left out; 11: answers never shown left out, the bubble
                             # game counted as the other mini-games are; 12: the second menu of High School Story's ad;
                             # 13: a test menu, a tutorial and an unused text of three SHS stories, UNSHOWN;
-                            # 14: parts whose number is never given, never_given)
+                            # 14: parts whose number is never given, never_given;
+                            # 15: the panel that stands in for Claire Hart's story pictures)
 # Packs whose lines aren't counted: none since 2026-12-09 (Fall '06 and Surviving Hollywood count with BUILT_PACKS' rule).
 # Kept so that one can be switched off again.
 UNCOUNTED_PACKS = frozenset()
@@ -75,6 +77,9 @@ BRACKET_PACKS = frozenset({31000, 31100, 31200})
 MINIGAME_QUERIES = frozenset({200, X360_MINIGAMES_QUERY, CUTSCENE_QUERY, SHS11_MINIGAMES_QUERY, BREW_MINIGAMES_QUERY,
                               X360_BATTLE_QUERY, HSS_BUBBLES_QUERY})        # (200: engine.NR_ARENA_QUERY)
 OFF_BY_DEFAULT = frozenset({CAST_COUPLES_QUERY, DATE_SALVAGE_QUERY})
+# ...and what one game's player always answers yes: whether it draws story-object pictures, which Cause of Death's does
+# (cod/services.py). The message panels for one that can't held 153 of Claire Hart's 158 cases one line short (the walks, 2026-12-31).
+ALWAYS_THERE = {'cod': frozenset({STORY_OBJECT_QUERY})}
 KEPT_ANSWER = [0x21, 0x03, 0x1A, 0x07, 0x3E, 0x15, 0x29, 0x40, 0x1A]
 ROUND_LINE_PACKS = frozenset({31500, 31900})
 ROUND_LINE = re.compile(r'I searched (?:(?:the )?[A-Z0-9][^,!?]*?|the [a-z]{8,}|(?:my|our) [^,.!?]{1,40}?)(?: and found the [^!?]+)?\.')
@@ -249,7 +254,7 @@ def never_given(programs):
     return shut
 
 
-def reachable(program, shut=frozenset()):
+def reachable(program, shut=frozenset(), there=frozenset()):
     """The pcs of a script's instructions that some way through it can come to: past a jump, only its target; past a test,
     both ways unless the word it tests is a constant pushed right above it. A call's return address counts as come to
     whether 0x42 puts it there or a trampoline's push of the site that jumped to it (tools/translate's rewriter). The New Rules
@@ -259,7 +264,7 @@ def reachable(program, shut=frozenset()):
     Interlude, Far From Home 2 and Volume 10.
     The add-on games' own mini-games (MINIGAME_QUERIES) count as there, as they are unless Per-Game Settings has them off: the
     choices that stand in for them, King of Diss's and Dancing Queen's 121 rhymes to pick, say, don't count. Neither does what only High School Story's own switches add.
-    `shut`: the tests and cases never_given found, which never go their way."""
+    `shut`: the tests and cases never_given found, which never go their way; `there`: ALWAYS_THERE's for the game."""
     code = {i.pc: i for i in program.instructions}
     targets = set()
     for i in program.instructions:
@@ -274,7 +279,7 @@ def reachable(program, shut=frozenset()):
         """What the service 70 call pushed at `pc` answers by default (True or False), or None where that isn't settled."""
         asked, call = code.get(pc), code.get(pc + 1)
         if asked and call and asked.opcode == 0x1A and (call.opcode, call.operand) == (0x1F, 70 << 8 | 1):
-            return True if asked.operand in MINIGAME_QUERIES else False if asked.operand in OFF_BY_DEFAULT else None
+            return True if asked.operand in MINIGAME_QUERIES | there else False if asked.operand in OFF_BY_DEFAULT else None
         return None
 
     def tested(pc):
@@ -338,11 +343,11 @@ class _Script:
     KiWi rewriter's trampolines), where the frame is still the first routine's (ROADMAP 3.66: '07's say routine gets its
     text so, from routine 146 through 6886)."""
 
-    def __init__(self, program, sim=False, shut=frozenset()):
+    def __init__(self, program, sim=False, shut=frozenset(), there=frozenset()):
         self.program = program
         # (a calendar sim's routines are entered in ways `reachable` doesn't follow, and see line_refs)
         self.speakers = 0 if sim else SPEAKERS
-        self.reached = {i.pc for i in program.instructions} if sim else reachable(program, shut)
+        self.reached = {i.pc for i in program.instructions} if sim else reachable(program, shut, there)
         self.entries = {}               # pc -> {stack (a tuple): None} that jumps carry there, kept across passes
         self.calls = {}                 # a routine's first pc -> [its callers' stacks, without the return address]
         self.stores = {}                # data address -> {(value, pc)}
@@ -706,13 +711,13 @@ def unscheduled(scripts):
 
 
 def count_programs(programs, paged=False, built=False, bracketed=None, split=None, rounds=False,
-                   unshown=frozenset()):
+                   unshown=frozenset(), there=frozenset()):
     """The Count of an episode's scripts ({id: KiwiProgram}); `paged`: a BREW story's, its long lines split as it shows
     them (PAGED_PACKS); `built`: a calendar sim's, only its whole lines (BUILT_PACKS, _whole); `bracketed`: 'bare' for a
     story that shows its bracketed lines bare (BRACKET_PACKS), 'either' for one that may show them either way
     (EITHER_BRACKET_PACKS); `split`: a split episode's record (episode_split.py), whose pack menus it passes unseen;
     `rounds`: a story whose rounds' stand-in lines aren't counted (ROUND_LINE_PACKS); `unshown`: checksums of
-    texts taken for lines or answers that no player sees (UNSHOWN)."""
+    texts taken for lines or answers that no player sees (UNSHOWN); `there`: ALWAYS_THERE's for the game."""
     lines, answers = set(), set()
     # A split episode plays only its own scripts (`scripts`: loading another ends it) after answering its pack's menus for
     # the player, the lines before them passed unseen (runtime._split_prelude). Neither those menus' answers nor a script
@@ -727,7 +732,8 @@ def count_programs(programs, paged=False, built=False, bracketed=None, split=Non
     for number, program in programs.items():
         if kept is not None and number not in kept:
             continue
-        scripts[number] = script = _Script(program, sim=built, shut=shut.get(number, frozenset()))
+        scripts[number] = script = _Script(program, sim=built, shut=shut.get(number, frozenset()),
+                                           there=there)
         script.scan()
     if kept is None:
         for number in unscheduled(scripts):
@@ -978,7 +984,8 @@ def measure(library, record):
         found = count_programs(resources.programs, paged=pack in PAGED_PACKS, built=pack in BUILT_PACKS,
                                bracketed=bracket_rule(pack), split=split_of(resources), rounds=pack in ROUND_LINE_PACKS,
                                unshown=UNSHOWN.get(pack, frozenset())
-                               | UNSHOWN.get((pack, record.get('episode_id')), frozenset()))
+                               | UNSHOWN.get((pack, record.get('episode_id')), frozenset()),
+                               there=ALWAYS_THERE.get(getattr(library, 'game_id', None), frozenset()))
     except Exception as error:      # (a damaged or missing file: no mark)
         logging.warning('Unread: %s not counted: %s', record.get('name'), error)
         found = Count(frozenset(), frozenset())         # (held, so it isn't tried over and over, but never kept)
