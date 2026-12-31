@@ -71,7 +71,7 @@ class OwnTests(unittest.TestCase):
 class ListingTests(unittest.TestCase):
     def test_the_tool_reads_the_pages_and_its_file_reads_back(self):
         found, unmatched, missing = tool.products(pages())
-        self.assertEqual(found, {'21: Road Rules': ('What the page says & more.', 'The Classics', 7)})
+        self.assertEqual(found, {'21: Road Rules': ('What the page says & more.', 'List of Episodes: The Classics', 7)})
         self.assertEqual(unmatched, [('The Classics', 'Season 1', 'Not An Episode')])
         self.assertIn('39: Prom Night', missing)
         store = read_store(tool.listing(found))
@@ -80,6 +80,16 @@ class ListingTests(unittest.TestCase):
         self.assertTrue(product['source'].endswith('List_of_Episodes:_The_Classics?oldid=7'))
         self.assertIsNone(TitleStore(store).product(dict(titles=['Prom Night'])))
         self.assertIsNone(TitleStore(store).product({}))
+
+    def test_an_episode_page_gives_what_the_lists_leave_out(self):
+        page = '<p>A page.</p><h2>Synopsis<span>[</span><a>edit</a>]</h2><p>Can <a>he</a> do\n it?</p><h2>Plot</h2><p>He can.</p>'
+        read = dict(pages(), **{"Peter's Challenge": dict(revid=8, html=page), "Lauren's Story": dict(revid=9, html='<p>None.</p>')})
+        found, _, missing = tool.products(read)
+        self.assertEqual(found["Peter's Story"], ('Can he do it?', "Peter's Challenge", 8))
+        self.assertIn("Lauren's Story", missing)
+        source = TitleStore(read_store(tool.listing(found))).product(dict(titles=["Peter's Story"]))['source']
+        self.assertEqual(source, 'https://shs.fandom.com/wiki/Peter%27s_Challenge?oldid=8')
+        self.assertLessEqual(set(tool.SYNOPSES), set(DESCRIPTIONS))
 
     def test_the_titles_matched_by_hand_are_the_librarys(self):
         for (era, *_), titles in tool.BY_HAND.items():

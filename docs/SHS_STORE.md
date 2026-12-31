@@ -41,6 +41,8 @@ There is no price or date: the card shows none, and the airdate is the app's own
 
     python tools/build_shs_listing.py shs_mtxprods
 
-reads the SHS wiki's five "List of Episodes" pages and writes the file: 261 titles on 2026-12-30. The rest have no text there, or N/A. The
+reads the SHS wiki's six "List of Episodes" pages (the five eras' and Magic School's, which the eras don't link to) and, for six
+episodes the lists give no text for, the Synopsis on their own page (`SYNOPSES`), and writes the file: 272 titles on 2026-12-30. The rest
+have none there: seasons sold as one pack, side stories the lists don't have, a few premium episodes, and rows marked N/A. The
 wiki's text is available under CC BY-SA, and much of it is the store's own (the wiki's copy of a promotional picture for The Fashionista
 has the same words), so neither the text nor the file belongs in this repository or in the app.

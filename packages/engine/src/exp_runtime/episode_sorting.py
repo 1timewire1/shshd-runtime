@@ -43,6 +43,9 @@ _NUMBERING = re.compile(r'^(?:(?:set|season)\s+)?\d+\s*:\s*', re.IGNORECASE)
 
 # Cause of Death's chapters are numbered in words ("Chapter Three: Prey"): filed by their names
 COD_NUMBERING = re.compile(r'^chapter\s+\w+\s*:\s*', re.IGNORECASE)
+# SHS '08's, by legacy tag: a title opens with its chapter and part ("2.10 Another Catastrophe"; owner, 2026-12-30). Only its own:
+# another game's title may truly open with a number ("300's A Crowd"). Its quizzes and special keep theirs, as part of the name.
+CHAPTER_NUMBERING = {'SHS08': re.compile(r'^\d+\.\d+\s+')}
 
 
 def alphabetical_key(label, numbering=_NUMBERING):
@@ -58,7 +61,8 @@ def alphabetical_rows(records, label, numbering=_NUMBERING):
     the list shows, `numbering` what is left off its start."""
     letters = {}
     for record in records:
-        letter, key = alphabetical_key(label(record), numbering)
+        text, chapter = label(record), CHAPTER_NUMBERING.get(record.get('legacy'))
+        letter, key = alphabetical_key(text if chapter is None else chapter.sub('', text), numbering)
         letters.setdefault(letter, []).append((key, sort_key(record), record))
     return [PickerRow(f'letter:{letter}', letter, tuple(record for *_, record in sorted(letters[letter],
                                                                                         key=lambda item: item[:2])))

@@ -2,7 +2,7 @@
 2026-12-30). Made by whoever wants one, never part of the repository or the app: the wiki's text is under CC BY-SA and most of it is the
 store's own. Each product names its page, the page's revision and the licence.
 
-    python tools/build_shs_listing.py OUT/shs_mtxprods            reads the wiki's five "List of Episodes" pages
+    python tools/build_shs_listing.py OUT/shs_mtxprods            reads the wiki's six "List of Episodes" pages and `SYNOPSES`' six
     python tools/build_shs_listing.py OUT/shs_mtxprods --pages pages.json [--keep pages.json]
 
 Prints what it couldn't match, either way."""
@@ -15,7 +15,7 @@ import plistlib
 import re
 import struct
 import time
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 from zipfile import ZipFile
 
@@ -24,7 +24,9 @@ from exp_runtime.shs.episode_descriptions import DESCRIPTIONS
 
 SITE = 'https://shs.fandom.com/'
 LICENCE = 'CC BY-SA (https://www.fandom.com/licensing)'
-ERAS = ('Football', 'The Classics', 'The New Girl', 'A New Start', 'Troublemakers')
+# The era pages lead from one to the next; Magic School's isn't among them. The wiki's other list pages (all of them; Battle Of The
+# Schools) give no descriptions, or send on to these.
+ERAS = ('Football', 'The Classics', 'The New Girl', 'A New Start', 'Troublemakers', 'Magic School')
 NONE = re.compile(r'(n/?a|none|unknown|tba|-*)\.?', re.I)
 # (page, its title): the library's titles, where they differ by more than punctuation and a number; () leaves a row out
 VOTES = tuple('Specials' if (name, size) == ('Taylor', 'Medium') else f'{name} {size} Vote Package'   # (what its file is titled)
@@ -55,6 +57,15 @@ BY_HAND = {
     ('A New Start', 'Game of Cones'): ('7: Game Of Cones, Part 1',),
     ('Troublemakers', 'Troublemakers (Episode)'): ('1: Troublemakers',),
     ('Troublemakers', 'The Break Up (Troublemakers)'): ('5: The Breakup',),
+}
+# Episodes the lists give no text for, whose own page has a line of the same kind under Synopsis: the library's title, its page
+SYNOPSES = {
+    'College Scavenger Hunt': 'College Scavenger Hunt/Magic School Homecoming',
+    '6: Christmas Stories': 'Christmas Stories',
+    "Sierra's Challenge": "Sierra's Challenge",
+    "Lauren's Story": "Lauren's Story",
+    "Peter's Story": "Peter's Challenge",
+    "Matteo's Date": "Matteo's Date",
 }
 
 
@@ -91,10 +102,11 @@ class Tables(HTMLParser):
 
 
 def fetch():
-    """{era: {revid, html}} of the wiki's five pages."""
+    """{an era, or an episode's page: {revid, html}} of the wiki's pages."""
     pages = {}
-    for era in ERAS:
-        query = urlencode(dict(action='parse', page='List of Episodes: ' + era, prop='text|revid', format='json', formatversion=2))
+    for era in (*ERAS, *SYNOPSES.values()):
+        name = 'List of Episodes: ' + era if era in ERAS else era
+        query = urlencode(dict(action='parse', page=name, prop='text|revid', format='json', formatversion=2))
         with urlopen(Request(SITE + 'api.php?' + query, headers={'User-Agent': 'episode-list-reader/1.0'}), timeout=30) as answer:
             page = json.load(answer)['parse']
         pages[era] = dict(revid=page['revid'], html=page['text'])
@@ -116,6 +128,39 @@ def described(html):
                 yield heading, title, text
 
 
+class Synopsis(HTMLParser):
+    """`text`: the paragraphs under the heading Synopsis."""
+
+    def __init__(self):
+        super().__init__()
+        self.text, self.heading, self.under, self.into = '', None, False, False
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ('h2', 'h3'):
+            self.heading, self.under = '', False
+        elif tag == 'p':
+            self.into = True
+
+    def handle_data(self, data):
+        if self.heading is not None:
+            self.heading += data
+        elif self.under and self.into:
+            self.text += data
+
+    def handle_endtag(self, tag):
+        if tag in ('h2', 'h3') and self.heading is not None:
+            self.under, self.heading = self.heading.split('[')[0].strip() == 'Synopsis', None
+        elif tag == 'p':
+            self.into = False
+
+
+def synopsis(html):
+    parser = Synopsis()
+    parser.feed(html)
+    text = re.sub(r'\s+', ' ', parser.text).strip()
+    return '' if NONE.fullmatch(text) else text
+
+
 def plain(title):
     title = re.sub(r'^\d+: ', '', title).casefold().replace('&', 'and').replace('part one', 'part 1').replace('part two', 'part 2')
     return re.sub('[^a-z0-9]', '', title)
@@ -135,7 +180,11 @@ def products(pages, titles=None):
                 if name is None or name in found:
                     unmatched.append((era, heading, title))
                 else:
-                    found[name] = text, era, pages[era]['revid']
+                    found[name] = text, f'List of Episodes: {era}', pages[era]['revid']
+    for name, page in SYNOPSES.items():
+        text = synopsis(pages[page]['html']) if page in pages else ''
+        if name in titles and name not in found and text:
+            found[name] = text, page, pages[page]['revid']
     return found, unmatched, [title for title in titles if title not in found]
 
 
@@ -159,12 +208,12 @@ def listing(found):
     classes = {name: add({'$classname': name, '$classes': [name, 'NSObject']})
                for name in ('EAMTX_MTXProduct', 'NSMutableDictionary', 'NSMutableArray', 'NSMutableData')}
     keys, values = [], []
-    for number, (title, (text, era, revision)) in enumerate(found.items(), 1):
+    for number, (title, (text, page, revision)) in enumerate(found.items(), 1):
         pack = BytesIO()
         with ZipFile(pack, 'w') as package:
             package.writestr('contents.bin', contents(title))
         fields = dict(sellId=f'shs{number:04d}', title=title, desc=text, licence=LICENCE,
-                      source=f'{SITE}wiki/List_of_Episodes:_{era.replace(" ", "_")}?oldid={revision}')
+                      source=f'{SITE}wiki/{quote(page.replace(" ", "_"), safe=":/")}?oldid={revision}')
         keys.append(add(fields['sellId']))
         values.append(add({**{key: add(value) for key, value in fields.items()}, '$class': classes['EAMTX_MTXProduct'],
                            'binPack': add({'NS.data': pack.getvalue(), '$class': classes['NSMutableData']})}))

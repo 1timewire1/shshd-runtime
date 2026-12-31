@@ -107,6 +107,17 @@ class AlphabeticalTests(unittest.TestCase):
         self.assertEqual([(row.title, [r['id'] for r in row.episodes]) for row in rows],
                          [('#', ['c']), ('B', ['d', 'b']), ('C', ['e']), ('T', ['a'])])
 
+    def test_shs_08s_chapter_numbers_are_ignored_and_only_its_own(self):
+        # ("2.10" is a chapter and part, no part of the title; owner, 2026-12-30)
+        from exp_runtime.episode_sorting import alphabetical_rows
+        old = lambda id_, title: dict(rec(id_, title), legacy='SHS08')
+        records = [old('a', '2.10 Another Catastrophe'), old('b', '2.2 Mama Drama'), old('c', '5.11 Blake and... Lulu?'),
+                   old('d', 'Quiz 1: Cliques'), old('e', 'Special 1 Halloween'), old('f', '4.1 Brian Goes Down'),
+                   rec('g', '2.5 Friends'), rec('h', "300's A Crowd")]
+        rows = alphabetical_rows(records, lambda r: r['titles'][0])
+        self.assertEqual([(row.title, [r['id'] for r in row.episodes]) for row in rows],
+                         [('#', ['g', 'h']), ('A', ['a']), ('B', ['c', 'f']), ('M', ['b']), ('Q', ['d']), ('S', ['e'])])
+
 
 class ModelTests(unittest.TestCase):
     def setUp(self):

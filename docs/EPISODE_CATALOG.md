@@ -295,7 +295,7 @@ original corpus coverage, category-based season boundaries, collapsible search,
 scrolled/resized pointer targets, and navigation back to the same list position.
 
 The categories above are the list's first sort, **Categories**. The sort button beside Back (2026-12-05,
-`episode_sorting.py`) also offers A-Z, Recently Played, Reading Order, Trophies, Unread and Favorites, each game keeping its own;
+`episode_sorting.py`) also offers A-Z (less an episode's number, and SHS '08's chapter numbers), Recently Played, Reading Order, Trophies, Unread and Favorites, each game keeping its own;
 Reading Order's sources are in [EPISODE_READING_ORDER.md](EPISODE_READING_ORDER.md). The magnifier beside it searches titles and aliases only
 ([MAIN_MENU.md](MAIN_MENU.md), Search).
 

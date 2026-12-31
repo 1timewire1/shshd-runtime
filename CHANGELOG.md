@@ -51,6 +51,7 @@
 - **Favorites**: tap the star beside an episode in All Episodes, Episodes On Demand or Now Airing. The Favorites sort lists
   the starred ones first, and Play's pictures show the star. On a keyboard or controller, Left goes to the highlighted
   episode's star. Stars go with backups and Sync, which takes each episode's latest tap, and Delete All Saves leaves them.
+- A-Z ignores the chapter numbers in SHS '08's titles (2.10 Another Catastrophe is under A), there and in All Episodes.
 - All Episodes' Reading Order has New Rules' King of Diss just before Making Some Dough, as the Classics refer back to it.
 - **My Stats** (Options › Marks, on the main menu): the open game's episodes finished and being played, lines read, episodes
   read in full, trophies and favorites, the one last played, and how many are finished in each list.
