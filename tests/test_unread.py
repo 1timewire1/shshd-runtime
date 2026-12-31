@@ -203,6 +203,10 @@ class CountTests(unittest.TestCase):
         # (after a marker alone, a low address is the text it names)
         self.assertEqual(unread.count_programs({25001: program(*host_call(13, -1, stray, 4), 0x33, words=words)}).lines,
                          {line('Art')})
+        # (one that lands inside a text names none: SHS '11's speakers 32 to 50)
+        self.assertEqual(unread.count_programs({25001: program(
+            *host_call(13, real, 4), *host_call(13, real + 2, 4), *host_call(13, -2, real + 3, 4), 0x33,
+            words=words)}).lines, {line('Hello there.')})
 
     def test_code_nothing_reaches_isnt_counted(self):
         # New Rules' first mini-game menus behind the jump to the ones that replaced them, and a menu behind `if (0)`

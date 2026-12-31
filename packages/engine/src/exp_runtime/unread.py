@@ -570,13 +570,16 @@ class _Script:
         # 13: the text first, or second after a negative first word (a style marker, or -1)
         if not args:
             return set()
-        texts = self.texts(args[0], pc, keep=lambda address: address >= 0)
+        # SHS '11's say routine is handed the speaker in either place: a number that lands in the middle of a text (32, 37,
+        # 41...) made a line of the rest of it, 96 of them that never showed (the walks, 2026-12-31).
+        stands = lambda address: address >= self.speakers or address == 0 or address > 0 and starts_text(self.program, address)
+        texts = self.texts(args[0], pc, keep=stands)
         if len(args) > 1 and any(v < 0 for v in self.values(args[0], pc)):
             # Where the first word can be either, the second is a speaker's number under a text (BREW's say routines pass
             # who speaks there: read as addresses, 0 to 8 made lines of `You`, `u` and `%s` that never show).
             # Not in a calendar sim (`sim`): the paths merged there leave a text's own address in that place, and
             # its rule for whole lines (_whole) already drops such pieces.
-            texts |= self.texts(args[1], pc, keep=lambda address: not texts or address >= self.speakers)
+            texts |= self.texts(args[1], pc, keep=lambda address: address >= self.speakers or not texts and stands(address))
         return texts
 
 
