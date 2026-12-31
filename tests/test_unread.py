@@ -392,6 +392,9 @@ class ProgressTests(unittest.TestCase):
         self.assertEqual(self.lines_of('FLIP', 'Hello.', unshown=frozenset({line('FLIP')})).lines, {line('Hello.')})
         self.assertEqual(len(self.lines_of('FLIP', 'Hello.').lines), 2)
         self.assertEqual(unread.UNSHOWN[31600], {line(t) for t in ('Do a flip!', 'FLIP', 'Take it easy!')})
+        self.assertEqual(unread.UNSHOWN[31200, 1], {line('Wanna hit the movies sometime?')})
+        self.assertIn(crc32(unread.PICKED_SALT + b'Yiew'), unread.UNSHOWN[31700, 1])        # (the job tutorial's menu)
+        self.assertEqual(len(unread.UNSHOWN[31100, 22]), 12)        # (a test menu's four answers, each one's win and loss)
         self.assertEqual(unread.UNSHOWN[1101, 7],
                          {line('Achieving a grade of A or higher will unlock a special bonus scene!')})
 
@@ -404,6 +407,15 @@ class ProgressTests(unittest.TestCase):
                 (0x1a, refs[0]), (0x1a, 1), (0x1a, 1), (0x1f, 3 << 8 | 3), (0x1a, refs[1]), (0x1a, 2), shown,
                 (0x1f, 3 << 8 | 3), 0x33, words=words)})
             self.assertEqual(count.answers, {crc32(unread.PICKED_SALT + a.encode()) for a in answers}, shown)
+
+    def test_an_answer_named_as_never_shown_isnt_counted(self):
+        # The Bright Lights' job tutorial: its menu's answer, by its checksum in the read-lines record
+        words, refs = text_words('Yiew', 'Pass')
+        made = {25001: program(*(word for ref, number in zip(refs, (1, 2)) for word in
+                                 ((0x1a, ref), (0x1a, number), (0x1a, 1), (0x1f, 3 << 8 | 3))), 0x33, words=words)}
+        yiew, other = (crc32(unread.PICKED_SALT + a) for a in (b'Yiew', b'Pass'))
+        self.assertEqual(unread.count_programs(made).answers, {yiew, other})
+        self.assertEqual(unread.count_programs(made, unshown=frozenset({yiew})).answers, {other})
 
     def test_an_answer_whose_word_is_worked_out_somewhere_counts(self):
         # audit FXE-7: a word set to 0 at first and by a comparison later looked like one never shown.
@@ -428,9 +440,10 @@ class ProgressTests(unittest.TestCase):
         library = mock.Mock(closed=False, remember_checks=False)
         with mock.patch.object(unread, 'count_programs', counted), mock.patch.object(unread, 'counted', return_value=True), \
                 mock.patch.object(unread, '_held', return_value={}), mock.patch('exp_runtime.runtime.split_of', return_value=None):
-            for pack, episode in ((1101, 7), (31300, 12), (31100, 79), (1101, 8), (31600, 2)):
+            for pack, episode in ((1101, 7), (31300, 12), (31100, 79), (31200, 1), (1101, 8), (31600, 2)):
                 unread.measure(library, dict(id='a', name='A.exp', pack_id=pack, episode_id=episode))
-        self.assertEqual(asked, [unread.UNSHOWN[1101, 7], unread.UNSHOWN[31300, 12], unread.UNSHOWN[31100, 79], frozenset(),
+        self.assertEqual(asked, [unread.UNSHOWN[1101, 7], unread.UNSHOWN[31300, 12], unread.UNSHOWN[31100, 79],
+                                 unread.UNSHOWN[31200, 1], frozenset(),
                                  unread.UNSHOWN[31600]])
 
     def test_the_bubble_games_lines_count_as_it_is_on(self):

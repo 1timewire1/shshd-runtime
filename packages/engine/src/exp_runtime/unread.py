@@ -41,13 +41,14 @@ from .hss_services import CAST_COUPLES_QUERY, DATE_SALVAGE_QUERY, HSS_BUBBLES_QU
 from .shs11_services import SHS11_MINIGAMES_QUERY
 from .x360_services import X360_BATTLE_QUERY, X360_MINIGAMES_QUERY
 
-COUNT_VERSION = 12          # the pass's version: a new one counts every episode again (2: ROADMAP 3.66's pass; 3: 3.51's
+COUNT_VERSION = 13          # the pass's version: a new one counts every episode again (2: ROADMAP 3.66's pass; 3: 3.51's
                             # survey offers and link questions left out; 4: BREW's and Hollywood's bracketed twins, the sims;
                             # 5: a split episode's pack menus left out; 6: scripts nothing schedules left out; 7: the
                             # writers' debug lines left out; 8: more of them; 9: a survey's
                             # failed connection left out; 10: speakers' numbers taken for texts,
                             # templates and code nothing reaches left out; 11: answers never shown left out, the bubble
-                            # game counted as the other mini-games are; 12: the second menu of High School Story's ad)
+                            # game counted as the other mini-games are; 12: the second menu of High School Story's ad;
+                            # 13: a test menu, a tutorial and an unused text of three SHS stories, UNSHOWN)
 # Packs whose lines aren't counted: none since 2026-12-09 (Fall '06 and Surviving Hollywood count with BUILT_PACKS' rule).
 # Kept so that one can be switched off again.
 UNCOUNTED_PACKS = frozenset()
@@ -90,8 +91,16 @@ CAPTIONS = frozenset({
 # ...and by story, (pack, episode), where another one of its pack may show the same text: '08's MASH 4 (a speaker's number
 # again), New Rules' From Europe With Love (a line for the game's other build) and Ballot Breakup, whose script never
 # gives a grade low enough for its line (audit WLK-5 to 7, 2026-12-30).
+# ...the 100% walk's (2026-12-31): Fall '06's text at a speaker's number (2); The Bright Lights' job tutorial, offered only
+# while the quest journal's own tutorial hasn't been given, which the first morning always gives, before any job; and
+# Invisible Man's menu for its makers' tests of the minigames, a scene nothing starts. An answer's checksum has its
+# PICKED_SALT, as in the read-lines record.
 UNSHOWN = {31600: frozenset({0x553e41c4, 0x67c8f2b9, 0xac6b09e1}), (31100, 79): frozenset({0x972ec510}),
-           (31300, 12): frozenset({0x3a9c780b}), (1101, 7): frozenset({0x77d02d08})}
+           (31300, 12): frozenset({0x3a9c780b}), (1101, 7): frozenset({0x77d02d08}),
+           (31200, 1): frozenset({0xba262f0e}),
+           (31700, 1): frozenset({0x213f2435, 0x139b5a10, 0xe8fd5235, 0x5b740fd1, 0xd6aa88fa}),
+           (31100, 22): frozenset({0x37301ea7, 0x49780dd9, 0x0c9aa7bc, 0xcae0c87f, 0x028df70d, 0xed904b20, 0x1810a4bd,
+                                   0x26eb65ff, 0xaaf95f4b, 0x7287db2d, 0x8fd409ed, 0x024af376})}
 # Fall '06 and Surviving Hollywood, calendar sims that build much of their text while playing (ROADMAP 3.66): their scripts
 # hand the pass format templates (`%s seems to be trying to get my attention.`, filled in as shown) and pieces of other lines
 # cut from inside them (`es and gentlemen!`, `, right?`), which never show as written. Only a text that reads as a whole
@@ -627,7 +636,7 @@ def count_programs(programs, paged=False, built=False, bracketed=None, split=Non
     story that shows its bracketed lines bare (BRACKET_PACKS), 'either' for one that may show them either way
     (EITHER_BRACKET_PACKS); `split`: a split episode's record (episode_split.py), whose pack menus it passes unseen;
     `rounds`: a story whose rounds' stand-in lines aren't counted (ROUND_LINE_PACKS); `unshown`: checksums of
-    texts taken for lines that no player sees (UNSHOWN)."""
+    texts taken for lines or answers that no player sees (UNSHOWN)."""
     lines, answers = set(), set()
     # A split episode plays only its own scripts (`scripts`: loading another ends it) after answering its pack's menus for
     # the player, the lines before them passed unseen (runtime._split_prelude). Neither those menus' answers nor a script
@@ -698,7 +707,7 @@ def count_programs(programs, paged=False, built=False, bracketed=None, split=Non
         lines -= CAPTIONS
     lines -= unshown
     return Count(frozenset(lines),
-                 frozenset(crc32(PICKED_SALT + answer.encode('utf-8')) for answer in answers), frozenset(aliases))
+                 frozenset(crc32(PICKED_SALT + answer.encode('utf-8')) for answer in answers) - unshown, frozenset(aliases))
 
 
 def progress(count, keys):
