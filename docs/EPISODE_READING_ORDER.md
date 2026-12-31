@@ -63,7 +63,8 @@ Magic School's books have none (`episode_reading_order.py`).
   - Magic School, at the break after A New Start's last episode (8: A Clash of Queens), so as not to break off the season Book 1
     is in: Book 1, The Christmas Curse, Books 2 and 3, Magic School Homecoming, Book 4 (the two side stories only where they
     are split from their packs), then 1: Troublemakers.
-  - Battle of the Schools, Guy then Girl, after 4: Prom, with its four short stories, then the Series Finale.
+  - Battle of the Schools, Guy then Girl, with its four short stories, after the Series Finale, whose opening message presents
+    them as what comes after it. They end the order.
 - **All Episodes** has New Rules' King of Diss just before 01: Making Some Dough (`all_episodes.PLACED`; owner, 2026-12-30):
   it had no smartphone version, and Skate Video, Best Party Ever and Lost Recipe go back to it.
 

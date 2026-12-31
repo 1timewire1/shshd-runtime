@@ -90,11 +90,10 @@ class ReadingOrderTests(Shelf):
         chain = lambda library, title, count: [title := self.after(library, title) for _ in range(count)]
         self.assertEqual(chain(library, '8: A Clash of Queens', 7), [*MAGIC_SCHOOL, '1: Troublemakers'])
         self.assertEqual(self.after(library, "4: Paige's Thanksgiving Party"), '5: The Snow Ball, Part 1')    # (no season broken off)
-        self.assertEqual(chain(library, '4: Prom', 7), [*BATTLE_OF_THE_SCHOOLS, 'Series Finale'])
+        self.assertEqual(chain(library, '4: Prom', 8), ['Series Finale', *BATTLE_OF_THE_SCHOOLS, None])
         for one, other in (('7: A Fallon Family Christmas', '8: Holiday Special'),
                            ('College Scavenger Hunt', '1: The Tutors')):
             self.assertEqual(self.after(library, one), other)
-        self.assertIsNone(self.after(library, 'Series Finale'))
         done = {r['id'] for r in library.episodes if r['titles'][0] in (*MAGIC_SCHOOL, '1: Troublemakers')}
         self.assertEqual(self.after(library, MAGIC_SCHOOL[-1], finished=done), '2: Dog Days')
         # Packs not split: the books alone, their side stories inside the episodes they came with. No vote ticket either way.

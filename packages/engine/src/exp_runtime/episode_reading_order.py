@@ -21,14 +21,15 @@ ones too; they have no storyline: Magic School's books have none).
 # Stories of their own, whose parts the order has apart, by date: Up Next reads each through, from where its first part is
 # or, Magic School, at the break between A New Start and Troublemakers, where Book 3 is: Book 1 is in the middle of a season
 # (up_next.py; owner, 2026-12-30). The Football era; Magic School's books, and its side stories where Split Packs has them as
-# episodes of their own; Battle of the Schools and its short stories, which the Series Finale came between.
+# episodes of their own; Battle of the Schools and its short stories, which the Series Finale came between: after it, as its
+# opening message presents them.
 FOOTBALL = ('Football Star', 'Football: Big Man On Campus', 'Football: Halloween', "Football: Valentine's Carnival",
             'Football: King of Spring Break')
 MAGIC_SCHOOL = ('Magic School: Book 1', 'The Christmas Curse', 'Magic School: Book 2', 'Magic School: Book 3',
                 'Magic School Homecoming', 'Magic School: Book 4')
 BATTLE_OF_THE_SCHOOLS = ('Battle of the Schools: Guy', 'Battle of the Schools: Girl', "Sierra's Challenge", "Lauren's Story",
                          "Peter's Story", "Matteo's Date")
-READ_THROUGH = {FOOTBALL: None, MAGIC_SCHOOL: 'Magic School: Book 3', BATTLE_OF_THE_SCHOOLS: None}     # (whose place it takes)
+READ_THROUGH = {FOOTBALL: None, MAGIC_SCHOOL: 'Magic School: Book 3', BATTLE_OF_THE_SCHOOLS: "Sierra's Challenge"}   # (its place)
 
 READING_ORDER = (
     'Football Star',

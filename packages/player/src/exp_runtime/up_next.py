@@ -1,10 +1,11 @@
 """Up Next (ROADMAP 3.80; owner, 2026-12-28): the episode the end-of-episode window offers after the one just finished.
 
-SHS and Cause of Death go by Reading Order (episode_sorting.reading_order_rows): each season runs on into the next, with
-the side stories where they are read. The exceptions (`READ_THROUGH`; owner, 2026-12-30) are the Football episodes, Magic School
-and Battle of the Schools: stories of their own, spread through the order by date. Each is read through from where its first part
-is (Magic School between two eras), its last part goes back to the main stories, and those pass over the rest of it. An add-on game goes by its own Episodes On
-Demand list, High School Story by its Story Order. Surviving Hollywood and the Xbox 360 prototype offer none (owner).
+SHS and Cause of Death go by Reading Order (episode_sorting.reading_order_rows): each season runs on into the next, with the
+side stories where they are read. The exceptions (`READ_THROUGH`; owner, 2026-12-30) are the Football episodes, Magic School
+and Battle of the Schools: stories of their own, spread through the order by date. Each is read through from where its first
+part is (Magic School between two eras, Battle of the Schools after the Series Finale), its last part goes back to the main
+stories, and those pass over the rest of it. An add-on game goes by its own Episodes On Demand list, High School Story by
+its Story Order. Surviving Hollywood and the Xbox 360 prototype offer none (owner).
 
 An episode with a place in its order has a next one even where it is never offered itself (a vote package, a set sold again
 after its episodes, a Clique Story): it was picked out of turn, so what follows is the first one after its place not
@@ -76,7 +77,8 @@ def _read_through(records):
 
 def _bundle_place(title, records, moved):
     """Where the episodes of a set sold again end in `records`: past the last one read up to its season's end ('Set 10: The
-    Spartan Games' is The New Girl's 'Season 11: The Spartan Games'), whether or not the library holds them. (`moved`: the ids read out of their own place.)"""
+    Spartan Games' is The New Girl's 'Season 11: The Spartan Games'), whether or not the library holds them. (`moved`: the
+    ids read out of their own place.)"""
     from .episode_reading_order import READING_ORDER, STORYLINES
     name = title.split(': ', 1)[-1]
     places = {other: index for index, other in enumerate(READING_ORDER)}
