@@ -102,6 +102,11 @@ class ReadingOrderTests(Shelf):
         self.assertEqual(chain(library, 'Magic School: Book 1', 4),
                          [f'Magic School: Book {n}' for n in (2, 3, 4)] + ['5: The Snow Ball, Part 1'])
 
+    def test_the_story_vote_ticket_is_a_ballot_too(self):
+        library = self.titled('The Super New Girl 2', 'Story Vote Ticket', '5: The Spartan Games, Part 3')
+        self.assertEqual(self.after(library, 'The Super New Girl 2'), '5: The Spartan Games, Part 3')
+        self.assertEqual(self.after(library, 'Story Vote Ticket'), '5: The Spartan Games, Part 3')
+
     def test_an_episode_not_in_the_library_is_passed_over(self):
         library = self.titled('01: Making Some Dough', '03: Assembling the Team')
         self.assertEqual(self.after(library, '01: Making Some Dough'), '03: Assembling the Team')

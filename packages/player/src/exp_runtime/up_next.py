@@ -33,6 +33,8 @@ NO_GAMES = frozenset({'shw', 'x360'})
 # date is the player's pick, and many of the Events are one year's holiday specials (owner, 2026-12-28).
 OFFERED_LISTS = {'hss': frozenset({'Main Story', 'Side Stories', 'Guest Stories'})}
 UNPLACED_LISTS = {'hss': frozenset({'Extras'})}
+# SHS's own never offered: ballots, not stories (owner, 2026-12-28 and 30)
+BALLOTS = VOTE_PACKAGES | {'Story Vote Ticket'}
 # (pack id, episode id) never offered: '08's quizzes, '07's M.A.S.H. packs, New Rules' Train That Brain!...
 NEVER = frozenset({(31000, 9001), (31000, 9002), (31000, 9003), (31300, 23)} | {(31100, n) for n in range(76, 82)})
 # ...and those with no place either: '07's Surviving Hollywood Preview, New Rules' '11 demos, King of Diss Lite and arena test.
@@ -88,7 +90,7 @@ def base_order(library, keep):
     model = PickerModel(library, keep=keep, sort=READING)
     records = [record for row in model.rows if not row.key.startswith('extra:') for record in row.episodes]
     records, moved, last = _read_through(records)
-    offered = {record['id'] for record in records if record['titles'][0] not in VOTE_PACKAGES}
+    offered = {record['id'] for record in records if record['titles'][0] not in BALLOTS}
     after = {record['id']: index + 1 for index, record in enumerate(records)}
     for row in model.rows:
         if row.key == 'extra:bundles':

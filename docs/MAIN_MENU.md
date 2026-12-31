@@ -951,7 +951,7 @@ episode's title. A tap starts it, or continues its save, paused as the picker's 
   stories pass over the rest of it (owner, 2026-12-30; the lists keep them by date). An episode the library lacks is passed over, a set held story by story too, and
   the stories of a pack just finished. A Creator episode goes by its series, the episodes of its pack in episode order
   (`creator_series.py`, [CREATOR.md](CREATOR.md#a-series)). Surviving Hollywood and the Xbox 360 prototype have none.
-- **Never offered:** vote packages, sets sold again after their episodes, '08's quizzes, '07's M.A.S.H. packs, New Rules' Train
+- **Never offered:** vote packages and the Story Vote Ticket, sets sold again after their episodes, '08's quizzes, '07's M.A.S.H. packs, New Rules' Train
   That Brain!, and High School Story's Dates, Events and Clique Stories. After one of them the row is the first episode past
   its place **not finished yet** (after any other it is the next one, finished or not). Demos, Lite versions and High
   School Story's Extras have no place in an order, so no row; nor has the last episode, or a mini-game replay.
