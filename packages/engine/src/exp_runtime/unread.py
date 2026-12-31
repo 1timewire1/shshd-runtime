@@ -196,10 +196,11 @@ def _merged(stacks, shared=None):
     return merged
 
 
-def starts_text(program, address):
-    """Whether a text of the script's data starts at `address`: something to read there, and the end of another before it."""
+def starts_text(program, address, blank=False):
+    """Whether a text of the script's data starts at `address`: the end of another before it, and (unless `blank`) something
+    to read there."""
     data = program.main_words
-    return 0 < address < len(data) and bool(data[address] >> 8 & 0xFF) and not data[address - 1] & 0xFF
+    return 0 < address < len(data) and (blank or bool(data[address] >> 8 & 0xFF)) and not data[address - 1] & 0xFF
 
 
 def never_given(programs):
@@ -572,7 +573,8 @@ class _Script:
             return set()
         # SHS '11's say routine is handed the speaker in either place: a number that lands in the middle of a text (32, 37,
         # 41...) made a line of the rest of it, 96 of them that never showed (the walks, 2026-12-31).
-        stands = lambda address: address >= self.speakers or address == 0 or address > 0 and starts_text(self.program, address)
+        stands = lambda address: (address >= self.speakers or address == 0
+                                  or address > 0 and starts_text(self.program, address, blank=True))
         texts = self.texts(args[0], pc, keep=stands)
         if len(args) > 1 and any(v < 0 for v in self.values(args[0], pc)):
             # Where the first word can be either, the second is a speaker's number under a text (BREW's say routines pass
