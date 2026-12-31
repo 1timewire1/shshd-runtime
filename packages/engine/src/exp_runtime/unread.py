@@ -91,13 +91,14 @@ CAPTIONS = frozenset({
 # ...and by story, (pack, episode), where another one of its pack may show the same text: '08's MASH 4 (a speaker's number
 # again), New Rules' From Europe With Love (a line for the game's other build) and Ballot Breakup, whose script never
 # gives a grade low enough for its line (audit WLK-5 to 7, 2026-12-30).
-# ...the 100% walk's (2026-12-31): Fall '06's text at a speaker's number (2); The Bright Lights' job tutorial, offered only
-# while the quest journal's own tutorial hasn't been given, which the first morning always gives, before any job; and
+# ...the 100% walk's (2026-12-31): Fall '06's text at a speaker's number (2) and the weekday it plans a party by;
+# The Bright Lights' job tutorial, offered only while the quest journal's own hasn't been given, which the first morning
+# always gives, before any job; and
 # Invisible Man's menu for its makers' tests of the minigames, a scene nothing starts. An answer's checksum has its
 # PICKED_SALT, as in the read-lines record.
 UNSHOWN = {31600: frozenset({0x553e41c4, 0x67c8f2b9, 0xac6b09e1}), (31100, 79): frozenset({0x972ec510}),
            (31300, 12): frozenset({0x3a9c780b}), (1101, 7): frozenset({0x77d02d08}),
-           (31200, 1): frozenset({0xba262f0e}),
+           (31200, 1): frozenset({0xba262f0e, 0x59f1ea6c}),
            (31700, 1): frozenset({0x213f2435, 0x139b5a10, 0xe8fd5235, 0x5b740fd1, 0xd6aa88fa}),
            (31100, 22): frozenset({0x37301ea7, 0x49780dd9, 0x0c9aa7bc, 0xcae0c87f, 0x028df70d, 0xed904b20, 0x1810a4bd,
                                    0x26eb65ff, 0xaaf95f4b, 0x7287db2d, 0x8fd409ed, 0x024af376})}

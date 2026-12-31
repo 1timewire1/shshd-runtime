@@ -392,7 +392,7 @@ class ProgressTests(unittest.TestCase):
         self.assertEqual(self.lines_of('FLIP', 'Hello.', unshown=frozenset({line('FLIP')})).lines, {line('Hello.')})
         self.assertEqual(len(self.lines_of('FLIP', 'Hello.').lines), 2)
         self.assertEqual(unread.UNSHOWN[31600], {line(t) for t in ('Do a flip!', 'FLIP', 'Take it easy!')})
-        self.assertEqual(unread.UNSHOWN[31200, 1], {line('Wanna hit the movies sometime?')})
+        self.assertEqual(unread.UNSHOWN[31200, 1], {line('Wanna hit the movies sometime?'), line('Fr')})
         self.assertIn(crc32(unread.PICKED_SALT + b'Yiew'), unread.UNSHOWN[31700, 1])        # (the job tutorial's menu)
         self.assertEqual(len(unread.UNSHOWN[31100, 22]), 12)        # (a test menu's four answers, each one's win and loss)
         self.assertEqual(unread.UNSHOWN[1101, 7],
