@@ -162,8 +162,11 @@ class AppScreenTests(unittest.TestCase):
         self.screens.draw(state)
         # An episode with one round plays it; one with more has a page of them.
         self.assertEqual([command for _, command in self.screens.buttons],
-                         [('back',), ('mini_page', 'rounds', 'football', 'shs', 'one'), ('play_replay', 'shs', 'k2')])
-        self.assertEqual([row[2] for row in self.screens.minigame_page()[2]], ['2 rounds', 'New Rules \u00b7 Not played yet'])
+                         [('back',), ('random_round', 'football'), ('mini_page', 'rounds', 'football', 'shs', 'one'),
+                          ('play_replay', 'shs', 'k2')])
+        self.assertEqual([row[2] for row in self.screens.minigame_page()[2]], ['Any round of any episode', '2 rounds', 'New Rules \u00b7 Not played yet'])
+        self.screens.open_minigames('rounds', 'word_game')
+        self.assertEqual([row[0] for row in self.screens.minigame_page()[2]], [('play_replay', 'shs', 'k3')])  # (one: no Random)
         self.screens.open_minigames('rounds', 'football', 'shs', 'one')
         self.assertEqual(self.screens.minigame_page(),
                          ('Football', 'One', [(('play_replay', 'shs', 'k0'), 'Game 1', 'Not played yet', False),

@@ -3322,9 +3322,21 @@ class Application:
         opens for it, without counting as SHS played; leaving comes back to the page (return_to_menu)."""
         self._start_arcade('shs', key, resume=not fresh)
 
-    def start_replay(self, game, key):
+    last_random = None              # the round Random picked last: (game, key)
+
+    def start_random_round(self, kind):
+        """A kind's Random: any round of any episode, whose title its score's page gives."""
+        from .episode_rounds import random_round
+        rows = [row for row in self.app_screens.rounds_read() if row['kind'] == kind]
+        if rows and not self.busy:
+            row = random_round(rows, self.last_random)
+            self.last_random = row['game'], row['key']
+            self.start_replay(row['game'], row['key'], row['episode'])
+
+    def start_replay(self, game, key, title=''):
         """A story's mini-game (replays.py), from `game`'s library: at once where its save is kept, else once the app has
-        played the story up to it, unseen, off the UI thread under a card with a Cancel button."""
+        played the story up to it, unseen, off the UI thread under a card with a Cancel button. `title`: its episode's, for the
+        score's page (a random one)."""
         if self.busy:
             return
         directory, stop = self.library_path(game), threading.Event()
@@ -3346,7 +3358,7 @@ class Application:
 
         def done(state):
             if state is not False:
-                self._start_arcade(game, ('replay', key, state))
+                self._start_arcade(game, ('replay', key, state, title))
         self.start_data_job('Opening the Mini-Game', work, done)
         self.round_stop, self.progress_text = stop, 'Playing up to it...'
         self.round_shown = time.monotonic() + .4                # (most open in a moment: no card flashes by)
@@ -5041,7 +5053,7 @@ class Application:
     def start(self, *, resume=True, load_path=None, paused=False, arcade=None):
         """`paused`: the episode resumes under its pause menu (the picker's Continue), opened before its first music sync
         so the episode's cue waits for Resume. `arcade`: an Endless mini-game (arcade.GAMES' key) in place of the episode,
-        `resume` its run left partway; or ('replay', key, state), a story's mini-game (replays.open_session)."""
+        `resume` its run left partway; or ('replay', key, state, title), a story's mini-game (replays.open_session)."""
         self.main_exit_ms = None
         self.picker_under_window = False                # "Delete Saved Game?" -> Yes: no slide back to the picker
         episode = self.selected
@@ -5800,6 +5812,8 @@ class Application:
                 self.open_episode_rounds(*command[1:])
             elif kind == 'play_replay':
                 self.start_replay(*command[1:])
+            elif kind == 'random_round' and self.app_screens is not None:
+                self.start_random_round(command[1])
             elif kind == 'mini_game' and self.app_screens is not None:
                 self.app_screens.press_minigame(command[1])
             elif kind == 'reset_mini_games' and self.app_screens is not None:

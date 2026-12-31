@@ -2,6 +2,8 @@
 rounds (replays.listing): each with its game, its episode's title and, for an add-on game's, the game's short name. In Reading
 Order for SHS's and Cause of Death's own episodes, then each add-on game's as the library has them. A second copy of an episode
 the lists leave out is left out here too."""
+import random
+
 from . import rounds
 from .episode_index import HD, STANDARD
 from .game_chooser import addon_packs, game_of, game_title, is_addon_episode, short_title
@@ -41,6 +43,14 @@ def round_rows(library, game, language='en'):
         title = episode_title(record, language)
         rows += [dict(row, game=game, episode=title, short=shorts[sub]) for row in by_record[record['id']]]
     return rows
+
+
+def random_round(rows, last=None):
+    """One of `rows` for a list's Random: any episode, then any of its rounds (owner, 2026-12-30), but not `last` (its game and
+    key) again where there's another."""
+    rows = [row for row in rows if (row['game'], row['key']) != last] or rows
+    episode = random.choice(sorted({(row['game'], row['record']) for row in rows}))
+    return random.choice([row for row in rows if (row['game'], row['record']) == episode])
 
 
 def kinds_of(library, record):

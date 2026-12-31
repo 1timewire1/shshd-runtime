@@ -299,10 +299,11 @@ class ReplayKeeper:
 
 
 class Replay:
-    """A replay under way (Session.arcade): which game, and how it went. `tabled`: its line, for one of the table's rounds."""
+    """A replay under way (Session.arcade): which game, and how it went. `tabled`: its line, for one of the table's rounds.
+    `title`: its episode's, for the score's page to give (one picked at random)."""
 
-    def __init__(self, store, key, state, tabled=None):
-        self.store, self.key, self.state, self.tabled = store, key, state, tabled
+    def __init__(self, store, key, state, tabled=None, title=''):
+        self.store, self.key, self.state, self.tabled, self.title = store, key, state, tabled, title
         self.kind = (tabled or store.games[key])['kind']
         self.value, self.text, self.new_best = None, '', False
 
@@ -316,13 +317,14 @@ class Replay:
 
     def end_page(self):
         best = self.store.games[self.key]['best'] if self.key in self.store.games else None
-        lines = [self.text]
+        lines = [self.title, self.text]
         if self.kind != 'x360_leash':
             # (a first try that scored nothing is no news)
             lines.append(('A new best!' if self.value > 0 else '') if self.new_best else f"Best: {best['text']}" if best else '')
         script = Script()
         script.call(LINE_CHOICE, script.text('Game Over'), script.text('Play Again|Done'),
-                    script.text('\n\n'.join(filter(None, lines)).replace('\u2013', '-')), 0, 0, -1, -1, 0)
+                    script.text('\n\n'.join(filter(None, lines)).replace('\u2013', '-').replace('\u2019', "'")
+                                .encode('latin-1', 'replace').decode('latin-1')), 0, 0, -1, -1, 0)
         script.call(END_EPISODE)
         script.code.append((0x33, None))
         return script.program()
@@ -371,7 +373,7 @@ class ReplaySession(Session):
             engine.music_serial += 1
 
     def reopened(self):
-        replay = Replay(self.arcade.store, self.arcade.key, self.arcade.state, self.arcade.tabled)
+        replay = Replay(self.arcade.store, self.arcade.key, self.arcade.state, self.arcade.tabled, self.arcade.title)
         return type(self).opened(self.resources, replay, known=True)
 
     def advance(self, **options):
@@ -470,13 +472,13 @@ def reach(library, key, stop=None):
     return state
 
 
-def open_session(library, key, state=None):
+def open_session(library, key, state=None, title=''):
     """A session for round `key`, from `state` (reach's) or its kept save. Raises SaveError when it can't be played (its
-    episode has gone, say)."""
+    episode has gone, say). `title`: its episode's, for the score's page to give."""
     store, record, found = _round(library, key)
     resources = library.open_episode(record['id'])
     resources.check_addons()
     if state is None:
         state = store.state(key) if found is None or store.playable(key) else reach(library, key)
     tabled = None if found is None else dict(kind=found.kind, record=record['id'], place=found.place, name='', way=True)
-    return ReplaySession.opened(resources, Replay(store, key, state, tabled))
+    return ReplaySession.opened(resources, Replay(store, key, state, tabled, title))

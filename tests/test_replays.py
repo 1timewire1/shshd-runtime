@@ -327,6 +327,15 @@ class TableTests(StoryCase):
         self.assertEqual(session.pending.details['text'], '0 points')
         self.assertEqual(self.rows()[0]['best']['value'], 0)
 
+    def test_a_random_ones_page_says_whose_it_is(self):
+        key = self.rows()[0]['key']
+        session = replays.open_session(self.library, key, replays.reach(self.library, key), 'Caf\u00e9 \u2019n\u2019 Stars \u2603')
+        for session in (session, None):
+            session = session or again
+            finish(session, 2)
+            self.assertTrue(session.pending.details['text'].startswith("Caf\u00e9 'n' Stars ?\n\n2 points"))
+            again = session.reopened()
+
     def test_an_answer_out_of_place_is_a_lost_way(self):
         self.table([['word_game', self.entries[1][1], None, 1, rounds.TIMED_OUT, 2]])
         with self.assertRaises(rounds.LostWay):

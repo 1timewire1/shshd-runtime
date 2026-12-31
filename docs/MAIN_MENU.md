@@ -969,7 +969,8 @@ Continue first. The pause menu's last row is Mini-Games there, and it and the en
 (`ScrollList`: a drag, the wheel or a controller's highlight), and **Reset Scores**, once there is one, asks first.
 **Episode Rounds** has a row for each kind of mini-game the episodes have ([MINIGAMES.md](MINIGAMES.md) 9), SHS's and CoD's
 libraries together: it leads to its episodes in Reading Order (`episode_rounds.py`), and an episode with more than one to its
-rounds (`minigame_view`). Back goes up the same way, each list where it was, and a round left comes back to the list it was
+rounds (`minigame_view`). First in a kind's list is **Random** (owner, 2026-12-30; `Application.start_random_round`): any episode,
+then any of its rounds, never the same twice running; the score's page says which episode it was. Back goes up the same way, each list where it was, and a round left comes back to the list it was
 picked from. An episode's **info card** has **Mini-Games** beside OK where it has some, leading to that episode's rounds alone;
 Back from there is the list the card was on. An episode with no description has a card for this, naming its mini-games.
 A round whose save isn't kept opens as a job (`Application.start_replay`): after 0.4 s the busy card shows how far the story has

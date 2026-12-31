@@ -1935,7 +1935,9 @@ class AppScreens:
             return ('Episode Rounds', "Your episodes' own mini-games, all open. Nothing here changes a story." if rows else
                     "Your episodes' mini-games are listed here. Add an episode that has some.", rows)
         if len(view) == 2:
-            rows, episodes = [], {}
+            # (Random first, where there's a choice to make: owner, 2026-12-30)
+            rows = [(('random_round', view[1]), 'Random', 'Any round of any episode', False)] if len(rounds) > 1 else []
+            episodes = {}
             for row in rounds:
                 episodes.setdefault((row['game'], row['record']), []).append(row)
             for (game, record), games in episodes.items():

@@ -155,7 +155,22 @@ class OpeningTests(Case):
             self.assertTrue(app.busy_shown())
             app.job_done(self.work())
         app.report_progress.assert_called_with('Playing up to it: 25%')
-        app._start_arcade.assert_called_once_with('shs', ('replay', self.key, dict(state=1)))
+        app._start_arcade.assert_called_once_with('shs', ('replay', self.key, dict(state=1), ''))
+
+    def test_random_picks_any_episode_then_any_of_its_rounds_and_not_the_same_twice(self):
+        rows = [dict(kind='football', game='shs', record=record, episode=record.title(), key=f'{record}{n}')
+                for record, count in (('one', 9), ('two', 1)) for n in range(count)]
+        app = Application.__new__(Application)
+        app.job, app.start_replay = None, Mock()
+        app.app_screens = SimpleNamespace(rounds_read=lambda: [*rows, dict(rows[0], kind='word_game', key='other')])
+        for _ in range(400):
+            app.start_random_round('football')
+        picked = [call.args for call in app.start_replay.call_args_list]
+        self.assertEqual({key for _game, key, _title in picked}, {row['key'] for row in rows})
+        self.assertIn(('shs', 'two0', 'Two'), picked)
+        self.assertFalse(any(one == two for one, two in zip(picked, picked[1:])))
+        self.assertGreater(sum(key == 'two0' for _game, key, _title in picked), 80)     # (by episode: not 1 in 10)
+        self.assertIs(episode_rounds.random_round(rows[:1], ('shs', 'one0')), rows[0])
 
     def test_cancel_gives_up_and_nothing_opens(self):
         app = self.app()
