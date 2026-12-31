@@ -217,6 +217,25 @@ class CountTests(unittest.TestCase):
             0x33, words=words)})
         self.assertEqual(count.lines, {line('New menu.'), line('Always.')})
 
+    def test_a_part_whose_number_is_never_given_isnt_counted(self):
+        # When Howard Met's Winter Formal waits for a part number no script sets (the 100% walk, 2026-12-31)
+        words, (one, two, three, four) = text_words('Part two.', 'Part three.', 'Flag up.', 'After.')
+        shown = lambda text: ((0x1a, text), (0x1a, 0), (0x1f, 13 << 8 | 2))
+        ask = lambda number: ((0x1a, number), (0x1f, 45 << 8 | 1), 0x21)
+        def lines(*sets):
+            return unread.count_programs({25001: program(
+                *sets,
+                *ask(1001), 0x03, (0x5c, 3 << 8 | 2), (0x5c, 6 << 8 | 3), (0x28, 9),    # part 2: +3, part 3: +6
+                *shown(one), 0x33, *shown(two), 0x33,
+                *ask(2003), 0x5b, 0x0a, (0x2b, 4), *shown(three), *shown(four), 0x33, words=words)}).lines
+        put = lambda number, *value: ((0x1a, number), *value, (0x1f, 44 << 8 | 2))
+        every = {line('Part two.'), line('Part three.'), line('Flag up.'), line('After.')}
+        self.assertEqual(lines(*put(1001, (0x1a, 2)), *put(2003, 0x5a)), every - {line('Part three.'), line('Flag up.')})
+        self.assertEqual(lines(*put(1001, (0x1a, 2)), *put(1001, (0x1a, 3)), *put(2003, 0x5b)), every)
+        # a value worked out, a number another service is handed, or one never set at all, could be anything
+        self.assertEqual(lines(*put(1001, (0x40, 0)), (0x1a, 2003), (0x1f, 70 << 8 | 1)), every)
+        self.assertEqual(lines(), every)
+
     def test_a_test_of_a_word_just_set_goes_one_way(self):
         # `if (answer = 1)`, a slip for `==` in four of the originals: the other way never plays
         words, (one, other) = text_words('One way.', 'Another way.')

@@ -41,14 +41,15 @@ from .hss_services import CAST_COUPLES_QUERY, DATE_SALVAGE_QUERY, HSS_BUBBLES_QU
 from .shs11_services import SHS11_MINIGAMES_QUERY
 from .x360_services import X360_BATTLE_QUERY, X360_MINIGAMES_QUERY
 
-COUNT_VERSION = 13          # the pass's version: a new one counts every episode again (2: ROADMAP 3.66's pass; 3: 3.51's
+COUNT_VERSION = 14          # the pass's version: a new one counts every episode again (2: ROADMAP 3.66's pass; 3: 3.51's
                             # survey offers and link questions left out; 4: BREW's and Hollywood's bracketed twins, the sims;
                             # 5: a split episode's pack menus left out; 6: scripts nothing schedules left out; 7: the
                             # writers' debug lines left out; 8: more of them; 9: a survey's
                             # failed connection left out; 10: speakers' numbers taken for texts,
                             # templates and code nothing reaches left out; 11: answers never shown left out, the bubble
                             # game counted as the other mini-games are; 12: the second menu of High School Story's ad;
-                            # 13: a test menu, a tutorial and an unused text of three SHS stories, UNSHOWN)
+                            # 13: a test menu, a tutorial and an unused text of three SHS stories, UNSHOWN;
+                            # 14: parts whose number is never given, never_given)
 # Packs whose lines aren't counted: none since 2026-12-09 (Fall '06 and Surviving Hollywood count with BUILT_PACKS' rule).
 # Kept so that one can be switched off again.
 UNCOUNTED_PACKS = frozenset()
@@ -119,6 +120,9 @@ SPEAKERS = 128              # a line call's second word under this is its speake
 PANEL, MENU, OPTION = 33, 1, 3
 SCHEDULE = 10               # service 10 (script, flag): schedules the next script (ENGINE_ABI)
 START_SCRIPT = 25001        # runtime.Session's first script
+NUMBER_GET, NUMBER_SET = (45, 55), (44, 54)     # the services that read and set a story's numbers (never_given)
+PART_NUMBERS = 1000, 9999   # the numbers a story keeps its parts and its scores in, less those the engine writes itself:
+ENGINE_NUMBERS = 3000, 3001
 OPTION_DETAIL = '\x1f'      # engine.OPTION_DETAIL
 MAX_DEPTH = 8               # how many hops (a parameter, a stored word) a text is followed back
 MAX_PASSES = 4              # passes over a script while jumps back carry new stacks (_Script.scan)
@@ -183,7 +187,59 @@ def _merged(stacks, shared=None):
     return merged
 
 
-def reachable(program):
+def starts_text(program, address):
+    """Whether a text of the script's data starts at `address`: something to read there, and the end of another before it."""
+    data = program.main_words
+    return 0 < address < len(data) and bool(data[address] >> 8 & 0xFF) and not data[address - 1] & 0xFF
+
+
+def never_given(programs):
+    """{script: {pc}} of the tests and cases that wait for a value the episode never gives the number they ask. When Howard
+    Met's part 6 (the Winter Formal), a day of Crosstown Races 2 and most of Homecoming, The Dance (147 lines) wait so: their
+    scripts set the number to other values, or only to 0 (the 100% walk, 2026-12-31). Only for a number every script sets
+    with plain values and hands to nothing else but a line, where the same word is a text's address; 0 is what one starts at."""
+    given, other = {}, set(ENGINE_NUMBERS)
+    word = lambda i: (_s16(i.operand) if i.opcode == 0x1A else 0 if i.opcode == 0x5A else 1 if i.opcode == 0x5B
+                      else None)
+    service = lambda i: i.operand >> 8 if i.opcode == 0x1F else None
+    for program in programs.values():
+        code = program.instructions
+        for at, pushed in enumerate(code):
+            if pushed.opcode != 0x1A or not PART_NUMBERS[0] <= pushed.operand <= PART_NUMBERS[1]:
+                continue
+            number, after = pushed.operand, code[at + 1:at + 7]
+            if after and service(after[0]) in NUMBER_GET:
+                continue
+            if len(after) > 1 and service(after[1]) in NUMBER_SET and word(after[0]) is not None:
+                given.setdefault(number, {0}).add(word(after[0]))
+                continue
+            called = next((i for i in after if i.opcode not in (0x1A, 0x1B, 0x5A, 0x5B)), None)
+            if called is None or not (service(called) in LINES or called.opcode == 0x29 and starts_text(program, number)):
+                other.add(number)       # (New Rules says its lines through a routine of its own)
+    shut = {}
+    for script, program in programs.items():
+        code, found = program.instructions, set()
+        for at in range(1, len(code) - 4):
+            number = code[at - 1].operand
+            if (service(code[at]) not in NUMBER_GET or code[at - 1].opcode != 0x1A or number in other
+                    or number not in given or code[at + 1].opcode != 0x21):
+                continue
+            test = code[at + 2:]
+            if test[0].opcode == 0x03:          # a table of cases
+                for case in test[1:]:
+                    if case.opcode != 0x5C:
+                        break
+                    if case.operand & 0xFF not in given[number]:
+                        found.add(case.pc)
+            elif (word(test[0]) is not None and word(test[0]) not in given[number]
+                  and (test[1].opcode, test[2].opcode) == (0x0A, 0x2B)):        # (== value, else jump)
+                found.add(test[2].pc)
+        if found:
+            shut[script] = found
+    return shut
+
+
+def reachable(program, shut=frozenset()):
     """The pcs of a script's instructions that some way through it can come to: past a jump, only its target; past a test,
     both ways unless the word it tests is a constant pushed right above it. A call's return address counts as come to
     whether 0x42 puts it there or a trampoline's push of the site that jumped to it (tools/translate's rewriter). The New Rules
@@ -192,7 +248,8 @@ def reachable(program):
     the originals have `if (answer = 1)` for `==`, whose other way never plays: The Reluctant Matchmaker, Holiday
     Interlude, Far From Home 2 and Volume 10.
     The add-on games' own mini-games (MINIGAME_QUERIES) count as there, as they are unless Per-Game Settings has them off: the
-    choices that stand in for them, King of Diss's and Dancing Queen's 121 rhymes to pick, say, don't count. Neither does what only High School Story's own switches add."""
+    choices that stand in for them, King of Diss's and Dancing Queen's 121 rhymes to pick, say, don't count. Neither does what only High School Story's own switches add.
+    `shut`: the tests and cases never_given found, which never go their way."""
     code = {i.pc: i for i in program.instructions}
     targets = set()
     for i in program.instructions:
@@ -253,12 +310,12 @@ def reachable(program):
             elif op in (0x33, 0x43):
                 break
             elif op in (0x2A, 0x2B, 0x2C, 0x2D, 0x2E):
-                target, truth = pc + _s16(arg), tested(pc) if op != 0x2E else None
+                target, truth = pc + _s16(arg), False if pc in shut else tested(pc) if op != 0x2E else None
                 if truth is None:
                     todo.append(target)
                 elif truth == (op in (0x2A, 0x2C)):
                     following = target
-            elif op == 0x5C:
+            elif op == 0x5C and pc not in shut:
                 todo.append(pc + (arg >> 8))
             pc = following
     return reached
@@ -271,11 +328,11 @@ class _Script:
     KiWi rewriter's trampolines), where the frame is still the first routine's (ROADMAP 3.66: '07's say routine gets its
     text so, from routine 146 through 6886)."""
 
-    def __init__(self, program, sim=False):
+    def __init__(self, program, sim=False, shut=frozenset()):
         self.program = program
         # (a calendar sim's routines are entered in ways `reachable` doesn't follow, and see line_refs)
         self.speakers = 0 if sim else SPEAKERS
-        self.reached = {i.pc for i in program.instructions} if sim else reachable(program)
+        self.reached = {i.pc for i in program.instructions} if sim else reachable(program, shut)
         self.entries = {}               # pc -> {stack (a tuple): None} that jumps carry there, kept across passes
         self.calls = {}                 # a routine's first pc -> [its callers' stacks, without the return address]
         self.stores = {}                # data address -> {(value, pc)}
@@ -652,11 +709,11 @@ def count_programs(programs, paged=False, built=False, bracketed=None, split=Non
         from .episode_split import menu_only_scripts
         kept -= set(menu_only_scripts(split))
     answered = {(scene, pc) for scene, pc, _ in split['answers']} if split else set()
-    scripts = {}
+    scripts, shut = {}, {} if built else never_given(programs)
     for number, program in programs.items():
         if kept is not None and number not in kept:
             continue
-        scripts[number] = script = _Script(program, sim=built)
+        scripts[number] = script = _Script(program, sim=built, shut=shut.get(number, frozenset()))
         script.scan()
     if kept is None:
         for number in unscheduled(scripts):
