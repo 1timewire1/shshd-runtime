@@ -1136,9 +1136,15 @@ class AllEpisodesList:
         episode_thumbnails.release_game_caches()
 
 
-def replay_names(rows):
-    """What an episode's games of a kind are called on their list: their own names, those alike numbered."""
-    names = [row['name'] or 'Game' for row in rows]
+def busy_shown(app):
+    """Whether the app's busy card is up (Application.busy_shown: a round about to open has none at first)."""
+    shown = getattr(app, 'busy_shown', None)
+    return shown() if shown is not None else app.busy
+
+
+def replay_names(rows, game='Game'):
+    """What an episode's games of a kind are called on their list: their own names (or `game`), those alike numbered."""
+    names = [row['name'] or game for row in rows]
     return [name if names.count(name) == 1 else f'{name} {names[:index + 1].count(name)}'
             for index, name in enumerate(names)]
 
@@ -1329,7 +1335,13 @@ class AppScreens:
             picker.alert = None
         elif kind == 'info' and command[1] in choice.model.by_id:
             app._click_sound()
-            picker.alert = choice.model.info(choice.model.by_id[command[1]])
+            picker.alert, picker.alert_focus = choice.model.info(choice.model.by_id[command[1]]), None
+        elif kind == 'episode_rounds' and command[1] in choice.model.by_id:
+            app._click_sound()
+            game = choice.model.game(command[1])
+            self.choice = None
+            choice.close()
+            app.open_episode_rounds(command[1], game)
         elif kind == 'star' and command[1] in choice.model.by_id:
             app._click_sound()
             choice.star(command[1])
@@ -1563,14 +1575,14 @@ class AppScreens:
             if not flat:
                 canvas.blit(layer, (0, 0))
             if screen == 'options' and self.options is not None and self.options.ask is None and not (
-                    app.busy or app.message or app.update_prompt is not None):
+                    busy_shown(app) or app.message or app.update_prompt is not None):
                 # (Not under a question or notice of its own: UIKit's switches show over everything, and after Sync
                 # Devices its "Sync Complete" had the page's switches on top, iPad 2026-11-19.)
                 # The switches and sliders as the host's own (iOS's UISwitches and UISliders), in the frame's points:
                 # the page is drawn on the frame's own canvas, so its points are the frame's.
                 from .desktop_pause_hd import place_controls
                 place_controls(self.options.menu, (FRAME[0] / 2, FRAME[1] / 2), 1.0, space='frame')
-        if app.busy or app.message or app.update_prompt is not None:
+        if busy_shown(app) or app.message or app.update_prompt is not None:
             self.buttons = []
             self.draw_card(app, canvas)
         fade = getattr(app, 'chooser_fade', None)
@@ -1819,18 +1831,30 @@ class AppScreens:
             body, _ = self.page(layer, 'All Games', height())
             self.draw_tiles(app, layer, tiles, body + 18)
 
-    # Mini-Games (ROADMAP 3.81; owner, 2026-12-25): the Endless games (arcade.py), each with its best run, then the
-    # stories' own games kept to play again (replays.py): a row for each kind, its episodes, an episode's games.
+    # Mini-Games (ROADMAP 3.81; owner, 2026-12-25 and 2026-12-30): Endless (arcade.py), each game with its best run; and
+    # Episode Rounds, the stories' own games (replays.py), all open: by game, then episode, then the round where an episode has
+    # more than one. An episode's info card opens the page on its own rounds.
+    ENDLESS, ROUNDS, EPISODE = 'endless', 'rounds', 'episode'
     minigame_rows = ()                  # arcade.listing's, read as the page opens
-    replay_rows = ()                    # Application.replay_rows'
+    replay_rows = None                  # Application.replay_rows', read as Episode Rounds first opens; None: not yet
     minigame_pictures = {}              # minigame_picture's (a page's own dict, made as it opens)
-    minigame_view = ()                  # the replay list open: (kind) or (kind, game, record); () the page itself
+    # The page open: () the two choices, (ENDLESS,), (ROUNDS, [kind, [game, record]]) or (EPISODE, game, record)
+    minigame_view = ()
     minigame_ask = None                 # the question over the page: a game's key (Continue or New Run), or 'reset'
     minigame_list = None                # the rows' scroll (ScrollList)
     minigame_focus = None               # the row a controller's highlight was last on, brought into view as it moves
+    minigame_scrolls = {}               # {view: how far its list was scrolled}, for Back
+    minigame_laid = None                # minigame_page's (view, its answer), kept while neither changes
+    round_names = None                  # Application.round_names of the episode open: ((game, record), {place: name})
 
     def read_minigames(self, app):
-        self.minigame_rows, self.replay_rows, self.minigame_ask = app.minigame_rows(), app.replay_rows(), None
+        self.minigame_rows, self.replay_rows, self.minigame_ask = app.minigame_rows(), None, None
+        self.minigame_laid = self.round_names = None
+
+    def rounds_read(self):
+        if self.replay_rows is None:
+            self.replay_rows = self.app.replay_rows()
+        return self.replay_rows
 
     def one_line(self, text):
         """A row's name, cut short with dots where the row would wrap it (it has a line of its own under it); on two lines
@@ -1844,58 +1868,101 @@ class AppScreens:
         return shown
 
     def replays_shown(self):
-        """The open replay list's games (every one's, on the page itself)."""
-        kind, *episode = self.minigame_view or (None,)
-        return [row for row in self.replay_rows if kind in (None, row['kind'])
+        """The open list's rounds."""
+        place, *view = self.minigame_view or (None,)
+        if place == self.EPISODE:
+            kind, episode = None, list(view)
+        else:
+            kind, *episode = view or (None,)
+        return [row for row in self.rounds_read() if kind in (None, row['kind'])
                 and (not episode or episode == [row['game'], row['record']])]
+
+    def named(self, rows, kinds=None):
+        """An episode's rounds, each with its name: what its story calls it (Application.round_names), those alike numbered
+        within their game. `kinds`: what one with none is called, where the episode has more than one game."""
+        episode = rows[0]['game'], rows[0]['record']
+        if self.round_names is None or self.round_names[0] != episode:
+            self.round_names = episode, (self.app.round_names(*episode) if any(not row['name'] for row in rows) else {})
+        found, by_kind = self.round_names[1], {}
+        rows = [dict(row, name=row['name'] or found.get(row['place'], '')) for row in rows]
+        for row in rows:
+            by_kind.setdefault(row['kind'], []).append(row)
+        shown = {id(row): name for kind, alike in by_kind.items()
+                 for row, name in zip(alike, replay_names(alike, kinds[kind] if kinds else 'Game'))}
+        return [(row, shown[id(row)]) for row in rows]
 
     def minigame_page(self):
         """The page open, as (title, its line of text, rows): a row is (command, title, value, whether it's dimmed)."""
+        kept = self.minigame_laid
+        if kept is None or kept[0] != self.minigame_view:
+            kept = self.minigame_laid = self.minigame_view, self._minigame_page()
+        return kept[1]
+
+    def _minigame_page(self):
         from .replays import KINDS
-        view, replays = self.minigame_view, self.replays_shown()
+        view = self.minigame_view
 
         def best(row):
-            return f"Best: {row['best']['text']}" if row['best'] else 'Not replayed yet'
+            return f"Best: {row['best']['text']}" if row['best'] else 'Not played yet'
 
-        def count(rows, word):
-            return f"{len(rows)} {word}{'' if len(rows) == 1 else 's'}"
-        if len(view) == 3:
-            return (KINDS[view[0]], replays[0]['episode'],
-                    [(('play_replay', row['game'], row['key']), name, best(row), False)
-                     for row, name in zip(replays, replay_names(replays))])
-        if view:
+        def count(number, word):
+            return f"{number:,} {word}{'' if number == 1 else 's'}"
+        if not view:
+            endless = (count(len(self.minigame_rows), 'game') + ', each round harder than the last' if self.minigame_rows
+                       else 'Comes with Surviving High School')
+            return ('Mini-Games', 'Play a mini-game for as long as you can, or one of your stories\' own.',
+                    [(('mini_page', self.ENDLESS), 'Endless', endless, False),
+                     (('mini_page', self.ROUNDS), 'Episode Rounds', 'Every mini-game in your episodes', False)])
+        if view[0] == self.ENDLESS:
+            rows = []
+            for row in self.minigame_rows:
+                line = row['needs'] or ' \u00b7 '.join(
+                    ([f"Best {row['best']['total']:,}, round {row['best']['round']}"] if row['best'] else [])
+                    + ([f"On round {row['run']['round']}"] if row['run'] else [])) or 'Not played yet'
+                rows.append((('mini_game', row['key']), row['title'], line, bool(row['needs'])))
+            if not rows:
+                return 'Endless', 'These come with Surviving High School. Choose it in the game list to set it up.', rows
+            return 'Endless', 'Each round asks for a higher score. Miss it and the run ends.', rows
+        rounds = self.replays_shown()
+        if len(view) == 1:
+            rows = []
+            for kind, title in KINDS.items():
+                kept = [row for row in rounds if row['kind'] == kind]
+                if kept:
+                    episodes = len({(row['game'], row['record']) for row in kept})
+                    rows.append((('mini_page', self.ROUNDS, kind), title,
+                                 f"{count(len(kept), 'round')} in {count(episodes, 'episode')}", False))
+            return ('Episode Rounds', "Your episodes' own mini-games, all open. Nothing here changes a story." if rows else
+                    "Your episodes' mini-games are listed here. Add an episode that has some.", rows)
+        if len(view) == 2:
             rows, episodes = [], {}
-            for row in replays:
+            for row in rounds:
                 episodes.setdefault((row['game'], row['record']), []).append(row)
             for (game, record), games in episodes.items():
-                rows.append((('mini_replays', view[0], game, record) if len(games) > 1
+                line = count(len(games), 'round') if len(games) > 1 else best(games[0])
+                rows.append((('mini_page', self.ROUNDS, view[1], game, record) if len(games) > 1
                              else ('play_replay', game, games[0]['key']), games[0]['episode'],
-                             count(games, 'game') if len(games) > 1 else best(games[0]), False))
-            return KINDS[view[0]], 'Games your stories have opened, to play again.', rows
-        rows = []
-        for row in self.minigame_rows:
-            line = row['needs'] or ' · '.join(
-                ([f"Best {row['best']['total']:,}, round {row['best']['round']}"] if row['best'] else [])
-                + ([f"On round {row['run']['round']}"] if row['run'] else [])) or 'Not played yet'
-            rows.append((('mini_game', row['key']), row['title'], line, bool(row['needs'])))
-        for kind, title in KINDS.items():
-            kept = [row for row in replays if row['kind'] == kind]
-            if kept:
-                rows.append((('mini_replays', kind), title, f'{len(kept)} to play again', False))
-        if not rows:
-            return 'Mini-Games', 'These come with Surviving High School. Choose it in the game list to set it up.', rows
-        return ('Mini-Games', 'Endless games ask for a higher score each round. Miss it and the run ends. '
-                + ("Your stories' own games are below them." if replays else
-                   "Quizzes, football and more join them once you've met them in a story."), rows)
+                             ' \u00b7 '.join(filter(None, (games[0]['short'], line))), False))
+            return KINDS[view[1]], 'Pick an episode.', rows
+        whole = view[0] == self.EPISODE and len({row['kind'] for row in rounds}) > 1
+        rows = [(('play_replay', row['game'], row['key']), name,
+                 ' \u00b7 '.join(([KINDS[row['kind']]] if whole and row['name'] else []) + [best(row)]), False)
+                for row, name in (self.named(rounds, KINDS if whole else None) if rounds else ())]
+        return ('Mini-Games' if whole or not rounds else KINDS[rounds[0]['kind']], rounds[0]['episode'] if rounds else '', rows)
 
-    def open_replays(self, *view):
+    def open_minigames(self, *view, at=0.):
+        """A page of Mini-Games, its list scrolled to `at`."""
+        if self.minigame_list is not None:
+            self.minigame_scrolls = {**self.minigame_scrolls, self.minigame_view: self.minigame_list.at}
         self.minigame_view, self.minigame_list, self.minigame_focus = view, ScrollList(), None
+        self.minigame_list.at = at
         self.app.focus = self.app.focus_command = None
 
-    def leave_replays(self):
-        """Back: from an episode's games to its kind's episodes, and from those to the page."""
-        kind, *episode = self.minigame_view
-        self.open_replays(*((kind,) if episode else ()))
+    def leave_minigames(self):
+        """Back: from an episode's rounds to its game's episodes, from those to the games, and on to the two choices."""
+        view = self.minigame_view
+        up = () if len(view) == 1 or view[0] == self.EPISODE else view[:1] if len(view) == 2 else view[:2]
+        self.open_minigames(*up, at=self.minigame_scrolls.get(up, 0.))
 
     minigame_kept = None                # draw_minigames' page: dict(shown, layer, area, at, before, after)
 
@@ -1905,14 +1972,16 @@ class AppScreens:
         the chooser's 55, 2026-12-26)."""
         if self.last is None or self.last[0] != 'minigames':
             self.read_minigames(app)
-            self.minigame_list, self.minigame_kept, self.minigame_pictures = ScrollList(), None, {}
-        while self.minigame_view and not self.replays_shown():
-            self.leave_replays()                        # (its games have gone since)
+            self.minigame_kept, self.minigame_pictures = None, {}
+            self.minigame_list = ScrollList()
+            self.minigame_list.at = self.minigame_scrolls.get(self.minigame_view, 0.)       # (back from a round: where it was)
+        while len(self.minigame_view) > 1 and not self.minigame_page()[2]:
+            self.leave_minigames()                      # (its rounds have gone since)
         title, intro, rows = self.minigame_page()
         scroll = self.minigame_list
         below = max(16, app.menu_bottom_pad(self.height) if hasattr(app, 'menu_bottom_pad') else 0)
-        reset = not self.minigame_view and (any(row['best'] or row['run'] for row in self.minigame_rows)
-                                            or any(row['best'] for row in self.replay_rows))
+        reset = (self.minigame_view == (self.ENDLESS,) and any(row['best'] or row['run'] for row in self.minigame_rows)
+                 or self.minigame_view == (self.ROUNDS,) and any(row['best'] for row in self.rounds_read()))
         question = self.minigame_question()
         above = app.menu_top_pad(self.height) if hasattr(app, 'menu_top_pad') else 0
         shown = (title, intro, rows, above, below, reset, question, self.card.pressed, self.height, layer.get_size(),
@@ -1947,15 +2016,15 @@ class AppScreens:
             finally:
                 layer.set_clip(None)
             scroll.bar(self.card, layer)
+            # (a row out of view stays a button, for a controller to reach)
+            kept['rows'] = [(pygame.Rect(area.x, round(area.y + index * row_height - scroll.at), area.width, row_height).clip(area),
+                             row[0]) for index, row in enumerate(rows)]
         if question is not None:
             self.buttons = []
             self.window(layer, *question)
             kept['asked'] = list(self.buttons)
             return layer
-        # (a row out of view stays a button, for a controller to reach)
-        self.buttons = [*kept['before'],
-                        *((pygame.Rect(area.x, round(area.y + index * row_height - scroll.at), area.width, row_height).clip(area), row[0])
-                          for index, row in enumerate(rows)), *kept['after']]
+        self.buttons = [*kept['before'], *kept['rows'], *kept['after']]
         return layer
 
     def minigame_card(self, layer, title, intro, rows, above, below, reset):
@@ -2002,7 +2071,8 @@ class AppScreens:
     def minigame_question(self):
         """The question over the page, as (title, text, labels, commands), or None."""
         if self.minigame_ask == 'reset':
-            return ('Reset Scores?', 'Every mini-game\'s best run, and any run left partway, will be forgotten.',
+            return ('Reset Scores?', 'Every Endless game\'s best run, and any run left partway, will be forgotten.'
+                    if self.minigame_view == (self.ENDLESS,) else 'Your best score in every episode\'s round will be forgotten.',
                     ('No', 'Reset'), (('back',), ('reset_mini_games', True)))
         row = next((row for row in self.minigame_rows if row['key'] == self.minigame_ask and row['run']), None)
         if row is None:
@@ -2380,7 +2450,7 @@ class AppScreens:
                 self.buttons.append((card.button(layer, box, label, lit=card.pressed == command), command))
 
     def draw_card(self, app, layer):
-        if app.busy:
+        if busy_shown(app):
             title = (app.busy_title() if hasattr(app, 'busy_title')
                      else {'previews': 'Preparing episodes', 'data': getattr(app, 'job_title', '')}.get(
                          app.job_kind, 'Importing content'))

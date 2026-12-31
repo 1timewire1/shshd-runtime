@@ -389,7 +389,7 @@ class HdEpisodeList(SearchableList, HdEpisodePicker):
         if isinstance(self.alert, SortMenu):
             return self.sort_key(key)
         if self.alert:
-            return ('dismiss',) if key in (pygame.K_RETURN, pygame.K_SPACE, pygame.K_ESCAPE) else None
+            return self.alert_key(key)
         if self.popup:
             return self.popup_key(key)
         if key == self.INFO_KEY and self.choosing is None:

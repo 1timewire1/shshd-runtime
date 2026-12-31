@@ -130,8 +130,9 @@ class KiwiVM:
 
     @staticmethod
     def _segment_data(program: KiwiProgram) -> list[int | None]:
-        return ([signed16(w) for w in program.main_words] + [None] * program.gap_count
-                + [signed16(w) for w in program.extra_words])
+        # (signed16, inline: a script's 10,000s of words, each time one loads)
+        return ([((w & 0xFFFF) ^ 0x8000) - 0x8000 for w in program.main_words] + [None] * program.gap_count
+                + [((w & 0xFFFF) ^ 0x8000) - 0x8000 for w in program.extra_words])
 
     def _attach(self, linked: KiwiProgram) -> None:
         if not linked.previous_flag:

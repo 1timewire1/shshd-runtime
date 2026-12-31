@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
-from exp_runtime import mini_games, replays
+from exp_runtime import mini_games, replays, rounds
 from exp_runtime.replays import Replay, ReplayKeeper, ReplaySession, ReplayStore
 from exp_runtime.runtime import SaveError, Session
 from exp_runtime.x360_games import X360_LEASH, X360_SLOT
@@ -14,6 +14,7 @@ from test_runtime import Resources, host_call, text_words
 from test_vm import program
 
 QUIZ = 71
+FIRST = 25001
 
 
 def quizzes():
@@ -50,7 +51,7 @@ def tearDownModule():
     mini_games.offer(None)
 
 
-class ReplayTests(unittest.TestCase):
+class StoryCase(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
@@ -77,6 +78,8 @@ class ReplayTests(unittest.TestCase):
     def replay(self, key=None):
         return replays.open_session(self.resources.library, key or next(iter(self.store().games)))
 
+
+class ReplayTests(StoryCase):
     def test_a_replay_has_the_storys_song_or_the_mini_games(self):
         from exp_runtime.games import GAMES
         song = GAMES['shs'].MINIGAME_MUSIC
@@ -233,14 +236,17 @@ class ReplayTests(unittest.TestCase):
 class ArenaTests(unittest.TestCase):
     """New Rules' arena: which game it is shows once its ring is dealt."""
 
-    def look(self, kind):
+    def look(self, kind, said='`Dance!` Then dance again.'):
         keeper, kept = ReplayKeeper(), []
-        keeper._keep = lambda session, *entry: kept.append(entry[0]) or True
-        arena = SimpleNamespace(slots=[-1, -1], item_kind=kind)
+        keeper._keep = lambda session, *entry: kept.append((entry[0], entry[3])) or True
+        arena = SimpleNamespace(slots=[-1, -1], item_kind=kind, labels=[None])
         session = SimpleNamespace(arcade=None, ephemeral=False, transitioning=False, scene=1, nest_stack=[],
-                                  snapshot=lambda: {}, vm=SimpleNamespace(pending=None, pc=9), engine=SimpleNamespace(nr_arena=arena))
+                                  snapshot=lambda: {}, resources=SimpleNamespace(record={}), vm=SimpleNamespace(pending=None, pc=9), engine=SimpleNamespace(nr_arena=arena))
         session.pending = SimpleNamespace(name='arena_entrance')
         self.assertFalse(keeper.look(session))
+        for text in ('welcome to the `rhythm` game.', said):
+            session.pending = SimpleNamespace(name='arena_info', details=dict(text=text))
+            self.assertFalse(keeper.look(session))
         session.pending = SimpleNamespace(name='arena_frame')
         self.assertFalse(keeper.look(session))                  # (nothing on its ring yet)
         arena.slots = [2, 3]
@@ -248,10 +254,107 @@ class ArenaTests(unittest.TestCase):
         keeper.look(session)
         return kept
 
-    def test_only_its_word_games_are_kept(self):
+    def test_each_is_kept_as_the_game_it_is(self):
         from exp_runtime.nr_arena import PICTURE, PORTRAIT, TEXT
-        self.assertEqual(self.look(TEXT), [replays.RHYME])
-        self.assertEqual(self.look(PICTURE) + self.look(PORTRAIT), [])
+        self.assertEqual(self.look(TEXT), [(replays.RHYME, 'Dance!')])
+        self.assertEqual(self.look(PICTURE) + self.look(PORTRAIT), [(replays.RHYTHM, 'Dance!')] * 2)
+        self.assertEqual(self.look(PICTURE, 'match the sequences'), [(replays.SEQUENCES, 'match the sequences')])
+
+
+class TableTests(StoryCase):
+    """An episode of rounds.py's table: its rounds are open from the start, the app playing the story up to each."""
+
+    def setUp(self):
+        super().setUp()
+        self.resources.record['sha256'] = 'ab' * 32
+        self.library = self.resources.library
+        session = self.story()
+        places = [replays.place_of('word_game', session)]
+        finish(session)
+        places.append(replays.place_of('word_game', session))
+        self.table([['word_game', places[0], [1, session.engine.word_game and 9], 1, '', 1],
+                    ['word_game', places[1], None, 1, '0', 2]])
+
+    def table(self, entries):
+        line = json.dumps([[], entries])
+        patched = patch.multiple(rounds, _lines={rounds.episode_key(self.resources.record): line}, _stories={})
+        patched.start()
+        self.addCleanup(patched.stop)
+        self.entries = entries
+
+    def rows(self):
+        return replays.listing(self.library)
+
+    def test_every_round_is_open_from_the_start(self):
+        rows = self.rows()
+        self.assertEqual([(row['kind'], row['best'], row['screens']) for row in rows], [('word_game', None, 1), ('word_game', None, 2)])
+        for row, good in zip(rows, ('Bark!', 'Red')):
+            self.assertTrue(replays.waits(self.library, row['key']))
+            session = replays.open_session(self.library, row['key'], replays.reach(self.library, row['key']))
+            self.assertIn(good, session.engine.word_game.good)
+            self.assertTrue(session.ephemeral)
+        self.assertFalse((self.directory / replays.FOLDER).exists())    # (nothing kept until there's a best)
+        finish(session, 4)
+        self.assertEqual([row['best'] for row in self.rows()], [None, dict(value=4, text='4 points')])
+        self.assertEqual(sorted(path.name for path in (self.directory / replays.FOLDER).iterdir()), [replays.FILE])
+        pick(session, 0)
+        again = session.reopened()
+        finish(again, 2)
+        self.assertEqual(again.pending.details['text'], '2 points\n\nBest: 4 points')
+
+    def test_a_story_keeps_only_what_the_table_lacks(self):
+        self.assertFalse(ReplayKeeper().look(self.story()))
+        self.table(self.entries[1:])
+        self.assertTrue(ReplayKeeper().look(self.story()))
+        self.assertEqual([row['name'] for row in self.rows()], ['', 'Pick sounds!'])
+        self.table([[*self.entries[0], [replays.place_of('word_game', self.story())]]])
+        self.assertEqual(len(self.rows()), 1)                           # (the same round, opened from another place)
+
+    def test_a_long_ways_save_is_kept(self):
+        with patch.object(replays, 'SLOW', 0):
+            replays.reach(self.library, self.rows()[0]['key'])
+        key = self.rows()[0]['key']
+        self.assertFalse(replays.waits(self.library, key))
+        session = replays.open_session(self.library, key)
+        finish(session, 2)
+        entry, = self.store().games.values()
+        self.assertEqual((entry['way'], entry['best']['value']), (True, 2))
+
+    def test_giving_up_and_a_way_that_leads_elsewhere(self):
+        words, (title, good, bad, line) = text_words('Pick!', 'Bark!|Meow!', 'Red|Blue', 'A line.')
+        story = self.episode(program(*host_call(13, line, 0), 0x21, *host_call(QUIZ, title, title, good, bad, 5000, -1, 0, 0), 0x33,
+                                     words=words, gap=2))
+        self.resources.record = story.record = dict(story.record, sha256='ab' * 32)
+        self.library.episodes, self.library.open_episode = [story.record], lambda _: story
+        key, asked = self.rows()[0]['key'], []
+        with patch.object(rounds, 'STOP_EVERY', 1), self.assertRaisesRegex(rounds.LostWay, 'Given up'):
+            replays.reach(self.library, key, lambda *at: asked.append(at) or True)
+        self.assertEqual(asked, [(1, 1)])
+        self.table([['word_game', 'elsewhere', None, 1, '', 1]])
+        with self.assertRaises(rounds.LostWay):
+            replays.reach(self.library, self.rows()[0]['key'])
+
+    def test_its_bests_travel_without_a_save(self):
+        from io import BytesIO
+        from zipfile import ZipFile
+        from exp_runtime import minigame_progress
+        key = self.rows()[0]['key']
+        finish(replays.open_session(self.library, key), 5)
+        data, files = minigame_progress.collect(self.directory)
+        self.assertEqual((files, len(data['replays'])), ([], 1))
+        with tempfile.TemporaryDirectory() as other, ZipFile(BytesIO(), 'w') as bundle:
+            bundle.writestr(minigame_progress.DATA, json.dumps(data))
+            minigame_progress.take(other, bundle, merge=True)
+            self.assertEqual([entry['best']['value'] for entry in ReplayStore(other).games.values()], [5])
+            self.assertEqual(ReplayStore(other).marks(), self.store().marks())
+
+    def test_names_are_read_from_the_story(self):
+        words = self.resources.program(FIRST).main_words
+        at = next(at for at in range(len(words)) if rounds.text_at(self.resources, FIRST, at) == 'Pick sounds!')
+        self.table([[*self.entries[0][:2], [FIRST, at], *self.entries[0][3:]]])
+        self.assertEqual(rounds.names(self.library, self.resources.record), {self.entries[0][1]: 'Pick sounds!'})
+        self.assertEqual(rounds.names(self.library, self.resources.record, {'sounds': 'songs'}), {self.entries[0][1]: 'Pick songs!'})
+        self.assertEqual(rounds.names(self.library, dict(id='x', sha256='cd' * 32)), {})
 
 
 class OutcomeTests(unittest.TestCase):
@@ -260,6 +363,8 @@ class OutcomeTests(unittest.TestCase):
         self.assertEqual(replays.outcome('claire_round', SimpleNamespace(summary=lambda: dict(total=2000, half_stars=3))),
                          (2000, '2,000 points, 1.5 stars'))
         self.assertEqual(replays.outcome('x360_battle', SimpleNamespace(score=1)), (1, '1 point'))
+        self.assertEqual(replays.outcome('word_grid', SimpleNamespace(score=300, target=1200)), (300, '300 of 1,200 points'))
+        self.assertEqual(replays.outcome('brew_catch', SimpleNamespace(result=4, target=9)), (4, '4 of 9'))
 
 
 if __name__ == '__main__':

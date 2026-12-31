@@ -249,7 +249,10 @@ exports with `--check` (`tools/export_story_corrections.py`,
 `export_promo_lines.py`, `export_score_lines.py`, `export_survey_lines.py` and
 `export_choice_marks.py`; the first four need the owner's reviews and both
 libraries). Each fails where a story's words or layout have moved from under its
-table; run that one without `--check` and look at the difference. The HD twin
+table; run that one without `--check` and look at the difference. Episode Rounds'
+table has its own check, `tools/export_rounds.py verify LIBRARY`: a way that is
+lost, or a rebuilt story missing from it, is found again with `find` and `write`
+([MINIGAMES.md](docs/MINIGAMES.md) 9). The HD twin
 map's export (`export_hd_twin_map.py`) refuses to write a map that has lost
 rows.
 

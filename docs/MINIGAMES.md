@@ -574,7 +574,7 @@ native decompilations and saved games are excluded from distributable packages.
 ## 8. Endless mini-games (shshd-runtime)
 
 **On** since 2026-12-30 (owner, for v1.3.0; off from 2026-12-26 until then, for tuning). `mini_games.py` says whether this
-section's games, the next one's replays and their page are offered: `"mini_games": false` in settings.json, which no menu
+section's games, the next one's rounds and their page are offered: `"mini_games": false` in settings.json, which no menu
 shows, turns them off. Off, the chooser has no Mini-Games button, stories keep no games to play again, the
 test channel's `endless` and `replays` say so, and backups and syncs from the device carry no scores. What was kept
 before stays in the library, and a backup or sync that brings some is still taken in.
@@ -629,18 +629,30 @@ channel (`endless GAME [new]`).
   `tools/round_scores.py` tells the scores a game and round at a time, from a library or a phone (`--adb`), and clears the log
   (`--clear DIRECTORY`, a copy kept there).
 
-## 9. Replays (shshd-runtime)
+## 9. Episode Rounds (shshd-runtime)
 
-ROADMAP 3.81 (owner, 2026-12-25): the games that can't go on endlessly are kept as a story opens them, to play again from the
-Mini-Games page: word quizzes, football, Claire Hart's rounds, New Rules' Rhyme and word match, and the X360's Diss Battle, slot
-machine and leash (`replays.KINDS`).
+ROADMAP 3.81 (owner, 2026-12-25; all open from the start since 2026-12-30): the episodes' own mini-games, each played on its own from
+the Mini-Games page or the episode's info card (`replays.KINDS`; Endless' games are among them, as a story's have their own words
+and scores to pass).
 
-- **Keeping one.** Most stories build a game's settings as they run, so what's kept is the whole game as Undo keeps it
+- **The table.** `rounds_data.py` holds, for each episode, its rounds and the way to each: a random seed and the answers to the
+  story's decisions, a character each, with where in the scripts a round's name is. Numbers and digests only, no story text.
+  An episode is known by its file's digest (`rounds.episode_key`), or for a split one its pack's and its number; builds with
+  the same scripts share a line. `tools/export_rounds.py` makes it: `find` plays each episode until every place its scripts
+  open a mini-game has been found, `shorten` leaves out of the longest ways what they don't need, `write` writes the table, and
+  `verify` follows every way in a library. Run them again when a translated story changes. A New Rules story's word games for
+  apps without the arena, and an SHS one's for apps without the word grid, are nobody's rounds here.
+- **Getting there.** `replays.reach` plays the story headlessly along the way (`rounds.Drive`) off the UI thread and checks that
+  the round is the one meant. Nothing is saved for it but the best score; a round further than `SLOW` screens keeps its save too,
+  so the next time is at once. Most take under a quarter of a second on a PC, The Bright Lights' last ones about 20.
+- **Rounds the table lacks** (a Creator story's, High School Story's, a build nobody had) are kept as a story opens them:
+
+- **Keeping one.** `ReplayKeeper` skips what the table has. Most stories build a game's settings as they run, so what's kept is the whole game as Undo keeps it
   (`Session.snapshot`), in the library's `replays/` with a list, `index.json`: 11 to 40 KB each. `ReplayKeeper.look` runs each
   frame and keeps a game the first time it comes up. An episode's games are told apart by where the script opens them, and
-  a quiz's by its words too. One of New Rules' arena is taken as its panel opens and kept once its ring shows words; the
-  arena's other games are Endless ones. Failing to keep one never stops the story.
-- **Playing one.** `ReplaySession` is that save with new random numbers and the game's own service answered again, so it's
+  a quiz's by its words too. One of New Rules' arena is taken as its panel opens and kept once its ring shows which
+  game it is. Failing to keep one never stops the story.
+- **Playing one.** `ReplaySession` is the story there with new random numbers and the game's own service answered again, so it's
   dealt afresh with today's settings (Round Style, Power-Ups). Where the story would go on, a script of its own shows the
   score, Play Again and Done. Football's best is the widest margin, a leash only won or lost.
 - **Apart from stories**, as an Endless run is (`Session.arcade`), and with no Decision Tree or Faceplace. It earns no
@@ -654,8 +666,9 @@ machine and leash (`replays.KINDS`).
 
 ## 10. Backups and Sync (shshd-runtime)
 
-Endless' scores and the replays go with a game's progress (`minigame_progress.py`): in a progress bundle, `mini_games.json`
-(both lists) and each kept game's save at `replays/<key>.json.gz`.
+Endless' scores and Episode Rounds go with a game's progress (`minigame_progress.py`): in a progress bundle, `mini_games.json`
+(both lists) and each kept game's save at `replays/<key>.json.gz`. A round of the table goes as its best alone (`way`): the other
+device reaches it by itself.
 
 - **Back Up Progress** takes them all, or inside a game, that game's: a replay is its episode's game's, and Endless' scores
   are SHS's own, whichever game's art they use. **Restore Progress** puts them back as they were; a backup without any

@@ -689,6 +689,7 @@ class EngineState:
     player_calls = {}
     player_lines = {}
     script_scene = -1
+    nr_arena_at = None                      # Not saved: where the story asked for the New Rules arena game (replays.py)
 
     def name_key(self, key: str) -> str:
         """The names table's key for a name the story calls `key` (name_keys), and that key's first value: the name the
@@ -850,6 +851,7 @@ class EngineState:
             return complete('query_build', NR_BUILD.get(args[0], 0), selector=args[0])
         if y == 213:                                            # this player's: play the arena game, or skip it
             need(0)
+            self.nr_arena_at = request.pc
             if not self.nr_arena_skip:
                 return complete('arena_play', -1)
             return EngineAction('arena_skip', request, False)

@@ -52,7 +52,8 @@ class InfoCardTests(unittest.TestCase):
         from exp_runtime.episode_picker import PickerModel
         model = PickerModel.__new__(PickerModel)
         model.store, model.cod, model.title_language, model.airdates = store, None, 'en', airdates
-        model._has_info = {}
+        model._has_info, model._has_rounds = {}, {}
+        model.library = SimpleNamespace(directory='nowhere')
         model.label = lambda record: record['titles'][0]
         return model
 

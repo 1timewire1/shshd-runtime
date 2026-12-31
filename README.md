@@ -165,8 +165,9 @@ Volume One are imported automatically.
   Its **All Episodes** lists every game's episodes together, in Reading Order
   (SHS and CoD read together), Release Date, By Game or A-Z; a tap opens the
   episode in its game. **Mini-Games** plays one mini-game endlessly, each round
-  asking for a higher score (eleven of them; most need their game's add-on), and
-  lists your stories' own mini-games to play again.
+  asking for a higher score (eleven of them; most need their game's add-on). Its
+  **Episode Rounds** are the mini-games inside your episodes, all open from the
+  start.
   Each game has its own library, settings and saves. Shared asset IDs never
   pull artwork from the other game. The chooser's Add Content sorts files into
   the right game and asks only when it can't tell.

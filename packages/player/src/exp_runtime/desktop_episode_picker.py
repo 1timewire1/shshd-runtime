@@ -42,6 +42,7 @@ from . import motion as ui_motion
 
 DELETE_SAVE_LABEL = 'Delete'        # the popup's Delete Save button
 LOAD_SAVE_LABEL = 'Load Save'       # ...and, with a game saved by Save Progress, its Load (F6; owner, 2026-11-29)
+ROUNDS_WIDTH = 190                  # the info card's Mini-Games button
 LOAD_SAVE_WIDTH = 130               # (narrower than the others, so the three fit the card's foot)
 from .desktop_pause import PAUSE_OPEN_MS, pause_scale
 from .graphics import faded
@@ -391,10 +392,23 @@ class HdEpisodePicker(HdUi):
                 return ('info', record['id'])
         return None
 
+    alert_focus = None              # the highlighted button of an info card with two, or None (OK's)
+
+    def alert_key(self, key):
+        """A key on the alert: OK, or an info card's other button, the arrows going between them."""
+        rounds = getattr(self.alert, 'rounds', None)
+        if rounds and key in (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_UP, pygame.K_DOWN, pygame.K_TAB):
+            self.alert_focus = ('dismiss',) if self.alert_focus == ('episode_rounds', rounds) else ('episode_rounds', rounds)
+            return None
+        if key == pygame.K_ESCAPE or key in (pygame.K_RETURN, pygame.K_SPACE):
+            focus, self.alert_focus = self.alert_focus, None
+            return focus if focus and rounds and key != pygame.K_ESCAPE else ('dismiss',)
+        return None
+
     def key(self, key):
         """A keyboard navigation key -> a command, or None."""
         if self.alert:
-            return ('dismiss',) if key in (pygame.K_RETURN, pygame.K_SPACE, pygame.K_ESCAPE) else None
+            return self.alert_key(key)
         if self.popup:
             return self.popup_key(key)
         if key == self.INFO_KEY:
@@ -973,7 +987,15 @@ class HdEpisodePicker(HdUi):
             surface = self.font(points).render(line, True, self.TEXT_COLOR)
             layer.blit(surface, ((left + 30) * S, (start + index * step) * S))
         button = pygame.Rect(FRAME[0] // 2 - BUTTON_SIZE[0] // 2, top + 359, *BUTTON_SIZE)
-        self.draw_button(layer, button.x, button.y, label='OK', pressed=self.pressed == ('dismiss',))
+        rounds = getattr(info, 'rounds', None)
+        if rounds:                      # its mini-games (episode_rounds.py), left of OK
+            button.x = left + CARD[0] - 22 - BUTTON_SIZE[0]
+            other, command = pygame.Rect(left + 22, top + 359, ROUNDS_WIDTH, BUTTON_SIZE[1]), ('episode_rounds', rounds)
+            self.draw_button(layer, other.x, other.y, label='Mini-Games', width=ROUNDS_WIDTH,
+                             pressed=command in (self.pressed, self.alert_focus))
+            self.hits.append((other, command))
+        self.draw_button(layer, button.x, button.y, label='OK', pressed=self.pressed == ('dismiss',)
+                         or bool(rounds) and self.alert_focus == ('dismiss',))
         self.hits.append((button, ('dismiss',)))
         self.hits.insert(0, (pygame.Rect(0, 0, *FRAME), ('dismiss',)))      # a click outside the card closes it
 

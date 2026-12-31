@@ -13,10 +13,13 @@
   Catch. Your best run is kept (Reset Scores forgets them all), and a run you leave picks up at the start of its round. Word
   Grid needs nothing else, Memory needs SHS HD or the SHS '11 add-on, and the others need their game's add-on. Nothing here
   touches a story's saves.
-- **Your stories' own mini-games, to play again** (on the Mini-Games page): word quizzes, football games, Claire Hart's
-  rounds, New Rules' rhyming games and the Xbox 360 prototype's Diss Battle, slot machine and leash, by game and episode with
-  your best score. Each is dealt afresh every time, and ends on your score instead of going on with the story. They're kept as
-  a story opens them.
+- **Episode Rounds** (the Mini-Games page's other half, beside Endless): the mini-games inside your episodes, to play on their
+  own. All of them are open from the start, whether you've played the episode or not: word quizzes, Word Grid, football, Catch,
+  Claire Hart's rounds, New Rules' music and rhyming games, SHS '11's Memory and Reflex, and the Xbox 360 prototype's. Pick a
+  mini-game, then an episode; or press **Mini-Games** on an episode's info card. The app plays the story up to the round out of
+  sight, which takes a moment, or longer for one deep in a long story (there's a Cancel button). Each is dealt afresh every
+  time and ends on your score instead of going on with the story, and your best is kept. A Creator story's join as it opens
+  them. Episodes without a description now have an info card where they have mini-games.
 - **Mini-game scores in backups and Sync**: Back Up Progress and Restore Progress carry the Mini-Games page's scores and
   games. Sync Devices keeps the better score of the two devices and adds the games the other lacks. A backup that holds
   them needs this version to restore; syncing with v1.2.2 still works, without them.

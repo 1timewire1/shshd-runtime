@@ -63,12 +63,16 @@ class AppScreenTests(unittest.TestCase):
         options.back_up()
         self.assertNotIn('mini-game', options.ask[1])
 
-    def minigames(self, *rows, **values):
+    def minigames(self, *rows, view=('endless',), **values):
+        """The Mini-Games page, on its Endless list unless `view` says."""
+        self.screens.minigame_view = view
         values.setdefault('replay_rows', lambda: [])
-        return app(self.root, screen='minigames', library=None, shell=None, focus_command=None,
+        values.setdefault('round_names', lambda game, record: {})
+        self.screens.app = state = app(self.root, screen='minigames', library=None, shell=None, focus_command=None,
                    start_minigame=lambda key: self.started.append(key),
                    minigame_rows=lambda: [dict(dict(title=row['key'].title(), needs='', best=None, run=None), **row)
                                           for row in rows], **values)
+        return state
 
     def test_the_mini_games_page_is_kept_between_frames(self):
         from unittest import mock
@@ -132,38 +136,66 @@ class AppScreenTests(unittest.TestCase):
         self.assertEqual(self.started, ['a'])
         self.assertIn('Needs the X360 add-on', state.message)
 
-    def replays(self, *rows):
-        return self.minigames(dict(key='a'), replay_rows=lambda: [
-            dict(dict(game='shs', record='one', episode='One', key=f'k{index}', name='', best=None), **row)
-            for index, row in enumerate(rows)])
+    def rounds(self, *rows, view=(), **values):
+        return self.minigames(dict(key='a'), view=view, replay_rows=lambda: [
+            dict(dict(game='shs', record='one', episode='One', key=f'k{index}', place=f'p{index}', name='', best=None, short=''), **row)
+            for index, row in enumerate(rows)], **values)
 
-    def test_the_stories_games_are_listed_by_kind_then_episode(self):
-        state = self.replays(dict(kind='football'), dict(kind='football', best=dict(value=7, text='7-0')),
-                             dict(kind='football', record='two', episode='Two'), dict(kind='word_game', name='Pick!'))
-        self.screens.app = state
-        self.assertEqual(self.commands(state), [('back',), ('mini_game', 'a'), ('mini_replays', 'word_game'),
-                                                ('mini_replays', 'football'), ('reset_mini_games',)])
-        self.assertEqual([row[2] for row in self.screens.minigame_page()[2]],
-                         ['Not played yet', '1 to play again', '3 to play again'])
-        self.screens.open_replays('football')
+    def test_the_page_offers_endless_and_episode_rounds(self):
+        state = self.rounds(dict(kind='football'))
+        self.assertEqual(self.commands(state), [('back',), ('mini_page', 'endless'), ('mini_page', 'rounds')])
+        self.assertIsNone(self.screens.replay_rows)                         # (the stories' are read as their list opens)
+        self.screens.open_minigames('endless')
         self.screens.draw(state)
-        # An episode with one game plays it; one with more has a page of them.
-        self.assertEqual([command for _, command in self.screens.buttons],
-                         [('back',), ('mini_replays', 'football', 'shs', 'one'), ('play_replay', 'shs', 'k2')])
-        self.screens.open_replays('football', 'shs', 'one')
-        self.assertEqual(self.screens.minigame_page(),
-                         ('Football', 'One', [(('play_replay', 'shs', 'k0'), 'Game 1', 'Not replayed yet', False),
-                                              (('play_replay', 'shs', 'k1'), 'Game 2', 'Best: 7-0', False)]))
-        self.screens.leave_replays()
-        self.assertEqual(self.screens.minigame_view, ('football',))
-        self.screens.leave_replays()
+        self.assertEqual([command for _, command in self.screens.buttons], [('back',), ('mini_game', 'a')])
+        self.screens.leave_minigames()
         self.assertEqual(self.screens.minigame_view, ())
 
+    def test_episode_rounds_go_by_game_then_episode_then_round(self):
+        state = self.rounds(dict(kind='football'), dict(kind='football', best=dict(value=7, text='7-0')),
+                            dict(kind='football', record='two', episode='Two', short='New Rules'), dict(kind='word_game', name='Pick!'),
+                            view=('rounds',))
+        self.assertEqual(self.commands(state), [('back',), ('mini_page', 'rounds', 'word_game'), ('mini_page', 'rounds', 'football'),
+                                                ('reset_mini_games',)])
+        self.assertEqual([row[2] for row in self.screens.minigame_page()[2]], ['1 round in 1 episode', '3 rounds in 2 episodes'])
+        self.screens.open_minigames('rounds', 'football')
+        self.screens.draw(state)
+        # An episode with one round plays it; one with more has a page of them.
+        self.assertEqual([command for _, command in self.screens.buttons],
+                         [('back',), ('mini_page', 'rounds', 'football', 'shs', 'one'), ('play_replay', 'shs', 'k2')])
+        self.assertEqual([row[2] for row in self.screens.minigame_page()[2]], ['2 rounds', 'New Rules \u00b7 Not played yet'])
+        self.screens.open_minigames('rounds', 'football', 'shs', 'one')
+        self.assertEqual(self.screens.minigame_page(),
+                         ('Football', 'One', [(('play_replay', 'shs', 'k0'), 'Game 1', 'Not played yet', False),
+                                              (('play_replay', 'shs', 'k1'), 'Game 2', 'Best: 7-0', False)]))
+        self.screens.leave_minigames()
+        self.assertEqual(self.screens.minigame_view, ('rounds', 'football'))
+        self.screens.leave_minigames()
+        self.assertEqual(self.screens.minigame_view, ('rounds',))
+
+    def test_an_episodes_own_rounds_name_their_games(self):
+        state = self.rounds(dict(kind='word_game'), dict(kind='word_game'), dict(kind='football'), dict(kind='football', record='two'),
+                            view=('episode', 'shs', 'one'), round_names=lambda game, record: {'p0': 'Pick!', 'p1': 'Pick!'})
+        self.commands(state)
+        self.assertEqual(self.screens.minigame_page(), ('Mini-Games', 'One', [
+            (('play_replay', 'shs', 'k0'), 'Pick! 1', 'Word Quizzes \u00b7 Not played yet', False),
+            (('play_replay', 'shs', 'k1'), 'Pick! 2', 'Word Quizzes \u00b7 Not played yet', False),
+            (('play_replay', 'shs', 'k2'), 'Football', 'Not played yet', False)]))
+        self.screens.open_minigames('episode', 'shs', 'two')
+        self.assertEqual(self.screens.minigame_page()[:1], ('Football',))
+
+    def test_back_finds_a_list_where_it_was(self):
+        state = self.rounds(*(dict(kind='football', record=str(n), episode=str(n)) for n in range(30)), view=('rounds', 'football'))
+        self.commands(state)
+        self.screens.minigame_list.at = 300.
+        self.screens.open_minigames('rounds', 'football', 'shs', '3')
+        self.screens.leave_minigames()
+        self.assertEqual((self.screens.minigame_view, self.screens.minigame_list.at), (('rounds', 'football'), 300.))
+
     def test_a_replay_list_whose_games_have_gone_gives_way_to_the_page(self):
-        state = self.replays(dict(kind='football'))
-        self.screens.app, self.screens.minigame_view = state, ('football', 'shs', 'gone')
+        state = self.rounds(dict(kind='football'), view=('rounds', 'football', 'shs', 'gone'))
         self.assertIn(('play_replay', 'shs', 'k0'), self.commands(state))
-        self.assertEqual(self.screens.minigame_view, ('football',))
+        self.assertEqual(self.screens.minigame_view, ('rounds', 'football'))
 
     def test_a_long_name_is_cut_to_its_line(self):
         shown = self.screens.one_line('Which of these ' * 12)

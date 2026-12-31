@@ -962,14 +962,18 @@ engine action `UP_NEXT_ACTION`). Without SHS HD there is no end-of-episode windo
 
 **Mini-Games** (ROADMAP 3.81, owner 2026-12-25; `arcade.py`, `desktop_app_hd.draw_minigames`; off with settings.json's hidden
 `"mini_games": false`, `mini_games.py`, [MINIGAMES.md](MINIGAMES.md) 8): a button under All Episodes
-lists the Endless mini-games ([MINIGAMES.md](MINIGAMES.md) 8), each with its best run and the round one was left on; a game
+leads to **Endless** and **Episode Rounds** (owner, 2026-12-30). Endless lists its mini-games ([MINIGAMES.md](MINIGAMES.md) 8), each with its best run and the round one was left on; a game
 whose add-on isn't there says what it needs (Thought Bubbles isn't listed: few have its add-on). They come from SHS's library, which opens for one without counting as SHS
 played (`choose_game(played=False)`: Last Played and the chooser's order stay). A run left partway asks New Run or
 Continue first. The pause menu's last row is Mini-Games there, and it and the end page's Done come back to the page. The list scrolls
 (`ScrollList`: a drag, the wheel or a controller's highlight), and **Reset Scores**, once there is one, asks first.
-Under the Endless rows is a row for each kind of **replay** the stories have opened ([MINIGAMES.md](MINIGAMES.md) 9), SHS's and
-CoD's libraries together: it leads to its episodes, and an episode with more than one to its games (`minigame_view`). Back
-goes up the same way, and a replay left comes back to the list it was picked from.
+**Episode Rounds** has a row for each kind of mini-game the episodes have ([MINIGAMES.md](MINIGAMES.md) 9), SHS's and CoD's
+libraries together: it leads to its episodes in Reading Order (`episode_rounds.py`), and an episode with more than one to its
+rounds (`minigame_view`). Back goes up the same way, each list where it was, and a round left comes back to the list it was
+picked from. An episode's **info card** has **Mini-Games** beside OK where it has some, leading to that episode's rounds alone;
+Back from there is the list the card was on. An episode with no description has a card for this, naming its mini-games.
+A round whose save isn't kept opens as a job (`Application.start_replay`): after 0.4 s the busy card shows how far the story has
+been played, with Cancel, and the screen is drawn 12 times a second so the work gets the time.
 
 The second pass (owner, 2026-11-28; C2_DECISIONS.md "Second pass"): an add-on game's episodes are listed only in it, never
 in SHS's or CoD's own lists, and Data Management's lists follow the game open. One shows with its add-on alone (opened, its
@@ -1005,7 +1009,7 @@ game's episodes, or SHS's or CoD's own (not their add-on games'); `data_scope.ga
   backup (named after it; a version 2 bundle whose manifest names the game: `progress_bundle.GAME_VERSION`, which an
   older app refuses) and **Restore Progress** lists the game's backups and the library's whole ones ("whole library"),
   restoring only the game's part of either (`progress_bundle.restore_part`, `Application.restore_player_part`).
-  Mini-game scores and replays go too, and with Sync, unless Mini-Games is off ([MINIGAMES.md](MINIGAMES.md) 10).
+  Mini-game scores and Episode Rounds go too, and with Sync, unless Mini-Games is off ([MINIGAMES.md](MINIGAMES.md) 10).
 - **A copy outside the app** (owner, 2026-12-29). On a phone or tablet the Backups folder goes with the app, so the notice
   after a backup offers **Save a Copy**, where the system asks for the place (Android's "create document" page, iOS's
   export page), and Restore Progress has **Choose File**, which brings such a copy back into the folder. A backup picked

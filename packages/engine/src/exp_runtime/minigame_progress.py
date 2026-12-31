@@ -34,12 +34,14 @@ def collect(directory, owner=everyone, held=()):
     if not offered():
         return None, []
     store = ReplayStore(directory)
-    replays = {key: entry for key, entry in store.games.items() if owner(entry['record']) and store.path(key).is_file()}
+    replays = {key: entry for key, entry in store.games.items()
+               if owner(entry['record']) and (entry.get('way') or store.playable(key))}
     endless = ArcadeStore(directory).games if owner(ENDLESS) else {}
     if not replays and not endless:
         return None, []
     return dict(endless=endless, replays=replays), [
-        (f'{FOLDER}/{key}{SUFFIX}', store.path(key)) for key, entry in replays.items() if mark(entry) not in held]
+        (f'{FOLDER}/{key}{SUFFIX}', store.path(key)) for key, entry in replays.items()
+        if not entry.get('way') and mark(entry) not in held]      # (`way`: one the app can get to by itself)
 
 
 def is_member(name):
@@ -83,5 +85,5 @@ def take(directory, bundle, *, merge, owner=everyone):
         store.forget(*{entry['record'] for entry in store.games.values() if owner(entry['record'])})
     held = set(store.marks())           # (one held here may come without its save: only its best matters)
     store.take({key: entry for key, entry in data['replays'].items()
-                if store.good(key, entry) and (key in sent or mark(entry) in held) and owner(entry['record'])},
+                if store.good(key, entry) and (key in sent or entry.get('way') or mark(entry) in held) and owner(entry['record'])},
                lambda key: bundle.read(f'{FOLDER}/{key}{SUFFIX}'))

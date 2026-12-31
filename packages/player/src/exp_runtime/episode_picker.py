@@ -36,6 +36,7 @@ class EpisodeInfo:
     price: str | None
     played: str | None = None       # G4 (owner, 2026-11-29): 'Last played: ...' (F3's record), or None
     seen: str | None = None         # ROADMAP 3.59: 'Lines seen: 62%' once a line is read (unread.py's count), or None
+    rounds: str | None = None       # its record id where the card's Mini-Games button opens its rounds (episode_rounds.py)
 
 
 def library_variants(library, prefer):
@@ -152,7 +153,7 @@ class PickerModel:
         self._decoded = {}              # {record id: an image it finished, not yet in `_previews`}
         self._decoding = None           # the record id it has in hand; None once a forget_preview outdates that
         self._decoder = None
-        self._has_info = {}
+        self._has_info, self._has_rounds = {}, {}
         # The standard-edition marker only says something when HD episodes sit beside them.
         self.mixed = self.prefer == HD and any(self.variants[r['id']] == HD for r in self.records)
 
@@ -363,6 +364,8 @@ class PickerModel:
         if card is None:
             return None
         from dataclasses import replace
+        if self.has_rounds(record):
+            card = replace(card, rounds=record['id'])
         seen = self.lines_seen(record)
         if seen is not None:
             card = replace(card, seen=seen)
@@ -406,7 +409,11 @@ class PickerModel:
         from .episode_info import described
         description = described(record, self.title_language)
         if description is None:
-            return None
+            # (one with mini-games has a card for them: its dates, how much of it is read and the button; owner, 2026-12-30)
+            if not self.has_rounds(record):
+                return None
+            from .episode_rounds import described_rounds
+            return EpisodeInfo(self.label(record), described_rounds(self.library, record), self.airdate(record), None)
         return EpisodeInfo(self.label(record), description, self.airdate(record), record.get('price') or None)
 
     def airdate(self, record):
@@ -419,11 +426,17 @@ class PickerModel:
         return f'Airdate: {format_airdate(date)}' if date else None
 
     def has_info(self, record):
-        if self.store is None and not record.get('description'):
+        if self.store is None and not record.get('description') and not self.has_rounds(record):
             return False
         if record['id'] not in self._has_info:
             self._has_info[record["id"]] = self.card_info(record) is not None   # (not the played time: G4)
         return self._has_info[record['id']]
+
+    def has_rounds(self, record):
+        if record['id'] not in self._has_rounds:
+            from .episode_rounds import has_rounds
+            self._has_rounds[record['id']] = has_rounds(self.library, record)
+        return self._has_rounds[record['id']]
 
     def preview(self, record):
         """The episode's preview as a 432 x 580 surface: the app's own image, else the generated title card, else

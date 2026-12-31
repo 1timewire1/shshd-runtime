@@ -107,7 +107,8 @@ it's done, so real clocks (fades, timers) run as in play.
                                 chooser's question, the menus' windows) by its words, its id, or the Nth
     reopen TITLE                as `open`, continuing the story from its autosave
     endless GAME [new]          an Endless mini-game (word_grid, memory, jewels): its run left partway, or a new one
-    replays [GAME KEY]          the stories' mini-games kept to play again; with a game (shs, cod) and a key, plays one
+    replays [GAME [KEY|TEXT]]   Episode Rounds: how many of each kind; with a game (shs, cod), its rounds, or those whose
+                                episode's title has TEXT; with a KEY, plays that one
     open TITLE                  start the episode whose title contains TITLE (or whose id starts with TITLE), from the
                                 beginning; of several copies, the newest import
     run-until KIND [SECONDS]    advance lines until KIND shows (choice, brew_catch, word_game, text_input, prompt, notice,
@@ -1846,21 +1847,27 @@ class Commands:
         return result
 
     def do_replays(self, rest):
-        """The stories' mini-games kept to play again; `replays GAME KEY` plays one."""
+        """Episode Rounds: `replays` counts them, `replays GAME [TEXT]` lists them, `replays GAME KEY` plays one."""
         if not mini_games.offered():
             return dict(ok=False, error=MINI_GAMES_OFF)
         words = rest.split()
         rows = self.app.replay_rows()
         if not words:
-            return dict(ok=True, replays=rows)
+            from collections import Counter
+            return dict(ok=True, count=len(rows), kinds=dict(Counter(row['kind'] for row in rows)))
         row = next((row for row in rows if [row['game'], row['key']] == words), None)
         if row is None:
-            return dict(ok=False, error='replays lists them; replays GAME KEY plays one')
+            text = ' '.join(words[1:]).lower()
+            found = [row for row in rows if row['game'] == words[0] and text in row['episode'].lower()]
+            return dict(ok=bool(found), replays=found, **({} if found else dict(error='no such rounds')))
         before = self.app.game
         self.app.start_replay(row['game'], row['key'])
+        import time
+        began = time.monotonic()
         result = yield from self._until(lambda: self.game is not None and self.game is not before
-                                        and self.game.session.pending is not None, 60)
-        return dict(result, kind=row['kind'], episode=row['episode'])
+                                        and self.game.session.pending is not None or self.app.message, 180)
+        return dict(result, kind=row['kind'], episode=row['episode'], screens=row['screens'],
+                    took=round(time.monotonic() - began, 2), message=self.app.message)
 
     # -- playing a mini-game for real: its board as it shows, moves made at once, and a clock that waits (2026-12-27) ----------
     def do_board(self, _=''):
@@ -1972,7 +1979,13 @@ class Commands:
             text, labels, commands = update_offer(app)
             return window('update', UPDATE_TITLE, text, list(labels), lambda i: app.command(commands[i]))
         picker = getattr(app, 'picker', None)
-        if getattr(app, 'screen', None) == 'picker' and picker is not None and picker.alert:
+        choice, perform = getattr(getattr(app, 'app_screens', None), 'choice', None), getattr(app, 'picker_command', None)
+        shown = getattr(app, 'screen', None) == 'picker' and picker is not None
+        if getattr(app, 'screen', None) == 'choice' and getattr(choice, 'kind', None) == 'all':
+            # All Episodes' info cards (its sort menu is `picker sort`'s)
+            picker, perform = choice.picker, app.app_screens.all_episodes_command
+            shown = hasattr(picker.alert, 'description')
+        if shown and picker.alert:
             alert = picker.alert
             from .desktop_episode_list_hd import SORT_TITLE, SortMenu
             if isinstance(alert, SortMenu):
@@ -1986,7 +1999,10 @@ class Commands:
             title, text = ((alert.title, ' '.join(t for t in (alert.airdate, alert.price, getattr(alert, 'played', None),
                                                           getattr(alert, 'seen', None), alert.description) if t))
                            if hasattr(alert, 'description') else alert)
-            return window('picker', title, text, ['OK'], lambda i: app.picker_command(('dismiss',)))
+            rounds = getattr(alert, 'rounds', None)
+            commands = ([('episode_rounds', rounds)] if rounds else []) + [('dismiss',)]
+            return window('picker', title, text, (['Mini-Games'] if rounds else []) + ['OK'],
+                          lambda i: perform(commands[i]))
         opened = getattr(app, 'app_options_open', None)
         if opened is not None and opened() and app.app_screens.options.ask is not None:
             options = app.app_screens.options
