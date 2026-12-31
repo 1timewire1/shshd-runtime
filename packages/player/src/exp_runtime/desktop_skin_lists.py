@@ -59,7 +59,11 @@ class StorySkinCards:
         layer.blit(pill, (round(x * S), round(y * S)))
         centre = (round((x + width / 2) * S), round((y + height / 2 - 1) * S))
         if label:
-            self.ui.text(layer, label, 24 * S, self.ui.PILL_TEXT, centre)
+            size, room = 24 * S, (width - 36) * S
+            wide = self.ui.font(size).size(label)[0]
+            if wide > room:                         # (a long verb, as Add Content: inside the pill's rim)
+                size = int(size * room / wide)
+            self.ui.text(layer, label, size, self.ui.PILL_TEXT, centre)
         else:
             self.ui.arrow(layer, (centre[0] - 4 * S, centre[1]), S)
 
