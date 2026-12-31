@@ -923,7 +923,7 @@ answer stays. Otherwise a list (`MissingModel` in the lists' own look, `HdEpisod
 episodes show at once; more start folded. A tap says the episode isn't there, and the footer's **Add Content** opens the file
 browser. An episode is its pack and number, so either release (HD or standard) will do, and so will a pack or the stories Split
 Packs makes of it. A game asks about its own episodes only: an add-on game's are never missing from SHS or CoD. The ways in: the
-tile grid's and Now Airing's Restore button; an arrow on Episodes On Demand (`checks`); **R**, or a controller's left face
+tile grid's Restore button; an arrow on Episodes On Demand (`checks`); **R**, or a controller's left face
 button on the grid; and Data Management › Episodes in a game (`Application.open_missing`) or in the chooser
 (`desktop_app_hd.MissingList`: SHS, CoD and each add-on game whose add-on is here, each set named with its game). A game made
 with an add-on the table doesn't know has only the original answer. **After new or rebuilt translations, make the table again.**
