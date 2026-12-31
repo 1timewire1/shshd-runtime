@@ -22,6 +22,23 @@ from scratch_settings import scratch_settings
 
 @unittest.skipUnless(importlib.util.find_spec('pygame'), 'desktop extra required')
 class MenuAnimationTests(unittest.TestCase):
+    def test_a_message_can_be_closed_while_the_rows_leave(self):
+        """Content added from the classic main menu: the page slides in with its message up, which stops the clocks, so
+        the taps the slide holds back never came (2026-12-31)."""
+        from exp_runtime.application import Application
+        app = Application.__new__(Application)
+        app.library = None
+        app.job = app.update_prompt = None
+        app.screen, app.transition_source, app.transition_age, app.main_exit_ms = 'episodes', 'main', 0, 0
+        app.cancel_pointer = lambda: None
+        app.message = ''
+        self.assertTrue(app.main_rows_leaving())
+        app.message = 'Added 3 episodes.'
+        self.assertFalse(app.main_rows_leaving())
+        app.command(('dismiss',))
+        self.assertEqual(app.message, '')
+        self.assertTrue(app.main_rows_leaving())            # (the slide goes on, and holds the taps back again)
+
     def test_submenu_tracks_preserve_the_background_and_native_pivots(self):
         import pygame
         from exp_runtime.application import Application

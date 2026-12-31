@@ -3499,6 +3499,12 @@ class Application:
                 and (self.transition_from is None or self.transition_age >= self.transition_duration)
                 and (self.screen != 'main' or self.menu_age >= (3000 if self.intro else 500)))
 
+    def main_rows_leaving(self):
+        """Whether the classic main menu's rows are still sliding out, when a tap waits. Never with a message up: `tick`
+        stops the clocks under one, so its OK did nothing for good (2026-12-31: content added from that menu, no HD app)."""
+        return bool(self.main_exit_ms is not None and self.transition_source == 'main'
+                    and self.transition_age < self.transition_duration and not getattr(self, 'message', ''))
+
     @property
     def transition_duration(self):
         if getattr(self.library, 'kind', 'apk') == 'ipa':
@@ -5842,8 +5848,7 @@ class Application:
             elif self.can_cancel_job():
                 self.sync.cancel()
             return
-        if (self.busy or self.main_exit_ms is not None and self.transition_source == 'main'
-                and self.transition_age < self.transition_duration):
+        if self.busy or Application.main_rows_leaving(self):
             return
         if self.update_prompt is not None and kind not in ('update_yes', 'update_no', 'back'):
             return
@@ -6496,8 +6501,7 @@ class Application:
             self.from_pad = getattr(event, 'controller', None) is not None
         elif event.type == pygame.MOUSEBUTTONDOWN:
             self.from_pad = False
-        if (self.screen != 'game' and self.main_exit_ms is not None and self.transition_source == 'main'
-                and self.transition_age < self.transition_duration):
+        if self.screen != 'game' and Application.main_rows_leaving(self):
             return True                     # the Android main rows are still leaving (exp-runtime v0.6.0)
         if self.screen == 'game':
             return self.game.handle_event(event)
