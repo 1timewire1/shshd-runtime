@@ -12,7 +12,7 @@ import pygame
 from exp_runtime import game_chooser, menu_text, up_next
 from exp_runtime.application import Application
 from exp_runtime.episode_dates import REDUNDANT_BUNDLES, VOTE_PACKAGES
-from exp_runtime.episode_reading_order import READING_ORDER
+from exp_runtime.episode_reading_order import FOOTBALL, READING_ORDER, STORYLINES
 from exp_runtime.hd_scale import S
 from exp_runtime.menu import MenuState, SHARED_PREFERENCES
 from exp_runtime.up_next import UP_NEXT_ACTION, UpNext, next_episode, order
@@ -51,7 +51,7 @@ class ReadingOrderTests(Shelf):
         library = self.titled(*READING_ORDER)
         found = order(library, everything)
         titles = [r['titles'][0] for r in found.records]
-        self.assertEqual(titles, list(READING_ORDER))
+        self.assertEqual(titles, [*FOOTBALL, *(t for t in READING_ORDER if t not in FOOTBALL)])
         offered = [t for t in titles if t not in VOTE_PACKAGES]
         self.assertEqual({r['titles'][0] for r in found.records if r['id'] in found.offered}, set(offered))
         reached, seen = [offered[0]], {offered[0]}
@@ -60,6 +60,27 @@ class ReadingOrderTests(Shelf):
             seen.add(title)
             reached.append(title)
         self.assertEqual(reached, offered)
+
+    def test_the_football_episodes_lead_to_each_other_and_the_main_stories_pass_over_them(self):
+        # (one story of its own, though the order has its parts by date; owner, 2026-12-30)
+        self.assertEqual(set(FOOTBALL), {t for t, (era, _) in STORYLINES.items() if era == 'Football'})
+        library = self.titled(*READING_ORDER)
+        for one, other in zip(FOOTBALL, FOOTBALL[1:]):
+            self.assertEqual(self.after(library, one), other)
+        last = FOOTBALL[-1]
+        self.assertEqual(self.after(library, last), '01: Summer Fling')
+        done = {r['id'] for r in library.episodes if r['titles'][0] in (*FOOTBALL, '01: Summer Fling', '02: As Time Goes By')}
+        self.assertEqual(self.after(library, last, finished=done), '01: Making Some Dough')     # (back to where they were)
+        self.assertEqual(self.after(library, FOOTBALL[0], finished=done), FOOTBALL[1])          # (played again: as any other)
+        self.assertEqual(self.after(library, "25: Tom Prince's Carol"), "26: New Year's Kiss")
+        self.assertEqual(self.after(library, "69: Wilson High's Demise"), '70: The New Regime')
+        # A library without them all: the last it has leads back, and Football Star alone goes on as it did.
+        library = self.titled('Football Star', '01: Summer Fling', 'Football: Halloween', '50: Surviving Pet Society')
+        self.assertEqual(self.after(library, 'Football Star'), 'Football: Halloween')
+        self.assertEqual(self.after(library, 'Football: Halloween'), '01: Summer Fling')
+        library = self.titled('Football Star', '01: Summer Fling')
+        done = {r['id'] for r in library.episodes}
+        self.assertEqual(self.after(library, 'Football Star', finished=done), '01: Summer Fling')
 
     def test_an_episode_not_in_the_library_is_passed_over(self):
         library = self.titled('01: Making Some Dough', '03: Assembling the Team')

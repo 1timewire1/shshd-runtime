@@ -74,14 +74,28 @@ class SortTests(unittest.TestCase):
     def test_reading_order_reads_shs_and_cod_together_under_shs_seasons(self):
         sources, shs, cod = shs_cod_sources()
         rows = reading_rows(sources + [addon_source()])
-        self.assertEqual(titles(rows)[:5], ['01: Making Some Dough', '59: Bringing Home Christmas', 'Volume One',
+        self.assertEqual(titles(rows)[:6], ['King of Diss', '01: Making Some Dough', '59: Bringing Home Christmas', 'Volume One',
                                             "60: New Year's Date", 'Chapter Three: Sins of the Fathers'])
         self.assertEqual(rows[0].title, 'The Classics - Season 1')
         season = next(row for row in rows if 'Volume One' in [r['titles'][0] for r in row.episodes])
         self.assertTrue(season.title.startswith('The New Girl - Season 4'))   # (CoD under the season it's read in)
         # then each game's extras (an undated episode SHS's order doesn't list), then the add-on games
         self.assertEqual([row.title for row in rows[-2:]], ['SHS: Date Unknown', 'New Rules'])
-        self.assertEqual(titles(rows[-1:]), ['King of Diss', 'Dancing Queen'])
+        self.assertEqual(titles(rows[-1:]), ['Dancing Queen'])
+
+    def test_king_of_diss_is_read_where_the_classics_begin(self):
+        # (New Rules' first story, which the Classics go back to; owner, 2026-12-30)
+        sources, shs, cod = shs_cod_sources()
+        addon = addon_source()
+        rows = reading_rows(sources + [addon])
+        self.assertEqual((rows[0].title, titles(rows[:1])), ('The Classics - Season 1', ['King of Diss', '01: Making Some Dough']))
+        self.assertEqual(titles(rows).count('King of Diss'), 1)
+        self.assertEqual(titles(game_rows([addon])), ['King of Diss', 'Dancing Queen'])         # (its own list as it was)
+        # Without Making Some Dough it keeps its place, before what comes later; without SHS, its own game's row.
+        fewer = [Source('shs', 'SHS', 'SHS', model(shs[:2], []), {}, own_reading('shs', shs[:2]))]
+        self.assertEqual(titles(reading_rows(fewer + [addon])), ['King of Diss', *(r['titles'][0] for r in shs[:2]), 'Dancing Queen'])
+        self.assertEqual([row.title for row in reading_rows([sources[1], addon])][-1], 'New Rules')
+        self.assertEqual(titles(reading_rows([sources[1], addon]))[-2:], ['King of Diss', 'Dancing Queen'])
 
     def test_release_date_has_year_headers_and_never_guesses_a_date(self):
         sources, _, _ = shs_cod_sources()

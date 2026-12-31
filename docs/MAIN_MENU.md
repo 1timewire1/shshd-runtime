@@ -907,7 +907,8 @@ order is kept in settings.json's `played`.
 **All Episodes** (ROADMAP 3.68, owner 2026-12-09; `all_episodes.py`, `desktop_app_hd.AllEpisodesList`): a button under the
 games, above Bulk Import, lists every game's episodes in one list on the chooser's card: SHS, CoD and each add-on game set
 up here. Its sort button offers By Game (the first sort: each game's Episodes On Demand categories), Reading Order (SHS
-and CoD read together, as the owner's "SHS CoD Reading Order" spreadsheet pairs them, then each add-on game), Release
+and CoD read together, as the owner's "SHS CoD Reading Order" spreadsheet pairs them, then each add-on game; New Rules' King of
+Diss is read just before Making Some Dough, as the Classics go back to it: `PLACED`), Release
 Date (by year, sourced dates only; the rest last, under their game), A-Z and Favorites; the sort is kept in settings.json's
 `all_episodes_sort`. Each row's second line names its game; an episode with an info card has its info button. A tap
 opens the episode in its game as that game's own list would (`Application.open_from_all_episodes`): a new one starts, a
@@ -944,7 +945,9 @@ over the list's lower part.
 episode's title. A tap starts it, or continues its save, paused as the picker's Continue is. Nothing starts by itself.
 
 - **Order.** SHS's and CoD's own episodes by Reading Order, side stories in their places; an add-on game by its Episodes On
-  Demand list, High School Story by Story Order. An episode the library lacks is passed over, a set held story by story too, and
+  Demand list, High School Story by Story Order. SHS's five Football episodes are one story of their own, so each leads to the
+  next, King of Spring Break back to the first main story not finished (Summer Fling on), and the main stories pass over them
+  (owner, 2026-12-30; the lists keep them by date). An episode the library lacks is passed over, a set held story by story too, and
   the stories of a pack just finished. A Creator episode goes by its series, the episodes of its pack in episode order
   (`creator_series.py`, [CREATOR.md](CREATOR.md#a-series)). Surviving Hollywood and the Xbox 360 prototype have none.
 - **Never offered:** vote packages, sets sold again after their episodes, '08's quizzes, '07's M.A.S.H. packs, New Rules' Train

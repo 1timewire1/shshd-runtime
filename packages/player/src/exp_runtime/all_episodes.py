@@ -5,8 +5,9 @@ episodes in one list, on the chooser's card as its Episodes lists are (desktop_a
   spreadsheet reads them, row by row (joint_reading_order.JOINT, exported from it); each game's own Reading Order
   (episode_sorting.reading_order_rows) gives its episodes their places, and an episode that order slots in by date keeps
   its place after the one before it. SHS's own Reading Order headers (a header where the list moves into a season, CoD's
-  episodes under the SHS season they're read in). Then each game's extras (Mega Packs, translations, Date Unknown) and every add-on game, by game. No cross-game order is
-  guessed beyond the sheet's (owner: a modest list, not a timeline built on assumptions).
+  episodes under the SHS season they're read in). Then each game's extras (Mega Packs, translations, Date Unknown) and every
+  add-on game, by game. No cross-game order is guessed beyond the sheet's (owner: a modest list, not a timeline built on
+  assumptions), but for `PLACED`.
 - **Release Date:** a header per year, the episodes with a sourced date (episode_dates, cod/episodes, an add-on game's
   TRANSLATED_AIR_DATES) by date; the rest last, under their game. No date is estimated.
 - **By Game** (the default; owner, 2026-12-09): SHS, CoD, then the add-on games, each in its own Episodes On Demand
@@ -64,11 +65,18 @@ def own_reading(base, records, mega_label='Mega Packs'):
     return reading_order_rows(records, RELEASE_DATES, redundant_bundles=REDUNDANT_BUNDLES, mega_label=mega_label)
 
 
-def _game_rows(source):
-    """A game's own categories as rows of this list: each header names the game."""
+def _game_rows(source, placed=frozenset()):
+    """A game's own categories as rows of this list, less those `placed` elsewhere (ids): each header names the game."""
     prefix = source.short
-    return [PickerRow(f'{source.key}:{row.key}', f'{prefix}: {row.title}' if row.title else prefix, tuple(row.episodes))
-            for row in source.model.rows if row.episodes]
+    rows = [(row, tuple(r for r in row.episodes if r['id'] not in placed)) for row in source.model.rows]
+    return [PickerRow(f'{source.key}:{row.key}', f'{prefix}: {row.title}' if row.title else prefix, episodes)
+            for row, episodes in rows if episodes]
+
+
+# (pack id, episode id) of an add-on game's story read among SHS's: the title it comes just before, whose season it is in.
+# King of Diss opens New Rules, never had a smartphone version, and the Classics go back to it: Kim and Nicole fight over
+# Josh's leaving in Skate Video and Best Party Ever, and Lost Recipe names him (owner, 2026-12-30).
+PLACED = {(31300, 1): '01: Making Some Dough'}
 
 
 def reading_rows(sources):
@@ -89,10 +97,19 @@ def reading_rows(sources):
                 last = found if found is not None else last
                 merged.append(((last, order, index), source, record))
                 index += 1
+    placed, seasons = set(), {}
+    if any(source.key == 'shs' for _, source, _ in merged):
+        for source in sources:
+            for record in source.records if source.reading is None else ():
+                before = PLACED.get((record.get('pack_id'), record.get('episode_id')))
+                if before is not None:
+                    merged.append(((rank['shs', before], -1, 0), source, record))
+                    placed.add(record['id'])
+                    seasons[record['id']] = STORYLINES[before]
     merged.sort(key=lambda item: item[0])
     rows, current = [], None
     for _, source, record in merged:
-        storyline = STORYLINES.get(record['titles'][0]) if source.key == 'shs' else None
+        storyline = STORYLINES.get(record['titles'][0]) if source.key == 'shs' else seasons.get(record['id'])
         # (as SHS's own: a header where the list moves into a season; Football's episodes and CoD's stay where they are)
         if not rows or (storyline is not None and storyline != current and opens_header(storyline)):
             current = storyline
@@ -102,7 +119,7 @@ def reading_rows(sources):
     result += extras
     for source in sources:
         if source.reading is None:
-            result += _game_rows(source)
+            result += _game_rows(source, placed)
     return result
 
 

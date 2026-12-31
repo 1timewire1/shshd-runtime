@@ -1,7 +1,9 @@
 """Up Next (ROADMAP 3.80; owner, 2026-12-28): the episode the end-of-episode window offers after the one just finished.
 
 SHS and Cause of Death go by Reading Order (episode_sorting.reading_order_rows): each season runs on into the next, with
-the side stories where they are read. An add-on game goes by its own Episodes On Demand list, High School Story by its
+the side stories where they are read. The Football episodes are the exception (owner, 2026-12-30): a story of their own, spread
+through the order by date, so each leads to the next, the last goes back to the main stories, and those pass over them. An add-on
+game goes by its own Episodes On Demand list, High School Story by its
 Story Order. Surviving Hollywood and the Xbox 360 prototype offer none (owner).
 
 An episode with a place in its order has a next one even where it is never offered itself (a vote package, a set sold again
@@ -42,31 +44,35 @@ def key_of(record):
 
 
 class Order:
-    """A game's episodes in the order they're read: `records`; `offered`, the ids Up Next may offer; and `after`, {id:
-    where in `records` the search for its next one starts}, for every episode with a place."""
+    """A game's episodes in the order they're read: `records`; `offered`, the ids Up Next may offer; `after`, {id: where in
+    `records` the search for its next one starts}, for every episode with a place; and `closing`, the ids after which it goes
+    back to a story left off, so on to the first one not finished."""
 
-    def __init__(self, records, offered, after):
-        self.records, self.offered, self.after = records, offered, after
+    def __init__(self, records, offered, after, closing=frozenset()):
+        self.records, self.offered, self.after, self.closing = records, offered, after, closing
 
 
 def _bundle_place(title, records):
     """Where the episodes of a set sold again end in `records`: past the last one read up to its season's end ('Set 10: The
     Spartan Games' is The New Girl's 'Season 11: The Spartan Games'), whether or not the library holds them."""
-    from .episode_reading_order import READING_ORDER, STORYLINES
+    from .episode_reading_order import FOOTBALL, READING_ORDER, STORYLINES
     name = title.split(': ', 1)[-1]
     places = {other: index for index, other in enumerate(READING_ORDER)}
     ends = [places[other] for other, (_, section) in STORYLINES.items()
             if section and section.split(': ', 1)[-1] == name and other in places]
     if not ends:
         return None
-    return next((index for index, record in enumerate(records) if places.get(record['titles'][0], -1) > max(ends)),
-                len(records))
+    return next((index for index, record in enumerate(records)
+                 if record['titles'][0] not in FOOTBALL and places.get(record['titles'][0], -1) > max(ends)), len(records))
 
 
 def base_order(library, keep):
-    """SHS's or Cause of Death's own episodes by Reading Order."""
+    """SHS's or Cause of Death's own episodes by Reading Order, SHS's Football episodes together at its start."""
+    from .episode_reading_order import FOOTBALL
     model = PickerModel(library, keep=keep, sort=READING)
     records = [record for row in model.rows if not row.key.startswith('extra:') for record in row.episodes]
+    football = [record for record in records if record['titles'][0] in FOOTBALL]
+    records = football + [record for record in records if record['titles'][0] not in FOOTBALL]
     offered = {record['id'] for record in records if record['titles'][0] not in VOTE_PACKAGES}
     after = {record['id']: index + 1 for index, record in enumerate(records)}
     for row in model.rows:
@@ -75,7 +81,7 @@ def base_order(library, keep):
                 place = _bundle_place(record['titles'][0], records)
                 if place is not None:
                     after[record['id']] = place
-    return Order(records, offered, after)
+    return Order(records, offered, after, frozenset(record['id'] for record in football[-1:] if len(football) > 1))
 
 
 def addon_order(library, sub, packs, keep):
@@ -123,7 +129,7 @@ def next_episode(library, record, keep, *, view=None, finished=frozenset()):
         record = next((r for r in found.records if key_of(r) == key_of(record) or r['titles'][0] == record['titles'][0]), None)
         if record is None:
             return None
-    in_turn = record['id'] in found.offered
+    in_turn = record['id'] in found.offered and record['id'] not in found.closing
     keys, titles = {key_of(r) for r in found.records}, {r['titles'][0] for r in found.records}
     inside = _stories(library, record)
     for candidate in found.records[found.after[record['id']]:]:

@@ -18,6 +18,11 @@ Troublemakers 3's chapters after its bundle, and each side story right after its
 ones too; they have no storyline: Magic School's books have none).
 """
 
+# The Football era, one story of its own (each sequel "continues the story from the Football Mega Pack"): Up Next reads it
+# through, though the order above it has its episodes apart (up_next.py; owner, 2026-12-30)
+FOOTBALL = ('Football Star', 'Football: Big Man On Campus', 'Football: Halloween', "Football: Valentine's Carnival",
+            'Football: King of Spring Break')
+
 READING_ORDER = (
     'Football Star',
     '01: Summer Fling',

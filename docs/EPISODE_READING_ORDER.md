@@ -55,6 +55,13 @@ Fallon Family Christmas, Paige's Nightmare After Christmas after Holiday Special
 Scavenger Hunt). The two Magic School ones (The Christmas Curse, Magic School Homecoming) have no storyline, as
 Magic School's books have none (`episode_reading_order.py`).
 
+## Where the app reads it differently
+
+- **Up Next** takes the five Football episodes as one story: each leads to the next, King of Spring Break back to Summer
+  Fling, and the main stories pass over them (`episode_reading_order.FOOTBALL`; owner, 2026-12-30). The sort keeps them by date.
+- **All Episodes** has New Rules' King of Diss just before 01: Making Some Dough (`all_episodes.PLACED`; owner, 2026-12-30):
+  it had no smartphone version, and Skate Video, Best Party Ever and Lost Recipe go back to it.
+
 ## What the order leaves out
 
 - **The bundles sold again after their episodes** (`episode_dates.REDUNDANT_BUNDLES`: A New Start 2-5, Sets 9-12).
