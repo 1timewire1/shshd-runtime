@@ -45,6 +45,42 @@ def round_rows(library, game, language='en'):
     return rows
 
 
+def replay_names(rows, game='Game'):
+    """What an episode's games of a kind are called on their list: their own names (or `game`), those alike numbered."""
+    names = [row['name'] or game for row in rows]
+    return [name if names.count(name) == 1 else f'{name} {names[:index + 1].count(name)}'
+            for index, name in enumerate(names)]
+
+
+def named(rows, found, kinds=None):
+    """An episode's `rows`, each with its name: its own, or what its story calls it (`found`, rounds.names), those alike
+    numbered within their game. `kinds`: what one with none is called, where the episode has more than one game."""
+    rows, by_kind = [dict(row, name=row['name'] or found.get(row['place'], '')) for row in rows], {}
+    for row in rows:
+        by_kind.setdefault(row['kind'], []).append(row)
+    shown = {id(row): name for kind, alike in by_kind.items()
+             for row, name in zip(alike, replay_names(alike, kinds[kind] if kinds else 'Game'))}
+    return [(row, shown[id(row)]) for row in rows]
+
+
+def best_text(row):
+    return f"Best: {row['best']['text']}" if row['best'] else 'Not played yet'
+
+
+def episode_page(library, game, record, names=None):
+    """An info card's Mini-Games: (title, [(command, name, value)]) of the episode's rounds. `names`: the player's
+    (MenuState.names_for)."""
+    from .replays import KINDS
+    rows = listing(library, record)
+    kinds = {row['kind'] for row in rows}
+    found = rounds.names(library, record, names) if any(not row['name'] for row in rows) else {}
+    several = len(kinds) > 1
+    return ('Mini-Games' if several or not rows else KINDS[rows[0]['kind']],
+            [(('play_replay', game, row['key']), name,
+              ' \u00b7 '.join(([KINDS[row['kind']]] if several and row['name'] else []) + [best_text(row)]))
+             for row, name in named(rows, found, KINDS if several else None)])
+
+
 def random_round(rows, last=None):
     """One of `rows` for a list's Random: any episode, then any of its rounds (owner, 2026-12-30), but not `last` (its game and
     key) again where there's another."""

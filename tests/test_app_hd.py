@@ -176,17 +176,6 @@ class AppScreenTests(unittest.TestCase):
         self.screens.leave_minigames()
         self.assertEqual(self.screens.minigame_view, ('rounds',))
 
-    def test_an_episodes_own_rounds_name_their_games(self):
-        state = self.rounds(dict(kind='word_game'), dict(kind='word_game'), dict(kind='football'), dict(kind='football', record='two'),
-                            view=('episode', 'shs', 'one'), round_names=lambda game, record: {'p0': 'Pick!', 'p1': 'Pick!'})
-        self.commands(state)
-        self.assertEqual(self.screens.minigame_page(), ('Mini-Games', 'One', [
-            (('play_replay', 'shs', 'k0'), 'Pick! 1', 'Word Quizzes \u00b7 Not played yet', False),
-            (('play_replay', 'shs', 'k1'), 'Pick! 2', 'Word Quizzes \u00b7 Not played yet', False),
-            (('play_replay', 'shs', 'k2'), 'Football', 'Not played yet', False)]))
-        self.screens.open_minigames('episode', 'shs', 'two')
-        self.assertEqual(self.screens.minigame_page()[:1], ('Football',))
-
     def test_back_finds_a_list_where_it_was(self):
         state = self.rounds(*(dict(kind='football', record=str(n), episode=str(n)) for n in range(30)), view=('rounds', 'football'))
         self.commands(state)
@@ -224,6 +213,7 @@ class AppScreenTests(unittest.TestCase):
         from exp_runtime.content import ContentError
         host = Mock(library=object(), screen='main', message='It needs an add-on.')
         host._start_arcade = lambda *args, **options: Application._start_arcade(host, *args, **options)
+        host.leave_round = lambda message='': Application.leave_round(host, message)
         Application.start_minigame(host, 'a', fresh=True)
         host.choose_game.assert_called_once_with('shs', played=False)
         host.enter_episode.assert_called_once_with(arcade='a', resume=False)

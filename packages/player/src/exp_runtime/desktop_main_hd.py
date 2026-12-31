@@ -130,6 +130,10 @@ class HdMainMenu(HdUi):
         if self.leaving is None:
             self.leaving, self.pressed = self.age, None
 
+    def away(self):
+        """The buttons already out: a list opens over a menu that wasn't on the screen (a 4:3 game's shows behind its grid)."""
+        self.leaving, self.pressed = self.age - LEAVE_TIME, None
+
     @property
     def left(self):
         """Whether the buttons have slid out completely."""

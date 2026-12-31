@@ -21,7 +21,8 @@
 - **Episode Rounds** (the Mini-Games page's other half, beside Endless): the mini-games inside your episodes, to play on their
   own. All of them are open from the start, whether you've played the episode or not: word quizzes, Word Grid, football, Catch,
   Claire Hart's rounds, New Rules' music and rhyming games, SHS '11's Memory and Reflex, and the Xbox 360 prototype's. Pick a
-  mini-game, then an episode, or **Random** for any round of any; or press **Mini-Games** on an episode's info card. The app plays the story up to the round out of
+  mini-game, then an episode, or **Random** for any round of any; or press **Mini-Games** on an episode's info card, which lists that episode's
+  right there in its game. The app plays the story up to the round out of
   sight, which takes a moment, or longer for one deep in a long story (there's a Cancel button). Each is dealt afresh every
   time and ends on your score instead of going on with the story, and your best is kept. A Creator story's join as it opens
   them. An episode without a description has an info card where it has mini-games.

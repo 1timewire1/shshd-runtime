@@ -410,15 +410,15 @@ class ReplaySession(Session):
         return super()._complete_choice(result)
 
 
-def listing(library):
-    """A library's rounds by episode, as it lists them: [dict(key, kind, record, place, name, best, screens)], the table's in
+def listing(library, record=None):
+    """A library's rounds (or one episode's, its `record`) by episode, as it lists them: [dict(key, kind, record, place, name, best, screens)], the table's in
     the order the story comes to them (`name` '' for those: rounds.names), then those kept as the story opened them. A kept
     one whose episode the library lacks waits for it, as saved games do (a backup restored before its episodes are added)."""
     store, rows = ReplayStore(library.directory), []
     kept = {}
     for key, entry in store.games.items():
         kept.setdefault(entry['record'], {})[entry['place']] = key
-    for record in library.episodes:
+    for record in library.episodes if record is None else (record,):
         mine, story = kept.get(record['id'], {}), rounds.story_of(record)
         for entry in story.rounds if story is not None else ():
             key = mine.pop(entry.place, None)

@@ -50,6 +50,7 @@ from .episode_picker import EpisodeInfo, PREVIEWS_KEPT
 from .episode_thumbnails import BUNDLE
 from .hd_layout import HdLayouts
 from .hd_ui import HdUi
+from .desktop_rounds_card import RoundsCard
 
 from .hd_scale import S
 
@@ -280,6 +281,10 @@ class HdEpisodePicker(HdUi):
         self.drag = dict(start=point, last=point, mode=None, row=self.row_at(point), caught=caught)
         self.keyboard = False
         self.popup_focus = None
+        if isinstance(self.alert, RoundsCard):
+            self.alert.focus = None
+            if self.alert.list.down(point):
+                self.pressed = None                     # (it caught the card's own glide)
 
     def row_at(self, point):
         index = int((point[1] - self.top_pad + self.scroll_y) // ROW_HEIGHT)
@@ -287,6 +292,8 @@ class HdEpisodePicker(HdUi):
 
     def pointer_move(self, point):
         drag = self.drag
+        if isinstance(self.alert, RoundsCard) and self.alert.list.move(point):
+            self.pressed = None
         if drag is None or self.popup or self.alert:
             return
         dx, dy = point[0] - drag['start'][0], point[1] - drag['start'][1]
@@ -307,6 +314,8 @@ class HdEpisodePicker(HdUi):
         """The command a click ends in, or None (a drag, or a release somewhere else)."""
         drag, pressed = self.drag, self.pressed
         self.drag = self.pressed = None
+        if isinstance(self.alert, RoundsCard) and self.alert.list.up():
+            return None
         if drag is not None and drag['mode'] is not None:
             self.fling.release()
             return None
@@ -331,6 +340,8 @@ class HdEpisodePicker(HdUi):
         self.fling.settled(*self.fling_values())
 
     def wheel(self, dx, dy, point):
+        if isinstance(self.alert, RoundsCard) and dy:
+            self.alert.list.wheel(dy)
         if self.popup or self.alert:
             return
         self.fling.stop()
@@ -394,8 +405,14 @@ class HdEpisodePicker(HdUi):
 
     alert_focus = None              # the highlighted button of an info card with two, or None (OK's)
 
+    def close_alert(self):
+        """OK, Back or a tap beside the alert: what it was opened from comes back (an info card, under its mini-games)."""
+        self.alert, self.pressed, self.alert_focus = getattr(self.alert, 'under', None), None, None
+
     def alert_key(self, key):
         """A key on the alert: OK, or an info card's other button, the arrows going between them."""
+        if isinstance(self.alert, RoundsCard):
+            return self.alert.key(key)
         rounds = getattr(self.alert, 'rounds', None)
         if rounds and key in (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_UP, pygame.K_DOWN, pygame.K_TAB):
             self.alert_focus = ('dismiss',) if self.alert_focus == ('episode_rounds', rounds) else ('episode_rounds', rounds)
@@ -751,11 +768,20 @@ class HdEpisodePicker(HdUi):
 
     overlay_shown = None
     overlay_opened = 0
+    overlay_over = False            # it took another's place: the list stays dimmed
+
+    def show_whole(self, before):
+        """The alert just opened takes `before`'s place (the same card, made again), where that was scrolled to and with no
+        zoom of its own."""
+        if getattr(before, 'list', None) is not None and getattr(self.alert, 'list', None) is not None:
+            self.alert.list.at, self.alert.focus = before.list.at, before.focus
+        self.overlay_shown, self.overlay_opened = ('alert', self.alert), pygame.time.get_ticks() - PAUSE_OPEN_MS
 
     def overlay_ms(self):
         shown = ('popup', self.popup['id']) if self.popup else ('alert', self.alert) if self.alert else None
         now = pygame.time.get_ticks()
         if shown != self.overlay_shown:
+            self.overlay_over = self.overlay_shown is not None
             self.overlay_shown, self.overlay_opened = shown, now
         return now - self.overlay_opened
 
@@ -806,7 +832,7 @@ class HdEpisodePicker(HdUi):
             self.hold(layer)
             self.draw_overlay_card(self.frame_area(layer), strings)
             return
-        self.dim(layer, alpha=round(DIM_ALPHA * min(1.0, ms / PAUSE_OPEN_MS)))
+        self.dim(layer, alpha=DIM_ALPHA if self.overlay_over else round(DIM_ALPHA * min(1.0, ms / PAUSE_OPEN_MS)))
         area = self.frame_area(layer)
         card = pygame.Surface(area.get_size(), pygame.SRCALPHA).convert_alpha()
         self.draw_overlay_card(card, strings)
@@ -824,6 +850,8 @@ class HdEpisodePicker(HdUi):
         """The open alert: an episode's info card or a (title, text) message."""
         if isinstance(self.alert, EpisodeInfo):
             self.draw_info(layer, self.alert)
+        elif isinstance(self.alert, RoundsCard):
+            self.alert.draw(self, layer)
         else:
             self.draw_alert(layer, *self.alert)
 

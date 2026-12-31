@@ -1142,13 +1142,6 @@ def busy_shown(app):
     return shown() if shown is not None else app.busy
 
 
-def replay_names(rows, game='Game'):
-    """What an episode's games of a kind are called on their list: their own names (or `game`), those alike numbered."""
-    names = [row['name'] or game for row in rows]
-    return [name if names.count(name) == 1 else f'{name} {names[:index + 1].count(name)}'
-            for index, name in enumerate(names)]
-
-
 class ScrollList:
     """A card's list that scrolls up and down under a drag (gliding on touch hosts), the wheel or a controller's highlight."""
 
@@ -1332,16 +1325,17 @@ class AppScreens:
             app._click_sound()
             app.search_command(command)
         elif kind == 'dismiss':
-            picker.alert = None
+            picker.close_alert()
         elif kind == 'info' and command[1] in choice.model.by_id:
             app._click_sound()
             picker.alert, picker.alert_focus = choice.model.info(choice.model.by_id[command[1]]), None
         elif kind == 'episode_rounds' and command[1] in choice.model.by_id:
             app._click_sound()
-            game = choice.model.game(command[1])
-            self.choice = None
-            choice.close()
-            app.open_episode_rounds(command[1], game)
+            self.open_rounds(command[1], picker.alert)
+        elif kind == 'play_replay':
+            app._click_sound()
+            record_id = self.rounds_open
+            app.start_replay(*command[1:], origin=dict(key=None, game=choice.model.game(record_id), record=record_id))
         elif kind == 'star' and command[1] in choice.model.by_id:
             app._click_sound()
             choice.star(command[1])
@@ -1351,6 +1345,16 @@ class AppScreens:
             self.choice = None
             choice.close()
             app.open_from_all_episodes(game, record_id)
+
+    rounds_open = None                  # the episode whose mini-games are over All Episodes (its library id)
+
+    def open_rounds(self, record_id, under=None):
+        """All Episodes' info card's Mini-Games: the episode's rounds on a card over the list."""
+        choice = self.choice
+        base, record = choice.model.game(record_id).split('/')[0], choice.model.by_id[record_id]
+        self.rounds_open = record_id
+        choice.picker.alert = self.app.rounds_card(choice.libraries[base], choice.states[base], base, record,
+                                                   under or choice.model.info(record), choice.picker.card)
 
     def choice_act(self):
         """The list's verb: back on the Episodes page, Delete and Reset ask there first; the job opens the library for
@@ -1833,12 +1837,12 @@ class AppScreens:
 
     # Mini-Games (ROADMAP 3.81; owner, 2026-12-25 and 2026-12-30): Endless (arcade.py), each game with its best run; and
     # Episode Rounds, the stories' own games (replays.py), all open: by game, then episode, then the round where an episode has
-    # more than one. An episode's info card opens the page on its own rounds.
-    ENDLESS, ROUNDS, EPISODE = 'endless', 'rounds', 'episode'
+    # more than one. An episode's info card has its rounds on a card over its list (desktop_rounds_card.py).
+    ENDLESS, ROUNDS = 'endless', 'rounds'
     minigame_rows = ()                  # arcade.listing's, read as the page opens
     replay_rows = None                  # Application.replay_rows', read as Episode Rounds first opens; None: not yet
     minigame_pictures = {}              # minigame_picture's (a page's own dict, made as it opens)
-    # The page open: () the two choices, (ENDLESS,), (ROUNDS, [kind, [game, record]]) or (EPISODE, game, record)
+    # The page open: () the two choices, (ENDLESS,), (ROUNDS, [kind, [game, record]])
     minigame_view = ()
     minigame_ask = None                 # the question over the page: a game's key (Continue or New Run), or 'reset'
     minigame_list = None                # the rows' scroll (ScrollList)
@@ -1857,39 +1861,22 @@ class AppScreens:
         return self.replay_rows
 
     def one_line(self, text):
-        """A row's name, cut short with dots where the row would wrap it (it has a line of its own under it); on two lines
-        above Normal's Menu Text Size, cut where those don't hold it."""
-        font, shown = self.card.font(menu_text.px(ROW_PX)), text
-        large = menu_text.scale() > 1
-        while (len(self.card.wrap(shown, menu_text.px(ROW_PX), self.card.CHEVRON_ROOM)) > 2 if large
-               else font.size(shown)[0] / S > 500):
-            text = text[:-1]
-            shown = text.rstrip() + '...'
-        return shown
+        from .desktop_rounds_card import one_line
+        return one_line(self.card, text)
 
     def replays_shown(self):
         """The open list's rounds."""
-        place, *view = self.minigame_view or (None,)
-        if place == self.EPISODE:
-            kind, episode = None, list(view)
-        else:
-            kind, *episode = view or (None,)
+        kind, *episode = self.minigame_view[1:] or (None,)
         return [row for row in self.rounds_read() if kind in (None, row['kind'])
                 and (not episode or episode == [row['game'], row['record']])]
 
-    def named(self, rows, kinds=None):
-        """An episode's rounds, each with its name: what its story calls it (Application.round_names), those alike numbered
-        within their game. `kinds`: what one with none is called, where the episode has more than one game."""
+    def named(self, rows):
+        """An episode's rounds, each with its name (episode_rounds.named, from Application.round_names)."""
+        from .episode_rounds import named
         episode = rows[0]['game'], rows[0]['record']
         if self.round_names is None or self.round_names[0] != episode:
             self.round_names = episode, (self.app.round_names(*episode) if any(not row['name'] for row in rows) else {})
-        found, by_kind = self.round_names[1], {}
-        rows = [dict(row, name=row['name'] or found.get(row['place'], '')) for row in rows]
-        for row in rows:
-            by_kind.setdefault(row['kind'], []).append(row)
-        shown = {id(row): name for kind, alike in by_kind.items()
-                 for row, name in zip(alike, replay_names(alike, kinds[kind] if kinds else 'Game'))}
-        return [(row, shown[id(row)]) for row in rows]
+        return named(rows, self.round_names[1])
 
     def minigame_page(self):
         """The page open, as (title, its line of text, rows): a row is (command, title, value, whether it's dimmed)."""
@@ -1899,11 +1886,9 @@ class AppScreens:
         return kept[1]
 
     def _minigame_page(self):
+        from .episode_rounds import best_text as best
         from .replays import KINDS
         view = self.minigame_view
-
-        def best(row):
-            return f"Best: {row['best']['text']}" if row['best'] else 'Not played yet'
 
         def count(number, word):
             return f"{number:,} {word}{'' if number == 1 else 's'}"
@@ -1946,11 +1931,9 @@ class AppScreens:
                              else ('play_replay', game, games[0]['key']), games[0]['episode'],
                              ' \u00b7 '.join(filter(None, (games[0]['short'], line))), False))
             return KINDS[view[1]], 'Pick an episode.', rows
-        whole = view[0] == self.EPISODE and len({row['kind'] for row in rounds}) > 1
-        rows = [(('play_replay', row['game'], row['key']), name,
-                 ' \u00b7 '.join(([KINDS[row['kind']]] if whole and row['name'] else []) + [best(row)]), False)
-                for row, name in (self.named(rounds, KINDS if whole else None) if rounds else ())]
-        return ('Mini-Games' if whole or not rounds else KINDS[rounds[0]['kind']], rounds[0]['episode'] if rounds else '', rows)
+        rows = [(('play_replay', row['game'], row['key']), name, best(row), False)
+                for row, name in (self.named(rounds) if rounds else ())]
+        return KINDS[view[1]], rounds[0]['episode'] if rounds else '', rows
 
     def open_minigames(self, *view, at=0.):
         """A page of Mini-Games, its list scrolled to `at`."""
@@ -1963,7 +1946,7 @@ class AppScreens:
     def leave_minigames(self):
         """Back: from an episode's rounds to its game's episodes, from those to the games, and on to the two choices."""
         view = self.minigame_view
-        up = () if len(view) == 1 or view[0] == self.EPISODE else view[:1] if len(view) == 2 else view[:2]
+        up = () if len(view) == 1 else view[:1] if len(view) == 2 else view[:2]
         self.open_minigames(*up, at=self.minigame_scrolls.get(up, 0.))
 
     minigame_kept = None                # draw_minigames' page: dict(shown, layer, area, at, before, after)

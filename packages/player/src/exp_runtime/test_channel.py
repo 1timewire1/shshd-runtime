@@ -1987,7 +1987,7 @@ class Commands:
         if getattr(app, 'screen', None) == 'choice' and getattr(choice, 'kind', None) == 'all':
             # All Episodes' info cards (its sort menu is `picker sort`'s)
             picker, perform = choice.picker, app.app_screens.all_episodes_command
-            shown = hasattr(picker.alert, 'description')
+            shown = hasattr(picker.alert, 'description') or hasattr(picker.alert, 'under')
         if shown and picker.alert:
             alert = picker.alert
             from .desktop_episode_list_hd import SORT_TITLE, SortMenu
@@ -1999,6 +1999,12 @@ class Commands:
                               [sort_name(sort, flat) for sort in alert.sorts] + ['Back'],
                               lambda i: app.picker_command(('sort', alert.sorts[i]) if i < len(alert.sorts)
                                                            else ('dismiss',)))
+            from .desktop_rounds_card import RoundsCard
+            if isinstance(alert, RoundsCard):
+                # An info card's Mini-Games: a button per round, then Back
+                commands = [row[0] for row in alert.rows] + [('dismiss',)]
+                return window('picker', alert.title, ' '.join([alert.episode, *(row[2] for row in alert.rows)]),
+                              [row[1] for row in alert.rows] + ['Back'], lambda i: perform(commands[i]))
             title, text = ((alert.title, ' '.join(t for t in (alert.airdate, alert.price, getattr(alert, 'played', None),
                                                           getattr(alert, 'seen', None), alert.description) if t))
                            if hasattr(alert, 'description') else alert)

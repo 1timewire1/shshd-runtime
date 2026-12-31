@@ -930,7 +930,7 @@ class Application:
             self.command(('cancel_job',))
         elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
             point = self.picker_point(event.pos)
-            buttons = self.shell_prompt if self.screen == 'main' and self.shell is not None else self.buttons
+            buttons = self.shell_prompt if self.screen in ('main', 'picker') and self.shell is not None else self.buttons
             if any(rect.collidepoint(point) and command == ('cancel_job',) for rect, command in buttons):
                 self._click_sound()
                 self.command(('cancel_job',))
@@ -3295,6 +3295,60 @@ class Application:
                 self.message = str(error)
         return rows
 
+    def rounds_card(self, library, state, game, record, under, card):
+        """An info card's Mini-Games (desktop_rounds_card.RoundsCard): `record`'s rounds, over `under`, the info card."""
+        from .desktop_rounds_card import RoundsCard
+        from .episode_rounds import episode_page
+        title, rows = episode_page(library, game, record, state.names_for(record))
+        return RoundsCard(card, title, under.title, rows, under)
+
+    def open_episode_rounds(self, record_id):
+        """The open list's info card's Mini-Games: the episode's rounds on a card over the list, in the game (owner,
+        2026-12-30: it left for the chooser's page, and Back then opened the game from its EA logo again)."""
+        picker = self.picker
+        record = picker.model.by_id[record_id]
+        under = picker.alert if getattr(picker.alert, 'rounds', None) else picker.model.info(record)
+        self.rounds_open = record_id
+        picker.alert = self.rounds_card(self.library, self.state, self.library.game_id, record, under, self.shell.pause)
+
+    rounds_open = None              # the episode whose rounds that card has (its library id)
+    # The list the round being played was picked from: dict(key: the chooser key of its game, or None for All Episodes; game: the
+    # episode's; record: its id; restore: whether the list has the Restore button), or None for the Mini-Games page
+    rounds_from = None
+
+    def leave_round(self, message=''):
+        """A mini-game left, or one that couldn't start: back on the Mini-Games page, or the card it was picked from."""
+        origin, self.rounds_from = self.rounds_from, None
+        if origin is None:
+            self.show_minigames(message)
+            return
+        if origin['key'] is None:
+            self.show_game_chooser()
+            self.app_screens.open_all_episodes()
+            choice = self.app_screens.choice
+            if choice is not None and origin['record'] in choice.model.by_id:
+                choice.picker.enter(origin['record'])
+                self._attempt(lambda: self.app_screens.open_rounds(origin['record']))
+        else:
+            self.history = []
+            self.show('main', remember=False)
+            self.shell.main.away()
+            self.refresh_saves()
+            picker = self.ensure_picker(self.picker_style)
+            picker.show_restore = origin['restore']
+            if origin['record'] in picker.model.by_id:
+                old = picker.alert                      # (the card it was picked from, unless the list was built again)
+                if getattr(old, 'list', None) is None:
+                    picker.enter(origin['record'])
+                self._attempt(lambda: self.open_episode_rounds(origin['record']))
+                picker.show_whole(old)
+            self.show('picker')
+            self.picker_zoom = 0
+            self.picker_back_ms, self.picker_back_layer, self.picker_under_window = PAUSE_OPEN_MS, None, False
+            self.play_menu_music()
+            pygame.display.set_caption(self.game_title)
+        self.message = message or self.message
+
     def round_names(self, game, record_id):
         """{place: name} of an episode's rounds in the table (rounds.names), with the player's names; {} where it can't be read."""
         from .rounds import names
@@ -3336,10 +3390,10 @@ class Application:
             self.last_random = row['game'], row['key']
             self.start_replay(row['game'], row['key'], row['episode'])
 
-    def start_replay(self, game, key, title=''):
+    def start_replay(self, game, key, title='', origin=None):
         """A story's mini-game (replays.py), from `game`'s library: at once where its save is kept, else once the app has
         played the story up to it, unseen, off the UI thread under a card with a Cancel button. `title`: its episode's, for the
-        score's page (a random one)."""
+        score's page (a random one). `origin`: the list whose card it was picked from (rounds_from)."""
         if self.busy:
             return
         directory, stop = self.library_path(game), threading.Event()
@@ -3361,61 +3415,26 @@ class Application:
 
         def done(state):
             if state is not False:
-                self._start_arcade(game, ('replay', key, state, title))
+                self._start_arcade(game, ('replay', key, state, title), origin)
         self.start_data_job('Opening the Mini-Game', work, done)
         self.round_stop, self.progress_text = stop, 'Playing up to it...'
         self.round_shown = time.monotonic() + .4                # (most open in a moment: no card flashes by)
 
-    rounds_from = None              # the list an episode's rounds were opened from: (its chooser key or None for All Episodes, record id)
-
-    def open_episode_rounds(self, record_id, game=None):
-        """An info card's Mini-Games: the episode's own rounds on the chooser's Mini-Games page. `game`: from All Episodes, the
-        chooser key of its game; else the game open, whose list Back leads to again."""
-        from .game_chooser import split
-        key = game or self.chooser_key
-        try:
-            self.rounds_from = None if game else key, record_id
-            self.show_minigames()
-        except (ContentError, OSError) as error:
-            self.message = str(error)
-            return
-        if self.app_screens is None:                    # (a game's list opened before the chooser ever drew)
-            self.app_screens = AppScreens(self)
-        self.app_screens.minigame_scrolls = {}
-        self.app_screens.open_minigames(self.app_screens.EPISODE, split(key)[0], record_id)
-
-    def leave_episode_rounds(self):
-        """Back from an episode's rounds: the list whose info card opened them."""
-        (key, record_id), self.rounds_from = self.rounds_from, None
-        if key is None:
-            self.show_game_chooser()
-            self.app_screens.open_all_episodes()
-            choice = self.app_screens.choice
-            if choice is not None and record_id in choice.model.by_id:
-                choice.picker.enter(record_id)
-            return
-        try:
-            self.choose_game(key, played=False)
-        except (ContentError, OSError) as error:
-            self.show_game_chooser()
-            self.message = str(error)
-            return
-        if self.library is None or not self.picker_available():
-            return
-        self.selected = self.state.selected = record_id
-        self.open_picker(**self.rounds_list)
-
-    rounds_list = {}                # how the list the card was on was opened (open_picker)
-
-    def _start_arcade(self, game, arcade, **options):
-        try:
-            self.choose_game(game, played=False)
-        except (ContentError, OSError) as error:
-            self.show_minigames(str(error))
-            return
-        if self.library is None:
-            self.show_minigames(self.message)
-            return
+    def _start_arcade(self, game, arcade, origin=None, **options):
+        self.rounds_from = origin
+        if origin is None or origin['key'] is None:     # (else its game is open: its list's card has it)
+            choice = getattr(self.app_screens, 'choice', None)
+            if origin is not None and choice is not None:
+                self.app_screens.choice = None
+                choice.close()
+            try:
+                self.choose_game(game if origin is None else origin['game'], played=False)
+            except (ContentError, OSError) as error:
+                self.leave_round(str(error))
+                return
+            if self.library is None:
+                self.leave_round(self.message)
+                return
         self.enter_episode(arcade=arcade, **options)
 
     def show_minigames(self, message=''):
@@ -4640,6 +4659,7 @@ class Application:
             self.enter_episode(resume=False)
         elif picker and self.picker_available() and self.single_episode() is None:
             self.show('main', remember=False)
+            self.shell.main.away()
             self.open_picker(style=style)
         else:
             self.show('main', remember=False)
@@ -4918,16 +4938,14 @@ class Application:
             # An info card or the sort menu over the list: Escape (a controller's B) closes it first, as Enter does
             # (ROADMAP 3.74, 2026-12-17: B left the whole list)
             picker = self.app_screens.choice.picker
-            picker.alert = picker.popup = picker.pressed = None
+            picker.popup = None
+            picker.close_alert()
         elif self.screen == 'choice' and self.app_screens is not None and self.app_screens.choice is not None:
             self.app_screens.leave_choice()
         elif self.screen == 'minigames' and self.app_screens is not None and self.app_screens.minigame_ask is not None:
             self.app_screens.minigame_ask = None        # (the question first, then the page)
         elif self.screen == 'minigames' and self.app_screens is not None and self.app_screens.minigame_view:
-            if self.app_screens.minigame_view[0] == 'episode' and self.rounds_from is not None:
-                self.leave_episode_rounds()
-            else:
-                self.app_screens.leave_minigames()      # (a list's page, then the one it's from)
+            self.app_screens.leave_minigames()          # (a list's page, then the one it's from)
         elif self.screen == 'browser' and self.browser_return is not None:
             self.leave_browser()
         elif self.history:
@@ -5244,7 +5262,7 @@ class Application:
         self._attempt(lambda: self.start(**options))
         if self.screen == 'main':
             if options.get('arcade'):
-                self.show_minigames(self.message)
+                self.leave_round(self.message)
                 return
             self.shell.enter_main()     # it did not start (an unloadable save): the menu, with the message
 
@@ -5448,7 +5466,7 @@ class Application:
             logging.exception('The stopped story could not let go of its art')
         self.drop_game()
         if arcade:
-            self.show_minigames()
+            self.leave_round()
             return
         self.history = []
         self.show('main', remember=False)
@@ -5510,7 +5528,7 @@ class Application:
             if self.audio:
                 pygame.mixer.music.stop()
             self.drop_game()                    # (nothing to resume in place: the run is kept at its round's start)
-            self.show_minigames()
+            self.leave_round()
             return
         self.history = []
         self.show('main', remember=False)
@@ -5815,8 +5833,6 @@ class Application:
                 self.show('minigames')                  # the chooser's Mini-Games (ROADMAP 3.81)
             elif kind == 'mini_page' and self.app_screens is not None:
                 self.app_screens.open_minigames(*command[1:])
-            elif kind == 'episode_rounds':
-                self.open_episode_rounds(*command[1:])
             elif kind == 'play_replay':
                 self.start_replay(*command[1:])
             elif kind == 'random_round' and self.app_screens is not None:
@@ -6248,6 +6264,14 @@ class Application:
             canvas = menu
         if under:
             self.shell.draw_overlay(canvas)
+        self.shell_prompt = []
+        if self.busy_shown():                           # (a mini-game's story being played up to it: start_replay)
+            area = HdShell.frame_area(canvas)
+            if self.can_cancel_job():
+                rects = self.shell.windows.draw_prompt(area, self.busy_title(), self.progress_text, ('Cancel',))
+                self.shell_prompt = [(rects[0], ('cancel_job',))]
+            else:
+                self.shell.main.draw_busy(area, self.busy_title(), self.progress_text)
         self.present_frame(canvas)
         self.channel_note()
         with frame_log.section('flip'):
@@ -6269,7 +6293,7 @@ class Application:
             else:
                 self.game.render()
                 return
-        if self.screen == 'picker' and not self.busy:
+        if self.screen == 'picker' and (not self.busy or self.round_stop is not None):
             self.render_picker()
             return
         if self.screen == 'main' and self.shell is not None:
@@ -6473,7 +6497,8 @@ class Application:
             return True
         if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
             if self.screen == 'picker' and self.picker and (self.picker.popup or self.picker.alert) and not self.message:
-                self.picker.popup = self.picker.alert = self.picker.pressed = None
+                self.picker.popup = None
+                self.picker.close_alert()
             else:
                 self.back()
             return True
@@ -6639,15 +6664,17 @@ class Application:
         elif kind == 'sort':
             self.set_episode_sort(command[1])
         elif kind == 'dismiss':
-            picker.alert = None
+            picker.close_alert()
         elif kind == 'info':
             # The episode info card (this fork; an imported CoD store listing).
             info = picker.model.info(picker.model.by_id[command[1]])
             if info is not None:
                 picker.alert, picker.alert_focus = info, None
         elif kind == 'episode_rounds':
-            self.rounds_list = dict(style=self.picker_style, restore=picker.show_restore)
             self.open_episode_rounds(command[1])
+        elif kind == 'play_replay':
+            self.start_replay(*command[1:], origin=dict(key=self.chooser_key, game=self.chooser_key, record=self.rounds_open,
+                                                        restore=picker.show_restore))
         elif kind == 'star':
             # A star tapped (ROADMAP 3.84): kept at once
             Application.star(self.state, command[1], command[1] not in self.favorites)
