@@ -1957,7 +1957,7 @@ class AppScreens:
         def count(number, word):
             return f"{number:,} {word}{'' if number == 1 else 's'}"
         if not view:
-            endless = (count(len(self.minigame_rows), 'game') + ', each round harder than the last' if self.minigame_rows
+            endless = (count(len(self.minigame_rows), 'game') + ', each round harder' if self.minigame_rows
                        else 'Comes with Surviving High School')
             return ('Mini-Games', 'Play a mini-game for as long as you can, or one of your stories\' own.',
                     [(('mini_page', self.ENDLESS), 'Endless', endless, False),
