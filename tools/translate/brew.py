@@ -3253,6 +3253,27 @@ def fix_surviving_college(rewriter):
 STORY_FIXES = {'shs085_06_01_shs08.exp': fix_surviving_college}
 
 
+# Fall '06's two slips, the same in '07's and '08's files (the 100% walk, 2026-12-31; the owner had both fixed). A class picks one of
+# seven events, but rolls and tries only six, so the seventh, a passed note, never happens (25012: the roll, the try after a used
+# one, and where that wraps round). And the dogs' menu in 25045 answers 0, 1 and 2 where its table has 0, 2 and 3: its second answer
+# did nothing, its third gave the second's scene, and its own scene never showed. By script: (instruction, opcode, operand, new one);
+# a table entry's operand is its value under how far on it goes, so only the value changes.
+SEASON_SLIPS = {
+    25012: ((709, 0x1A, 6, 7), (725, 0x1A, 6, 7), (733, 0x1A, 6, 7)),
+    25045: ((455, 0x5C, 55 << 8 | 2, 55 << 8 | 1), (456, 0x5C, 64 << 8 | 3, 64 << 8 | 2)),
+}
+SEASON_SLIPS_VERSION = 10               # Fall '06 with them put right
+
+
+def fix_season_slips(rewriter, script):
+    """A season script's slips put right (SEASON_SLIPS)."""
+    code = rewriter.code
+    for pc, opcode, old, new in SEASON_SLIPS.get(script, ()):
+        if pc >= len(code) or code[pc] != (opcode, old):
+            raise StoryError(f"Fall '06, script {script}: the slip at {pc} is not where it was")
+        code[pc] = (opcode, new)
+
+
 FUNKY_MONKEY_ENDINGS = (2507, 2568, 2623, 2684, 2751)     # '07 monkey.exp: each ending's music push, its first instruction
 OWN_SCENE_26505 = 26505
 # '08's copy-edit of Funky Monkey, which '07's entry takes in '07's own style (owner, 2026-11-18): its six typo fixes and nine
@@ -3646,6 +3667,8 @@ def _translate(archive_resources, name, spec, pack, episode, suffix, card, calen
         drop_page_pauses(rewriter)
         if name in STORY_FIXES and script == story_script:
             STORY_FIXES[name](rewriter)
+        if season:
+            fix_season_slips(rewriter, script)
         sizes = {int(picture): tuple(entry[1:]) for picture, entry in spec.get('catch', {}).get('pictures', {}).items()
                  if int(picture) not in own_missing}
         context = script_context(rewriter, script, table, not title.startswith('Quiz '), program, sizes, late,
@@ -3746,7 +3769,7 @@ def _translate(archive_resources, name, spec, pack, episode, suffix, card, calen
         resources[PRESENTATION_RECORD] = presentation_bytes(dict(name_keys={'$USR': player_key}))
         versions.append(NAME_KEYS_VERSION)
     if calendar == 'season':
-        versions.append(SEASON_VERSION)
+        versions += [SEASON_VERSION, SEASON_SLIPS_VERSION]
     if input_edited:                    # (its instructions in this player's words: Fall '06, a season, was SEASON_VERSION)
         versions.append(INPUT_VERSION)
     resources[VERSION_RECORD] = version_bytes(max(versions))

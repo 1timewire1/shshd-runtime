@@ -60,22 +60,22 @@ def sites(resources):
     found, numbers = {}, services()
     kept = (resources.record.get('split') or {}).get('scripts')
     for scene, program in resources.programs.items():
-        if kept and scene not in kept:
-            continue
-        for pc, service, _args in _yields(program):
-            if service in numbers:
-                found[scene, pc] = numbers[service]
+        if not kept or scene in kept:
+            found.update({(scene, pc): numbers[service] for pc, service in _games(program, numbers)})
     return found
 
 
-def _yields(program):
+def _games(program, numbers):
+    """A script's mini-game calls, by the first pass that sees any: a calendar game's need the second (Fall '06's first pass
+    ends without an error and misses them all, so its rounds stayed out of the table until 2026-12-31)."""
     for sim in (False, True):
         script = unread._Script(program, sim=sim)
         try:
             script.scan()
-            return script.yields
-        except Exception:               # (a calendar game's routines: the other pass)
+        except Exception:
             continue
+        if found := [(pc, service) for pc, service, _args in script.yields if service in numbers]:
+            return found
     return []
 
 

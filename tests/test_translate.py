@@ -1320,6 +1320,26 @@ class BrewShimTests(unittest.TestCase):
         self.assertEqual(brew.title_card(brew.SEASON_OPENING_SCENE, brew.SEASON_TITLE, {}), 1015)
         self.assertGreaterEqual(brew.SEASON_VERSION, 6)
 
+    def test_fall_06s_two_slips_are_put_right_where_they_are(self):
+        # Owner, 2026-12-31: a class rolls seven events, not six, and the dogs' menu's second and third answers have their scenes.
+        from types import SimpleNamespace
+        brew = self.brew
+        for script, slips in brew.SEASON_SLIPS.items():
+            code = [(0x1A, 6)] * (max(pc for pc, *_ in slips) + 1)
+            for pc, opcode, old, _new in slips:
+                code[pc] = (opcode, old)
+            before = list(code)
+            brew.fix_season_slips(SimpleNamespace(code=code), script)
+            self.assertEqual({pc: code[pc] for pc in range(len(code)) if code[pc] != before[pc]},
+                             {pc: (opcode, new) for pc, opcode, _old, new in slips})
+            with self.assertRaises(brew.StoryError):            # (another build of it: not patched blind)
+                brew.fix_season_slips(SimpleNamespace(code=code), script)
+        self.assertEqual([(new & 255, new >> 8) for _pc, _op, _old, new in brew.SEASON_SLIPS[25045]], [(1, 55), (2, 64)])
+        untouched = [(0x1A, 6)] * 800
+        brew.fix_season_slips(SimpleNamespace(code=untouched), 25003)
+        self.assertEqual(untouched, [(0x1A, 6)] * 800)
+        self.assertGreater(brew.SEASON_SLIPS_VERSION, max(brew.INPUT_VERSION, brew.SEASON_VERSION))
+
     def test_the_calendar_counts_days_past_the_end_of_a_month_and_a_year(self):
         # audit TRN-9: the real stories the tests play stay inside one month, and CI has none of them.
         from test_vm import program as vm_program
