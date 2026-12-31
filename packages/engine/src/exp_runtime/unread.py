@@ -41,13 +41,13 @@ from .hss_services import CAST_COUPLES_QUERY, DATE_SALVAGE_QUERY, HSS_BUBBLES_QU
 from .shs11_services import SHS11_MINIGAMES_QUERY
 from .x360_services import X360_BATTLE_QUERY, X360_MINIGAMES_QUERY
 
-COUNT_VERSION = 11          # the pass's version: a new one counts every episode again (2: ROADMAP 3.66's pass; 3: 3.51's
+COUNT_VERSION = 12          # the pass's version: a new one counts every episode again (2: ROADMAP 3.66's pass; 3: 3.51's
                             # survey offers and link questions left out; 4: BREW's and Hollywood's bracketed twins, the sims;
                             # 5: a split episode's pack menus left out; 6: scripts nothing schedules left out; 7: the
                             # writers' debug lines left out; 8: more of them; 9: a survey's
                             # failed connection left out; 10: speakers' numbers taken for texts,
                             # templates and code nothing reaches left out; 11: answers never shown left out, the bubble
-                            # game counted as the other mini-games are)
+                            # game counted as the other mini-games are; 12: the second menu of High School Story's ad)
 # Packs whose lines aren't counted: none since 2026-12-09 (Fall '06 and Surviving Hollywood count with BUILT_PACKS' rule).
 # Kept so that one can be switched off again.
 UNCOUNTED_PACKS = frozenset()

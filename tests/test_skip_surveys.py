@@ -239,6 +239,17 @@ class TableTests(unittest.TestCase):
                             for name in names))
         self.assertIn(options_digest(['Take Survey.', 'Skip Survey.']), tables.BY_OPTIONS)
 
+    def test_both_of_the_ads_menus_are_answered_and_uncounted(self):
+        # (High School Story's ad asks again after its sneak peek: that menu's answers counted, and with the kind on they
+        # never came, so its three episodes stopped at 99%)
+        filter_ = PromoFilter(('surveys',), '7_7_Gameofcones1.exp')
+        go, peek, play = ('Go to the High School Story app!', 'See a sneak peek of High School Story!',
+                          'Play the Surviving High School episode!')
+        for options in ([go, peek, play], [go, play]):
+            with self.subTest(options=len(options)):
+                self.assertEqual(filter_.answer(dict(text='What would you like to do?', options=options)), len(options) - 1)
+                self.assertTrue(unread._promo_choice(options, ()))
+
     def test_the_kind_is_an_option(self):
         self.assertIn(('surveys', 'Surveys & Link Questions'), KINDS)
         self.assertEqual(summary(['surveys']), 'Surveys & Link Questions')

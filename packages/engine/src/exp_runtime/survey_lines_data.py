@@ -4,6 +4,7 @@ by promo_lines.options_digest), no story text. Re-export after a review change."
 
 # A choice answered by its options: their digest -> the answer's.
 BY_OPTIONS = {
+    '086d8a1a0b4fb2df': '1f9b91e894c173e0',
     '1c9d7d5192704872': 'c733bef29c05ebec',
     '4eece351b8770264': '1f9b91e894c173e0',
     '50dc7a754f6b2867': '6477fe70a3145885',

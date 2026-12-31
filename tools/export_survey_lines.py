@@ -30,6 +30,9 @@ BY_OPTIONS = {
     # row 10's opening run: Autumn's lines before it go, so its menu gets the episode (2026-12-09 build)
     'Go to the High School Story app!|See a sneak peek of High School Story!|Play the Surviving High School episode!':
         'Play the Surviving High School episode!',
+    # ...and the menu after its sneak peek, for the skip switched on there. Left off, its answers counted, and with the
+    # skip on nobody could give them: those three episodes stopped at 99% (owner's question, 2026-12-30)
+    'Go to the High School Story app!|Play the Surviving High School episode!': 'Play the Surviving High School episode!',
     "Check out 'Ghost Harvest'.|Unlock your Maskmaker Ghost [Requires Ghost Harvest]|Continue on to Cause of Death.":
         'Continue on to Cause of Death.',                                               # row 14 (owner, 2026-12-09)
 }

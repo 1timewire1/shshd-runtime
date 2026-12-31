@@ -86,6 +86,8 @@
   stays on while the app imports, copies or syncs, and while Autoplay turns the pages, as an iPad's now does too.
 - Lines read: an answer that's never shown (where a timer runs out) no longer counts, nor do a few texts no one can reach, so
   those stories can reach 100%. The app counts each story's lines again the first time.
+- **Skip Promos**' Surveys & Link Questions also answers the menu after the High School Story ad's sneak peek (Game of Cones, The
+  Conned Artist), and its answers don't count as lines, so those three episodes can reach 100% with it on.
 - **Story Corrections** also takes out 28 leftover store lines ("members receive a discount...") in the Claire Hart games.
 - Surviving High School's **Choice Hints** switch is named **Choice & Answer Hints**, as Cause of Death's is: it has shown a
   typed puzzle's answer there too since v1.2.1.
