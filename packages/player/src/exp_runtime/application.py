@@ -3974,13 +3974,54 @@ class Application:
             if release is not None:
                 release()
 
+    def sets_key(self):
+        """The open game's name among the episode sets (episode_sets.SETS): the chooser's."""
+        return self.game_view['key'] if self.game_view is not None else getattr(self.library, 'game_id', None)
+
+    missing_from = None             # the picker Restore was tapped in, under the list of missing episodes; None from Data Management
+
+    def open_missing(self, *, restore=True):
+        """The open game's missing episodes (owner, 2026-12-31; ROADMAP 3.90, episode_sets.py), in a list of their own; none, the
+        original Restore's answer. From an episode list's Restore, or (`restore` off) Data Management's Missing Episodes."""
+        from .episode_sets import NONE_TEXT, NONE_TITLE, MissingModel, missing
+        groups = missing(self.library.episodes, self.sets_key())
+        if not groups:
+            if restore:
+                self.picker.alert = self.picker.restore_alert()
+            else:
+                self.shell.notify(NONE_TITLE, NONE_TEXT)
+            return
+        found = self.picker_classes()[1](self.library, MissingModel([('', groups)], self.library), self.saved_shot)
+        found.card = self.shell.pause if self.shell is not None else None
+        found.show_missing()
+        self.missing_from = (self.picker, self.picker_style) if restore else None
+        self.picker, self.picker_style = found, 'missing'
+        if not restore:
+            self.shell.pause_open = False
+            self.show('picker')
+            self.picker_back_ms, self.picker_back_layer, self.picker_under_window = PAUSE_OPEN_MS, None, False
+        self.picker_zoom = 0
+
+    def leave_missing(self):
+        """Back from the missing episodes: the list Restore was tapped in, or Data Management's Episodes page."""
+        if self.missing_from is None:
+            self.leave_choice()
+            return
+        self.picker, self.picker_style = self.missing_from
+        self.missing_from = None
+
     def ensure_picker(self, style='tile', sorted_list=None):
-        if style == 'airing' and not self.airing_shown():
-            style = 'list'
         """The HD picker, as a tile grid, a scrollable text list grouped by category (`style='list'`), or the
         same list grouped by release year instead (`style='airing'`) -- kept for whichever style was last
         opened, and rebuilt if another one is asked for. `sorted_list`: whether a list by category takes On Demand's
         sort (episode_sort; Data Management's tick lists don't), or None for as the picker open was."""
+        if style == 'missing':
+            if self.picker is not None and self.picker_style == 'missing':
+                return self.picker
+            style = 'list'                              # (it went with what was imported: the episodes there are now)
+        self.missing_from = None
+        if style == 'airing' and not self.airing_shown():
+            style = 'list'
         if sorted_list is None:
             sorted_list = self.picker_sorted
         sort = self.episode_sort() if style == 'list' and sorted_list else None
@@ -4086,6 +4127,9 @@ class Application:
                     self.picker.reveal(old.selected)
             if style != 'tile' and self.shell is not None:
                 self.picker.card = self.shell.pause       # the lists wear the game's menu card (HD / CoD)
+            if style == 'list' and sorted_list:
+                from .episode_sets import table
+                self.picker.checks = table(self.sets_key()) is not None
             self.picker_style = style
         self.picker_sorted = sorted_list
         return self.picker
@@ -4931,6 +4975,8 @@ class Application:
             Application.open_list(self).close_search()  # (the search first, then the list)
         elif self.screen == 'picker' and self.choice_kind is not None:
             self.leave_choice()
+        elif self.screen == 'picker' and getattr(self.picker, 'absent', False):
+            self.leave_missing()
         elif self.app_options_open() and self.app_screens.options.step_back():
             pass                                        # a page, or a window, of the chooser's Options
         elif (self.screen == 'choice' and self.app_screens is not None and self.app_screens.choice is not None
@@ -5649,6 +5695,9 @@ class Application:
 
         if self.screen == 'browser' and self.browser_return is not None:
             self.leave_browser()
+        choice = getattr(self.app_screens, 'choice', None)
+        if choice is not None and choice.kind == 'missing':
+            self.app_screens.leave_choice()             # (Missing Episodes' Add Content: its list is of before; ROADMAP 3.90)
         self.start_data_job('Sorting Content', job, lambda found: self.place_content(stage, found))
 
     def place_content(self, stage, found):
@@ -6657,7 +6706,12 @@ class Application:
         elif kind == 'act' and self.choice_kind is not None and picker.choosing.can_act():
             self.choice_command()
         elif kind == 'restore':
-            picker.alert = picker.restore_alert()
+            self.open_missing()
+        elif getattr(picker, 'absent', False) and kind in ('locked', 'act'):
+            if kind == 'act':
+                self.command(('browse', 'episodes'))    # Add Content
+            else:
+                self.message = picker.locked.get(command[1], '')
         elif kind == 'sort_menu' and getattr(picker.model, 'sort', None) is not None:
             from .desktop_episode_list_hd import SortMenu
             picker.alert = SortMenu(picker.model.sort, self.episode_sorts_offered())   # (owner, 2026-12-05)

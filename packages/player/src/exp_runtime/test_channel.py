@@ -1603,7 +1603,8 @@ class Commands:
         title, whether a saved game holds it and whether it's finished, and the open popup. `picker tile TITLE|ID` taps
         an episode (a new one starts; one with a save opens its New Game / Continue popup), `picker new|continue|load|
         delete|close` presses the popup's New Game, Continue, Load Save (F6), Delete Save or back, `picker info TITLE|ID` its info
-        button, `picker star TITLE|ID` its star (put on or taken off), `picker restore` the Restore button, `picker back` Back. `picker sort` presses On Demand's sort button
+        button, `picker star TITLE|ID` its star (put on or taken off), `picker restore` the Restore button (on On Demand its arrow; with episodes missing, their
+        list, whose rows `picker` then gives: ROADMAP 3.90), `picker back` Back. `picker sort` presses On Demand's sort button
         (its menu opens: `window`), `picker sort categories|az|recent|reading|trophies|unread|favorites` picks that sort as the menu does (owner,
         2026-12-05); the rows report each header's title, and `sort` names the list's sort. `picker search TEXT` types TEXT in
         the list's search (opened if it isn't) in place of what's there, `picker search` closes it: the rows are then those found."""
@@ -1612,7 +1613,9 @@ class Commands:
         if app.screen == 'choice' and getattr(chooser, 'kind', None) == 'all':
             return (yield from self._all_episodes(chooser, rest))
         picker = getattr(app, 'picker', None)
-        if app.screen != 'picker' or picker is None:
+        if app.screen == 'choice' and getattr(chooser, 'kind', None) == 'missing' and not rest.strip():
+            picker = chooser.picker                 # (the chooser's Missing Episodes, ROADMAP 3.90: its rows)
+        elif app.screen != 'picker' or picker is None:
             return dict(ok=False, error='the episode picker is not showing (`main play`, `main airing`, `main demand`)')
         model = picker.model
         words = rest.split(None, 1)

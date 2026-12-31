@@ -496,6 +496,9 @@ class HdShell:
                     'delete_saves', 'reset_settings', 'back_up', 'restore', 'sync_send', 'sync_receive') + EPISODE_LISTS:
             settings[key] = True
         settings['report_help'] = True
+        from .episode_sets import table
+        if self.app.picker_available() and table(self.app.sets_key()) is not None:
+            settings['missing_episodes'] = True         # (ROADMAP 3.90: a game whose episodes the app knows)
         if self.name_pages().names():
             settings['edit_names'] = True               # (a game with names the player typed for its other episodes)
         if self.app.game_view is not None:
@@ -1156,6 +1159,8 @@ class HdShell:
             else:
                 run = lambda: self.notify(*action())
             self.confirm(title, message.replace('~game~', self.app.data_title(command[1])), verb, run)
+        elif kind == 'pause_action' and command[1] == 'missing_episodes':
+            self.app.open_missing(restore=False)
         elif kind == 'pause_action' and command[1] == 'add_episodes':
             self.app.command(('browse', 'episodes'))
         elif kind == 'pause_action' and command[1] == 'open_library':

@@ -915,6 +915,19 @@ opens the episode in its game as that game's own list would (`Application.open_f
 saved one shows New Game / Continue. The test channel reaches it with `press All Episodes`, then `picker` (`picker sort
 reading|release|games|az|favorites`, `picker star TITLE`, `picker search TEXT`, `picker tile`, `picker info`, `picker back`).
 
+**Missing Episodes** (ROADMAP 3.90, owner 2026-12-31; `episode_sets.py`): Restore, which only ever answered "Restore Not
+Necessary", compares the library with a table of every game's sets (`episode_sets_data.py`: pack, number and title, made by
+`tools/export_episode_sets.py LIBRARY...` from libraries that hold them all; `--check` compares). With nothing missing the original
+answer stays. Otherwise a list (`MissingModel` in the lists' own look, `HdEpisodeList.show_missing`) has a header per set, with
+"(All)" where none of it is there, then **Newer Versions**: translated stories the table knows a later version of. Up to 14
+episodes show at once; more start folded. A tap says the episode isn't there, and the footer's **Add Content** opens the file
+browser. An episode is its pack and number, so either release (HD or standard) will do, and so will a pack or the stories Split
+Packs makes of it. A game asks about its own episodes only: an add-on game's are never missing from SHS or CoD. The ways in: the
+tile grid's and Now Airing's Restore button; an arrow on Episodes On Demand (`checks`); **R**, or a controller's left face
+button on the grid; and Data Management › Episodes in a game (`Application.open_missing`) or in the chooser
+(`desktop_app_hd.MissingList`: SHS, CoD and each add-on game whose add-on is here, each set named with its game). A game made
+with an add-on the table doesn't know has only the original answer. **After new or rebuilt translations, make the table again.**
+
 **Favorites** (ROADMAP 3.84, owner 2026-12-28; `star_icon.py`, `episode_sorting.favorite_rows`): this player's own. Each row of
 those lists has a star left of its title, an outline until it's tapped, then gold; tick lists and a locked game's have none.
 Play's tiles show a favorite's star at their bottom left, beside a trophy's. The Favorites sort puts the starred under
@@ -1006,7 +1019,7 @@ while, and shows how far it has got (`Application.report_progress`, the import f
 own Data Management does touches that game alone, so nothing there wipes more than the player meant. A game is an add-on
 game's episodes, or SHS's or CoD's own (not their add-on games'); `data_scope.game_scope` builds it, and
 `Application.data_scope(action)` gives the open game's for the actions in `SCOPED_ACTIONS`.
-- **Episodes:** Mark as Finished, Mark Trophies, Delete, Export and Reset Decision Tree list the game's episodes.
+- **Episodes:** Missing Episodes (above), Mark as Finished, Mark Trophies, Delete, Export and Reset Decision Tree list the game's episodes.
   Split Packs is SHS's or CoD's own (not in an add-on game).
 - **Progress:** Delete All Saves deletes the game's saves, Decision Trees, finished marks, trophies, played times and
   lines read; Reset Names & Choices empties its names tables and stores. **Edit Names** (ROADMAP 3.86, owner 2026-12-25;

@@ -225,7 +225,7 @@ Options' Data Management can send your progress to another of your devices on th
 PLAYER_PAGE = ('In This Player', """You're playing ~game~ in SHSHD Runtime, a fan-made player. These are the things it adds to the original. The switches are all in Options, and a few of them are only in the main menu's.
 
 Finding an episode
-{Tap the magnifier|Click the magnifier, or press F,|Press Back, View or Share} in an episode list to search by title. In Episodes On Demand, the sort button lists episodes by title, by Reading Order, by what you played last and more. {Tap the star beside an episode|Click the star beside an episode|Press Left on an episode, then A,} to make it a favorite.
+{Tap the magnifier|Click the magnifier, or press F,|Press Back, View or Share} in an episode list to search by title. In Episodes On Demand, the sort button lists episodes by title, by Reading Order, by what you played last and more. {Tap the star beside an episode|Click the star beside an episode|Press Left on an episode, then A,} to make it a favorite. Restore lists the episodes you don't have yet.
 
 Easier reading
 Options' Display page has Text Size for the story, Menu Text Size for the menus, and Dark Mode. Autoplay Dialogue, on the Reading page, moves the story along by itself.

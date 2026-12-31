@@ -199,8 +199,10 @@ class HdEpisodePicker(HdUi):
         """An HD app resource's bytes (the tile masks)."""
         return self.library.hd_raw_resource(resource_id)
 
+    RESTORE_KEY = pygame.K_r
+
     def restore_alert(self):
-        """Restore's answer: "Restore Not Necessary" (title, text)."""
+        """Restore's answer with no episode missing (Application.open_missing): "Restore Not Necessary" (title, text)."""
         strings = self.strings()
         return strings[self.RESTORE_TITLE], strings[self.RESTORE_TEXT]
 
@@ -430,6 +432,8 @@ class HdEpisodePicker(HdUi):
             return self.popup_key(key)
         if key == self.INFO_KEY:
             return self.info_key()
+        if key in (self.RESTORE_KEY, pygame.K_BACKSPACE) and self.show_restore:
+            return ('restore',)         # (R, or a controller's left face button: ROADMAP 3.90)
         if key not in (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_UP, pygame.K_DOWN, pygame.K_RETURN, pygame.K_SPACE):
             return None
         if not self.model.rows:
@@ -937,13 +941,15 @@ class HdEpisodePicker(HdUi):
         font = self.font(32)
         heading = font.render(title, True, self.TEXT_COLOR)
         layer.blit(heading, heading.get_rect(midtop=(FRAME[0] // 2 * S, (top + 30) * S)))
+        start = self.info_text_top(top + 100)           # (a skin's popup with a rule across it: under the rule)
+        room = top + 100 + 8 * 32 - start
         with menu_text.at(menu_text.largest(
-                lambda: len(self.wrap(text, menu_text.px(24), CARD[0] - 60)) * menu_text.px(32) <= 8 * 32)):
+                lambda: len(self.wrap(text, menu_text.px(24), CARD[0] - 60)) * menu_text.px(32) <= room)):
             points, pitch = menu_text.px(24), menu_text.px(32)
         body = self.font(points)
         for index, line in enumerate(self.wrap(text, points, CARD[0] - 60, 8)):
             surface = body.render(line, True, self.TEXT_COLOR)
-            layer.blit(surface, surface.get_rect(midtop=(FRAME[0] // 2 * S, (top + 100 + index * pitch) * S)))
+            layer.blit(surface, surface.get_rect(midtop=(FRAME[0] // 2 * S, (start + index * pitch) * S)))
         button = pygame.Rect(FRAME[0] // 2 - BUTTON_SIZE[0] // 2, top + 359, *BUTTON_SIZE)
         self.draw_button(layer, button.x, button.y, label='OK', pressed=self.pressed == ('dismiss',))
         self.hits.append((button, ('dismiss',)))

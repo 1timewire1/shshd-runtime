@@ -26,6 +26,11 @@
   sight, which takes a moment, or longer for one deep in a long story (there's a Cancel button). Each is dealt afresh every
   time and ends on your score instead of going on with the story, and your best is kept. A Creator story's join as it opens
   them. An episode without a description has an info card where it has mini-games.
+- **Missing Episodes**: the episode lists' **Restore** now looks through your library and says what isn't in it, set by set, and
+  which translated stories have a newer version. With nothing missing it answers "Restore Not Necessary", as it always did.
+  Episodes On Demand has it too, as an arrow between Back and the magnifier (R on a keyboard), and so does Options › Data
+  Management › Episodes. Each game reports its own episodes only; the game chooser's Data Management reports on every game you
+  have, add-on games included. **Add Content** at the list's foot adds the files.
 - **Mini-game scores in backups and Sync**: Back Up Progress and Restore Progress carry the Mini-Games page's scores and
   games. Sync Devices keeps the better score of the two devices and adds the games the other lacks. A backup that holds
   them needs this version to restore; syncing with v1.2.2 still works, without them.

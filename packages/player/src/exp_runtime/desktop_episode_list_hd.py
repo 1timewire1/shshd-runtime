@@ -38,6 +38,8 @@ screen, so no reference to sample: the episode's own category and its researched
 aren't grouped by category, so each one names its own), or just the airdate on Episodes On Demand (its header
 already names the category). Dulled down from the title's own blue via alpha rather than a second invented color.
 """
+from functools import lru_cache
+
 from . import graphics as pygame
 from . import dark_mode
 from . import menu_text
@@ -105,6 +107,9 @@ SORT_TITLE = 'Sort Episodes'
 # Search (ROADMAP 3.79; desktop_episode_search.py): the footer's magnifier, midway between Back and the sort button, and the
 # field over the rows
 SEARCH_BUTTON_WIDTH, SEARCH_BUTTON_CENTRE = 84, 365
+# ...and Restore as an arrow beside it on On Demand (ROADMAP 3.90): the two share the room between Back and the sort button
+CHECK_CENTRE, SEARCH_BESIDE_CENTRE = 313, 415
+RESTORE = ('restore',)
 SEARCH_FIELD, SEARCH_GAP, SEARCH_TEXT = 52, 11, 24
 
 
@@ -172,12 +177,22 @@ class HdEpisodeList(SearchableList, HdEpisodePicker):
     locked = None
     LOCKED_VERB = 'Add Content'
     act_focus = False               # the keyboard is on the choice footer's verb button
+    checks = False                  # On Demand's Restore arrow (ROADMAP 3.90): the app knows this game's episodes
+    absent = False                  # this is the list of missing episodes (episode_sets.MissingModel; show_missing)
 
     def __init__(self, library, model, shots):
         super().__init__(library, model, shots)
         self.expanded = {row.key for row in model.rows}
 
     locked_title = None             # (the locked list's card title: its game's name)
+
+    def show_missing(self):
+        """The missing episodes' list (Application.open_missing, the chooser's): a locked one, its rows a plus sign, its sets
+        folded unless the few there are fit."""
+        self.absent, self.show_restore = True, False
+        self.locked = {record['id']: self.model.message(record['id']) for record in self.model.records}
+        if len(self.model.records) > self.model.FEW:
+            self.expanded = set()
 
     def title_text(self):
         if self.choosing is not None:
@@ -355,6 +370,10 @@ class HdEpisodeList(SearchableList, HdEpisodePicker):
         return (getattr(self.model, 'sort', None) is not None and self.choosing is None and self.locked is None
                 and not self.show_restore)
 
+    def checkable(self):
+        """Whether the footer has the Restore arrow: On Demand's list, for a game whose episodes the app knows."""
+        return self.checks and self.sortable()
+
     def starring(self):
         """Whether the rows have their star (ROADMAP 3.84): every list of episodes to play, not a tick list or a locked
         game's."""
@@ -398,6 +417,10 @@ class HdEpisodeList(SearchableList, HdEpisodePicker):
             return SORT_MENU
         if key in self.SEARCH_KEYS and self.searchable():
             return SEARCH
+        if key == self.RESTORE_KEY and (self.checkable() or self.show_restore):
+            return RESTORE
+        if self.absent:
+            return self.absent_key(key)
         if key in (pygame.K_LEFT, pygame.K_RIGHT) and self.starring() and self.keyboard:
             self.star_focus = key == pygame.K_LEFT      # the highlighted row's star (ROADMAP 3.84): Enter taps it
             return None
@@ -433,6 +456,35 @@ class HdEpisodeList(SearchableList, HdEpisodePicker):
         index = max(0, min(len(episodes) - 1, index + (1 if key == pygame.K_DOWN else -1)))
         self.selected = episodes[index]['id']
         self.reveal(self.selected)
+        return None
+
+    def absent_key(self, key):
+        """The missing episodes' keys: Up and Down through the sets' headers too, Enter folds one or says how to add an
+        episode; past the last, Add Content."""
+        if key not in (pygame.K_UP, pygame.K_DOWN, pygame.K_RETURN, pygame.K_SPACE):
+            return None
+        entries = self.entries()[0]
+        places = [record['id'] if record is not None else row.key for _, _, row, record in entries]
+        enter = key in (pygame.K_RETURN, pygame.K_SPACE)
+        if self.act_focus:
+            if key == pygame.K_UP:
+                self.act_focus = False
+            return CHOICE_ACT if enter else None
+        if not self.keyboard or self.selected not in places:
+            self.keyboard, self.selected = True, self.selected if self.selected in places else places[0]
+        elif enter:
+            if self.selected in self.model.by_id:
+                return ('locked', self.selected)
+            self.expanded.symmetric_difference_update({self.selected})
+        elif key == pygame.K_DOWN and self.selected == places[-1]:
+            self.act_focus = True
+            return None
+        else:
+            step = 1 if key == pygame.K_DOWN else -1
+            self.selected = places[max(0, min(len(places) - 1, places.index(self.selected) + step))]
+        top, height = entries[places.index(self.selected)][:2]
+        self.scroll_y = max(min(self.scroll_y, top), top + height - self.list_height())
+        self.clamp()
         return None
 
     # ------------------------------------------------------------ drawing
@@ -476,6 +528,22 @@ class HdEpisodeList(SearchableList, HdEpisodePicker):
         shackle.midbottom = (center[0], center[1] + 3 * S)
         pygame.draw.ellipse(surface, colour, shackle, 2 * S)
         pygame.draw.rect(surface, colour, body, border_radius=2 * S)
+        layer.blit(surface, (round(cx * S - size / 2), round(cy * S - size / 2)))
+
+    def draw_absent(self, layer, cx, cy, newer):
+        """A missing episode's icon, in the play icon's ring: a plus sign, or an arrow up where a newer version is out."""
+        size = ICON_SIZE * S
+        surface = pygame.Surface((size, size), pygame.SRCALPHA)
+        center, radius = size / 2, ICON_SIZE / 2 * S
+        pygame.draw.circle(surface, (*self.ICON_RING_COLOR, self.RING_ALPHA), (center, center), radius)
+        pygame.draw.circle(surface, self.ICON_MIDDLE, (center, center), radius - 4 * S)
+        colour, arm, half = (*self.PLAY_COLOR, self.PLAY_ALPHA), 8 * S, 2 * S
+        if newer:
+            points = ((0, -9), (8, 0), (3, 0), (3, 8), (-3, 8), (-3, 0), (-8, 0))
+            pygame.draw.polygon(surface, colour, [(center + x * S, center + y * S) for x, y in points])
+        else:
+            pygame.draw.rect(surface, colour, (center - arm, center - half, 2 * arm, 2 * half))
+            pygame.draw.rect(surface, colour, (center - half, center - arm, 2 * half, 2 * arm))
         layer.blit(surface, (round(cx * S - size / 2), round(cy * S - size / 2)))
 
     def draw_tick(self, layer, cx, cy, ticked):
@@ -536,6 +604,8 @@ class HdEpisodeList(SearchableList, HdEpisodePicker):
         # already compares case-insensitively for the same reason; this needs to as well).
         color = (self.MEGA_HEADER_COLOR if row.title.casefold() == self.model.mega_label.casefold()
                  else self.HEADER_COLOR)
+        if self.absent and self.keyboard and self.selected == row.key and not self.act_focus:
+            color = tuple(round(c + (255 - c) * .35) for c in color[:3])        # (absent_key's place)
         pygame.draw.rect(layer, color, (rect.x * S, rect.y * S, rect.width * S, rect.height * S))
         cx, cy = rect.x + 22, rect.centery
         points = ([(cx - 5, cy - 3), (cx + 5, cy - 3), (cx, cy + 4)] if self.is_open(row)
@@ -551,6 +621,8 @@ class HdEpisodeList(SearchableList, HdEpisodePicker):
         width = self.measure(count, small)
         self.text(layer, count, small, rect.right - 16 - width, rect.y + (rect.height - small - 4) / 2,
                   color=(255, 255, 255), outline=False)
+        if self.absent:             # (most of these are folded, one right under another)
+            pygame.draw.line(layer, self.LIST_FILL, (rect.x * S, (rect.bottom - 1) * S), (rect.right * S, (rect.bottom - 1) * S), S)
         self.hits.append((rect, ('toggle', row.key)))
 
     def line_height(self, points):
@@ -584,6 +656,8 @@ class HdEpisodeList(SearchableList, HdEpisodePicker):
         icon_cx = right - ICON_SIZE / 2
         if self.choosing is not None:
             self.draw_tick(layer, icon_cx, rect.centery, record['id'] in self.choosing.chosen)
+        elif self.absent:
+            self.draw_absent(layer, icon_cx, rect.centery, self.model.missing[record['id']].version)
         elif self.locked is not None:
             self.draw_lock(layer, icon_cx, rect.centery)
         else:
@@ -884,6 +958,14 @@ class HdEpisodeList(SearchableList, HdEpisodePicker):
                              pressed=self.pressed == SORT_MENU, width=SORT_BUTTON_WIDTH)
             if not dim:
                 self.hits.append((restore, SORT_MENU))
+        if self.checkable():
+            check = pygame.Rect(CHECK_CENTRE - SEARCH_BUTTON_WIDTH // 2, restore.y, SEARCH_BUTTON_WIDTH, BUTTON_SIZE[1])
+            self.draw_button(layer, check.x, check.y, label=' ', width=check.width, pressed=self.pressed == RESTORE)
+            ui = getattr(self, 'ui', None)
+            self.draw_restore_arrow(layer, check.centerx, check.centery - 1,
+                                    getattr(ui, 'PILL_TEXT', (255, 255, 255)) if ui is not None else (255, 255, 255))
+            if not dim:
+                self.hits.append((check, RESTORE))
         if self.searchable():
             self.draw_search(layer, list_rect, restore.y, dim)
         if not dim:
@@ -896,7 +978,8 @@ class HdEpisodeList(SearchableList, HdEpisodePicker):
     def draw_search(self, layer, area, button_y, dim):
         """The footer's magnifier, and while a search is open its field over the rows (`area`) and a controller's keys under
         them."""
-        button = pygame.Rect(SEARCH_BUTTON_CENTRE - SEARCH_BUTTON_WIDTH // 2, button_y, SEARCH_BUTTON_WIDTH, BUTTON_SIZE[1])
+        centre = SEARCH_BESIDE_CENTRE if self.checkable() else SEARCH_BUTTON_CENTRE
+        button = pygame.Rect(centre - SEARCH_BUTTON_WIDTH // 2, button_y, SEARCH_BUTTON_WIDTH, BUTTON_SIZE[1])
         search = self.search
         self.draw_button(layer, button.x, button.y, label=' ', width=button.width,
                          pressed=self.pressed == SEARCH or (search is not None and search.typing))
@@ -934,6 +1017,28 @@ class HdEpisodeList(SearchableList, HdEpisodePicker):
                 card.draw_keys(layer, hits, area.bottom, search.keyboard, search.query, KEY)
         if not dim:
             self.hits.extend(hits)
+
+    @staticmethod
+    @lru_cache(maxsize=4)
+    def restore_arrow(color):
+        """Restore's arrow: most of a ring, turning back on itself (drawn large, then made small: its edges are smooth)."""
+        from math import cos, pi, sin
+        size, big = 34 * S, 4 * 34 * S
+        surface = pygame.Surface((big, big), pygame.SRCALPHA)
+        surface.fill((*color[:3], 0))
+        unit = big / 34
+        point = lambda angle, radius: (big / 2 + radius * unit * cos(angle), big / 2 + radius * unit * sin(angle))
+        # (from the arrow's head at the upper left, clockwise over the top and round to the lower left)
+        angles = [(-.78 + i / 40 * 1.55) * pi for i in range(41)]
+        pygame.draw.polygon(surface, color, [point(a, 13) for a in angles] + [point(a, 9) for a in reversed(angles)])
+        head = angles[0]
+        tip = point(head - .52, 11)
+        pygame.draw.polygon(surface, color, [tip, point(head + .12, 17.5), point(head + .12, 4.5)])
+        return pygame.transform.smoothscale(surface, (size, size))
+
+    def draw_restore_arrow(self, layer, x, y, color):
+        picture = self.restore_arrow(tuple(color[:3]))
+        layer.blit(picture, (round(x * S) - picture.get_width() // 2, round(y * S) - picture.get_height() // 2))
 
     @staticmethod
     def draw_magnifier(layer, x, y, radius, color):

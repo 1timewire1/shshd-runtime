@@ -308,6 +308,7 @@ class AppOptions:
         if games:
             for key in BOTH_GAMES_ACTIONS + ('restore', 'manage_addons') + EPISODE_LISTS:
                 settings[key] = True
+            settings['missing_episodes'] = True         # every game's (ROADMAP 3.90)
             settings['add_episodes'] = True             # Add Content: each file to its game (Application.sort_content)
             for game in games:
                 settings[f'delete_library_{game}'] = True
@@ -438,6 +439,8 @@ class AppOptions:
             getattr(self, command[1])()
         elif kind == 'pause_action' and command[1] in EPISODE_LISTS:
             self.pick_game(command[1])
+        elif kind == 'pause_action' and command[1] == 'missing_episodes':
+            app.app_screens.open_absent()
         elif kind == 'pause_action' and command[1] == 'add_episodes':
             app.command(('browse', 'episodes', app.SORT_CONTENT))   # (episodes, add-ons, ZIP/RAR: sorted to SHS's or CoD's)
         elif kind == 'pause_action' and command[1] == 'manage_addons':
@@ -1005,6 +1008,42 @@ class ChooserList:
         episode_thumbnails.release_game_caches()        # its menus' art and fonts go with it
 
 
+class MissingList:
+    """Data Management's Missing Episodes in the chooser (owner, 2026-12-31; ROADMAP 3.90, episode_sets.py): every game's, SHS's
+    and CoD's own and those of each add-on game the chooser has, each set named with its game. `picker` is None with none
+    missing. Back returns to the Episodes page."""
+
+    missing, kind, picker = None, 'missing', None
+
+    def __init__(self, app, card):
+        from .content import ContentLibrary
+        from .episode_sets import MissingModel, missing
+        from .game_chooser import library_games
+        self.libraries, found = [], []
+        try:
+            for base in app.games_with_libraries():
+                library = ContentLibrary(app.library_path(base), remember_checks=True)
+                self.libraries.append(library)
+                library.ch_dialogue = getattr(getattr(app, 'state', None), 'ch_dialogue', 'auto')
+                games = [(base, SHORT_TITLES[base])] + [(game['key'], game['short']) for game in library_games(library)
+                                                        if game['count'] and not game.get('missing')]
+                found += [(short, groups) for key, short in games if (groups := missing(library.episodes, key))]
+            if found:
+                first = self.libraries[0]
+                self.picker = app.picker_classes(first)[1](first, MissingModel(found, first), lambda record: None)
+                self.picker.card = card
+                self.picker.show_missing()
+        except Exception:
+            self.close()
+            raise
+
+    def close(self):
+        from . import episode_thumbnails
+        for library in self.libraries:
+            library.close()
+        episode_thumbnails.release_game_caches()
+
+
 class AllEpisodesList:
     """The chooser's All Episodes (ROADMAP 3.68; owner, 2026-12-09; all_episodes.py): every game's episodes in one list on
     the app's card, SHS's and CoD's libraries opened for it as ChooserList opens one. Its sort button offers Reading Order,
@@ -1229,6 +1268,22 @@ class AppScreens:
         self.choice = choice
         self.app.show('choice')
 
+    def open_absent(self):
+        """Data Management's Missing Episodes: every game's, in one list; Back returns to the Episodes page."""
+        from .content import ContentError
+        from .episode_sets import NONE_TEXT, NONE_TITLE
+        try:
+            choice = MissingList(self.app, self.card)
+        except (ContentError, OSError) as error:
+            self.options.notice('Cannot Open', str(error))
+            return
+        if choice.picker is None:
+            choice.close()
+            self.options.notice(NONE_TITLE, NONE_TEXT)
+            return
+        self.choice = choice
+        self.app.show('choice')
+
     def open_all_episodes(self):
         """The chooser's All Episodes (ROADMAP 3.68): every game's episodes in one list; Back returns to the chooser."""
         from .content import ContentError
@@ -1301,6 +1356,9 @@ class AppScreens:
             # (Enter on a locked row, a controller's confirm, says what it needs as a tap does: ROADMAP 3.74)
             app._click_sound()
             app.message = picker.locked.get(command[1], '')
+        elif command == ('act',) and self.choice.kind == 'missing':
+            app._click_sound()
+            app.command(('browse', 'episodes', app.SORT_CONTENT))       # Add Content: each file to its game's library
         elif command == ('act',) and self.choice.missing is not None:
             app._click_sound()
             app.command(('browse', 'episodes', self.choice.game))   # Add Content: into that game's library (import_paths)
