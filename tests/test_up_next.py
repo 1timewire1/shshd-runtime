@@ -52,8 +52,8 @@ class ReadingOrderTests(Shelf):
         library = self.titled(*READING_ORDER)
         found = order(library, everything)
         titles = [r['titles'][0] for r in found.records]
-        moved = {t for story in READ_THROUGH for t in story[1:]}
-        whole = {story[0]: story for story in READ_THROUGH}
+        whole = {place or story[0]: story for story, place in READ_THROUGH.items()}
+        moved = {t for story in READ_THROUGH for t in story} - set(whole)
         self.assertEqual(titles, [t for one in READING_ORDER if one not in moved for t in whole.get(one, (one,))])
         offered = [t for t in titles if t not in VOTE_PACKAGES]
         self.assertEqual({r['titles'][0] for r in found.records if r['id'] in found.offered}, set(offered))
@@ -88,19 +88,23 @@ class ReadingOrderTests(Shelf):
     def test_magic_school_and_battle_of_the_schools_are_read_through_too(self):
         library = self.titled(*READING_ORDER)
         chain = lambda library, title, count: [title := self.after(library, title) for _ in range(count)]
-        self.assertEqual(chain(library, "4: Paige's Thanksgiving Party", 7), [*MAGIC_SCHOOL, '5: The Snow Ball, Part 1'])
+        self.assertEqual(chain(library, '8: A Clash of Queens', 7), [*MAGIC_SCHOOL, '1: Troublemakers'])
+        self.assertEqual(self.after(library, "4: Paige's Thanksgiving Party"), '5: The Snow Ball, Part 1')    # (no season broken off)
         self.assertEqual(chain(library, '4: Prom', 7), [*BATTLE_OF_THE_SCHOOLS, 'Series Finale'])
-        for one, other in (('7: A Fallon Family Christmas', '8: Holiday Special'), ('8: A Clash of Queens', '1: Troublemakers'),
+        for one, other in (('7: A Fallon Family Christmas', '8: Holiday Special'),
                            ('College Scavenger Hunt', '1: The Tutors')):
             self.assertEqual(self.after(library, one), other)
         self.assertIsNone(self.after(library, 'Series Finale'))
-        done = {r['id'] for r in library.episodes if r['titles'][0] in (*MAGIC_SCHOOL, '5: The Snow Ball, Part 1')}
-        self.assertEqual(self.after(library, MAGIC_SCHOOL[-1], finished=done), '6: The Snow Ball, Part 2')
+        done = {r['id'] for r in library.episodes if r['titles'][0] in (*MAGIC_SCHOOL, '1: Troublemakers')}
+        self.assertEqual(self.after(library, MAGIC_SCHOOL[-1], finished=done), '2: Dog Days')
         # Packs not split: the books alone, their side stories inside the episodes they came with. No vote ticket either way.
         apart = ('The Christmas Curse', 'Magic School Homecoming')
         library = self.titled(*(t for t in READING_ORDER if t not in apart), 'Story Vote Ticket')
         self.assertEqual(chain(library, 'Magic School: Book 1', 4),
-                         [f'Magic School: Book {n}' for n in (2, 3, 4)] + ['5: The Snow Ball, Part 1'])
+                         [f'Magic School: Book {n}' for n in (2, 3, 4)] + ['1: Troublemakers'])
+        # The place holds without Book 3, and for a book alone.
+        library = self.titled("4: Paige's Thanksgiving Party", 'Magic School: Book 1', '8: A Clash of Queens', '1: Troublemakers')
+        self.assertEqual(chain(library, "4: Paige's Thanksgiving Party", 3), ['8: A Clash of Queens', 'Magic School: Book 1', '1: Troublemakers'])
 
     def test_the_story_vote_ticket_is_a_ballot_too(self):
         library = self.titled('The Super New Girl 2', 'Story Vote Ticket', '5: The Spartan Games, Part 3')

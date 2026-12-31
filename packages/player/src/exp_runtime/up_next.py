@@ -3,7 +3,7 @@
 SHS and Cause of Death go by Reading Order (episode_sorting.reading_order_rows): each season runs on into the next, with
 the side stories where they are read. The exceptions (`READ_THROUGH`; owner, 2026-12-30) are the Football episodes, Magic School
 and Battle of the Schools: stories of their own, spread through the order by date. Each is read through from where its first part
-is, its last part goes back to the main stories, and those pass over the rest of it. An add-on game goes by its own Episodes On
+is (Magic School between two eras), its last part goes back to the main stories, and those pass over the rest of it. An add-on game goes by its own Episodes On
 Demand list, High School Story by its Story Order. Surviving Hollywood and the Xbox 360 prototype offer none (owner).
 
 An episode with a place in its order has a next one even where it is never offered itself (a vote package, a set sold again
@@ -55,25 +55,28 @@ class Order:
 
 
 def _read_through(records):
-    """`records` with each story of READ_THROUGH together at its first held part's place; the ids of the parts moved there,
-    and of each one's last part."""
-    from .episode_reading_order import READ_THROUGH
+    """`records` with each story of READ_THROUGH in one piece, at the place it gives or its first held part's; the ids of its
+    parts, and of each one's last part."""
+    from .episode_reading_order import READ_THROUGH, READING_ORDER
+    places = {title: index for index, title in enumerate(READING_ORDER)}
     moved, last = set(), set()
-    for titles in READ_THROUGH:
+    for titles, place in READ_THROUGH.items():
         parts = sorted((r for r in records if r['titles'][0] in titles), key=lambda r: titles.index(r['titles'][0]))
-        if len(parts) > 1:
-            rest = {r['id'] for r in parts[1:]}
-            records = [r for r in records if r['id'] not in rest]
-            at = next(index for index, r in enumerate(records) if r['id'] == parts[0]['id'])
-            records[at + 1:at + 1] = parts[1:]
-            moved |= rest
+        if len(parts) > 1 or parts and place is not None:
+            place = places[place or parts[0]['titles'][0]]
+            ids = {r['id'] for r in parts}
+            records = [r for r in records if r['id'] not in ids]
+            at = next((index for index, r in enumerate(records)
+                       if r['id'] not in moved and places.get(r['titles'][0], -1) > place), len(records))
+            records[at:at] = parts
+            moved |= ids
             last.add(parts[-1]['id'])
     return records, moved, frozenset(last)
 
 
 def _bundle_place(title, records, moved):
     """Where the episodes of a set sold again end in `records`: past the last one read up to its season's end ('Set 10: The
-    Spartan Games' is The New Girl's 'Season 11: The Spartan Games'), whether or not the library holds them. (`moved`: the ids out of their own place.)"""
+    Spartan Games' is The New Girl's 'Season 11: The Spartan Games'), whether or not the library holds them. (`moved`: the ids read out of their own place.)"""
     from .episode_reading_order import READING_ORDER, STORYLINES
     name = title.split(': ', 1)[-1]
     places = {other: index for index, other in enumerate(READING_ORDER)}
