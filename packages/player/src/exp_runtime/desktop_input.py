@@ -10,12 +10,14 @@ from functools import lru_cache
 from . import graphics as pygame
 from . import dark_mode
 from . import text_size
+from .addon_help import fill
 
 from .content import ContentError
 from .fonts import TextStyle, layout_label
 from .hd_layout import FRAME_TO_COLUMN, HdLayouts
 from .input_hints import preview_answer
 from .menu import MenuStrings
+from .minigame_footer import TYPING
 from .on_first_use import on_first_use
 from .text_input import CURSOR_FONT, NAME_FONT
 from .ui_assets import Rect, read_ui
@@ -89,7 +91,7 @@ class InputRenderer:
         self.scale = scale
         self.pending_background = None
         self.pending_background_origin = (160, 180)
-        self.edge_bar = None
+        self.edge_bar, self.footer_text = None, ''
         self.hd = HdLayouts(resources.library)
         self.hint_key = self.hint = None
         self.answer = None              # this frame's faint answer (Choice hints), or None
@@ -295,6 +297,8 @@ class InputRenderer:
     def draw(self, target, session, *, keyboard=None, **options):
         """The look's name entry; with `keyboard` (an onscreen_keyboard.Keyboard: a controller in use) its keys under the
         box, which take taps and clicks too. Not over the refused-name alert."""
+        # (the bar's line: owner, 2026-12-31. The originals have none: their keyboard covers the bar)
+        self.footer_text = '' if keyboard is not None or options.get('error') else fill(TYPING, pygame.input_kind())
         if keyboard is None or options.get('error'):
             return self._draw_faced(target, session, **options)
         buttons = self._draw_faced(None, session, **options)

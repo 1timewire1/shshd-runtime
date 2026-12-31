@@ -91,6 +91,7 @@ from .replays import ReplayKeeper
 from .undo import chain_for, is_stop
 from .safety import REPORT_IT, STORY_KEPT, STORY_STOPPED
 from . import quest_journal
+from .minigame_footer import footer as minigame_footer
 from .minigames import MINIGAMES
 from .choice_hints import (ARENA_RESULTS, arena_outcomes, arena_skip_options, brew_catch_outcomes,  # noqa: F401 (options: re-exported)
                            brew_catch_skip_options, shs11_outcomes, shs11_skip_options, word_game_options, word_game_outcomes,
@@ -3097,8 +3098,10 @@ class Desktop:
                 if edge_bar:
                     # Bar and gear (or the gear alone) run to the frame's edges;
                     # the renderer's own canvas draws any hint text over them.
+                    footer = (minigame_footer(self.session.engine, action, pygame.input_kind()) if action.name in ARENA_ACTIONS
+                              else getattr(renderer, 'footer_text', ''))
                     self.edge_layer = self.dialogue_renderer.bottom_bar_layer(
-                        getattr(renderer, 'footer_text', ''), self.dialogue_renderer.gear_pressed,
+                        footer, self.dialogue_renderer.gear_pressed,
                         edge_bar == 'bar')
                 self.scroll = self.max_scroll = 0
                 self._present()
@@ -3237,8 +3240,9 @@ class Desktop:
                     action.details.get('background_id', engine.panel.background_id))     # (a grid names its own)
                 if self.pending_background is not None:
                     self.pending_background_origin = self.dialogue_renderer.background_origin(self.pending_background, engine)
-                self.edge_layer = self.dialogue_renderer.bottom_bar_layer('', self.dialogue_renderer.gear_pressed,
-                                                                          getattr(renderer, 'edge_bar', 'bar') == 'bar')
+                bar = getattr(renderer, 'edge_bar', 'bar') == 'bar'
+                self.edge_layer = self.dialogue_renderer.bottom_bar_layer(
+                    minigame_footer(engine, action, pygame.input_kind()) if bar else '', self.dialogue_renderer.gear_pressed, bar)
                 self.buttons = [(pygame.Rect(-round(self._edge_units * 1.5), 633, 150, 87), ('menu',))]
                 self.scroll = self.max_scroll = 0
                 self._present()

@@ -43,6 +43,14 @@ completion `000c0310`, dispatcher cases 94–96. Native football writes
 application offsets `+0x6aaec/+0x6aaf0`, which correspond to scene offsets
 `+0x1c0c/+0x1c10` with the scene at application `+0x68ee0`.
 
+### Instructions on the bottom bar
+
+shshd-runtime puts one line of instructions on the bottom bar of the translated games' mini-games, as the original word choices
+and football have theirs (`minigame_footer.py`; the words are this player's, for touch, mouse or controller). It follows the
+game: "Click to continue" on New Rules' pages and SHS '11's tutorials, nothing once time is up. Name entry has one too, but not
+while the on-screen keyboard shows. Games drawn without the bar have none: Claire Hart's rounds, Word Grid and SHS '11's games in
+its look, and High School Story's bubbles.
+
 ### Optional minigame skips
 
 **Options › Play Aids › Ask to Skip Mini-Games** (Options → Cheats → Skip

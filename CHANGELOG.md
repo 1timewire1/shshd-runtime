@@ -31,6 +31,9 @@
   Episodes On Demand has it too, as an arrow between Back and the magnifier (R on a keyboard), and so does Options › Data
   Management › Episodes. Each game reports its own episodes only; the game chooser's Data Management reports on every game you
   have, add-on games included. **Add Content** at the list's foot adds the files.
+- **Instructions on the bottom bar** in the translated games' mini-games, one line beside the gear as football and the word
+  quizzes have: New Rules', the BREW games' Catch, SHS '11's Memory and Reflex, and the Xbox 360 prototype's. They're worded for
+  touch, mouse or controller. Name entry has a line there too.
 - **Mini-game scores in backups and Sync**: Back Up Progress and Restore Progress carry the Mini-Games page's scores and
   games. Sync Devices keeps the better score of the two devices and adds the games the other lacks. A backup that holds
   them needs this version to restore; syncing with v1.2.2 still works, without them.

@@ -422,7 +422,7 @@ class DesktopInputTests(unittest.TestCase):
         renderer.hd = Fake(None)
         atlas = pygame.Surface((3, 7), pygame.SRCALPHA); atlas.fill((255, 255, 255))
         glyphs = font()
-        ui.story_text.fonts[desktop_input.HD_NAME_FONT] = (glyphs, atlas)
+        ui.story_text.fonts[desktop_input.HD_NAME_FONT] = ui.story_text.fonts['ArialMT11'] = (glyphs, atlas)
         with patch('pygame.time.get_ticks', return_value=0):
             ui.render()
         self.assertIsNone(ui.error)
