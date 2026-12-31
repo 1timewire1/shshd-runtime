@@ -93,7 +93,7 @@ class RecentlyPlayedScreenTests(unittest.TestCase):
         from types import SimpleNamespace
         from exp_runtime.episode_picker import EpisodeInfo, PickerModel
         when = time.mktime((2026, 11, 29, 12, 0, 0, 0, 0, -1))
-        model = SimpleNamespace(played_times=lambda: {'a': when}, lines_seen=lambda record: None)
+        model = SimpleNamespace(played_times=lambda: {'a': when}, lines_seen=lambda record: None, has_rounds=lambda record: False)
         model.card_info = lambda record: EpisodeInfo('A', 'Text.', None, None) if record['id'] != 'none' else None
         self.assertEqual(PickerModel.info(model, {'id': 'a'}).played, 'Last played: 11/29/2026')
         self.assertIsNone(PickerModel.info(model, {'id': 'b'}).played)
@@ -108,7 +108,7 @@ class RecentlyPlayedScreenTests(unittest.TestCase):
         texts = [f'Line {n}.' for n in range(8)]
         count = unread.Count(frozenset(crc32(t.encode()) for t in texts), frozenset())
         keys = {f'25001:{(n << 32) | crc32(t.encode())}' for n, t in enumerate(texts[:5])}
-        model = SimpleNamespace(played_times=lambda: {}, count=lambda record: count,
+        model = SimpleNamespace(played_times=lambda: {}, count=lambda record: count, has_rounds=lambda record: False,
                                 read_lines=lambda: {'a': keys, 'all': {f'25001:{crc32(t.encode())}' for t in texts}})
         model.lines_seen = lambda record: PickerModel.lines_seen(model, record)
         model.card_info = lambda record: EpisodeInfo('A', 'Text.', None, None)

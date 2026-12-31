@@ -913,7 +913,7 @@ class Application:
     round_stop = None               # start_replay's threading.Event, set to give up
 
     def reaching_round(self):
-        return bool(self.busy and self.job_kind == 'data' and self.round_stop is not None and not self.round_stop.is_set())
+        return bool(self.round_stop is not None and self.busy and self.job_kind == 'data' and not self.round_stop.is_set())
 
     round_shown = 0.                # when its busy card comes up (time.monotonic)
 

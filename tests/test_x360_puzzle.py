@@ -571,6 +571,15 @@ class PlayerTests(unittest.TestCase):
         renderer.draw(session)
         self.assertEqual(renderer.canvas.get_at(middle)[:3], (43, 43, 0))       # four cells off: only the board's left there
 
+    def test_an_episodes_round_has_no_goal_to_draw(self):
+        from exp_runtime.desktop_x360_puzzle import X360PuzzleRenderer
+        renderer = X360PuzzleRenderer(self.skin())
+        game = laid_out(STRIPES)
+        game.phase = games.RUNNING
+        # (replays.Replay, which knows no target; an Endless run has one)
+        renderer.draw(SimpleNamespace(engine=SimpleNamespace(x360_puzzle=game), arcade=SimpleNamespace(kind='x360_puzzle')))
+        self.assertIsNone(renderer.alpha(game))
+
     def test_a_selected_jewel_glows_a_chains_board_turns_metal_and_a_clearing_throws_sparks(self):
         from exp_runtime.desktop_x360_puzzle import CELL, GRID_LEFT, GRID_TOP, X360PuzzleRenderer
         renderer = X360PuzzleRenderer(self.skin())

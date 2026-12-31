@@ -324,11 +324,13 @@ def shorten(args):
     """The found ways again, those past LONG with what they can do without left out: a story that goes round in a hub is
     wandered through. Every place a trial passes keeps its shortest way."""
     library = ContentLibrary(args.library)
-    records = {episode_key(record): record for record in library.episodes}
+    records, done = {episode_key(record): record for record in library.episodes}, set()
+    if Path(args.out).exists():
+        done = {row['key'] for row in rows_of([args.out])}
     with open(args.out, 'a', encoding='utf-8') as out:
         for index, row in enumerate(row for row in rows_of(args.files) if row['key'] in records
                                     and any(entry['screens'] > args.over for entry in row['rounds'])):
-            if index % int(args.shard.split('/')[1]) != int(args.shard.split('/')[0]):
+            if index % int(args.shard.split('/')[1]) != int(args.shard.split('/')[0]) or row['key'] in done:
                 continue
             resources, until = library.open_episode(records[row['key']]['id']), time.time() + args.seconds
             best = {entry['place']: entry for entry in row['rounds']}

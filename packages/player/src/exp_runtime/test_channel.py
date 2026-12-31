@@ -1879,7 +1879,10 @@ class Commands:
         reply = dict(ok=True, held=self.channel.held, pending=session.pending.name if session.pending is not None else None,
                      board=None if game.host_prompt is not None and not self._arena_offer() else board(session))
         run = getattr(session, 'arcade', None)
-        if run is not None:
+        if getattr(run, 'game', None) is None:
+            if run is not None:             # (an episode's round, replays.Replay)
+                reply['run'] = dict(kind=run.kind, over=run.over, value=run.value, text=run.text)
+        else:
             reply['run'] = dict(round=run.round, total=run.total, last=run.last, played=run.played, over=run.over,
                                 target=run.game.target(run.round))
         return reply

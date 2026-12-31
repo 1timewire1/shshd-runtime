@@ -125,7 +125,9 @@ class Drive:
             if session.remaining_ms is None:
                 raise LostWay('That choice has no clock')
             return session.expire_choice()
-        number = CODES.index(code)
+        number = CODES.find(code)
+        if number < 0:                      # (a choice's clock run out, at a decision that has none)
+            raise LostWay('No such answer there')
         try:
             if name in ('choice', 'bonus_prompt'):
                 session.answer(number)

@@ -164,8 +164,9 @@ class X360PuzzleRenderer(X360SlotRenderer):
         self._numbers(surface, specs, game)
         words = specs['slot']
         run = getattr(session, 'arcade', None)
-        if run is not None and game.phase not in (SHOWING_SCORE, CLOSING):
-            # shshd-runtime: an Endless round's target (arcade.py), under the score it's measured by
+        if getattr(run, 'game', None) is not None and game.phase not in (SHOWING_SCORE, CLOSING):
+            # shshd-runtime: an Endless round's target (arcade.py), under the score it's measured by; an episode's round
+            # (replays.py) has none
             goal = self.text(words, f'Goal: {run.game.target(run.round):,}', 40)
             surface.blit(goal, goal.get_rect(midright=(SCORE_RIGHT, DIGIT_Y + DIGIT_H + 28)))
         if game.phase == READY:

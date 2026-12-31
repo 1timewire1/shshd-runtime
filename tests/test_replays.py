@@ -320,6 +320,18 @@ class TableTests(StoryCase):
         entry, = self.store().games.values()
         self.assertEqual((entry['way'], entry['best']['value']), (True, 2))
 
+    def test_a_first_try_without_a_point_is_no_new_best(self):
+        key = self.rows()[0]['key']
+        session = replays.open_session(self.library, key, replays.reach(self.library, key))
+        finish(session, 0)
+        self.assertEqual(session.pending.details['text'], '0 points')
+        self.assertEqual(self.rows()[0]['best']['value'], 0)
+
+    def test_an_answer_out_of_place_is_a_lost_way(self):
+        self.table([['word_game', self.entries[1][1], None, 1, rounds.TIMED_OUT, 2]])
+        with self.assertRaises(rounds.LostWay):
+            replays.reach(self.library, self.rows()[0]['key'])
+
     def test_giving_up_and_a_way_that_leads_elsewhere(self):
         words, (title, good, bad, line) = text_words('Pick!', 'Bark!|Meow!', 'Red|Blue', 'A line.')
         story = self.episode(program(*host_call(13, line, 0), 0x21, *host_call(QUIZ, title, title, good, bad, 5000, -1, 0, 0), 0x33,

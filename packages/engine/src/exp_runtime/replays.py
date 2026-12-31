@@ -317,7 +317,8 @@ class Replay:
         best = self.store.games[self.key]['best'] if self.key in self.store.games else None
         lines = [self.text]
         if self.kind != 'x360_leash':
-            lines.append('A new best!' if self.new_best else f"Best: {best['text']}" if best else '')
+            # (a first try that scored nothing is no news)
+            lines.append(('A new best!' if self.value > 0 else '') if self.new_best else f"Best: {best['text']}" if best else '')
         script = Script()
         script.call(LINE_CHOICE, script.text('Game Over'), script.text('Play Again|Done'),
                     script.text('\n\n'.join(filter(None, lines)).replace('\u2013', '-')), 0, 0, -1, -1, 0)
