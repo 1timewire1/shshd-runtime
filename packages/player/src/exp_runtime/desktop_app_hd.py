@@ -1418,6 +1418,7 @@ class AppScreens:
         self.icons = {}                 # game -> (library.json's stamp, its app icon at GAME_ICON, or None)
         self.tile_icons = {}            # (chooser key, size) -> (its picture's bytes, the rounded icon, or None)
         self.last = None                # (screen, its last canvas without cards)
+        self.last_view = ()             # the Mini-Games page `last` shows (minigame_view)
         self.slide = None               # (direction, previous canvas, start ms)
         self.options = AppOptions(app) if app is not None else None
         self.app = app
@@ -1550,8 +1551,13 @@ class AppScreens:
         if screen in ('choice', 'minigames') and drawn is not None:
             layer = drawn           # (a list's own clear layer, as draw_choice hands it on: All Episodes, owner 2026-12-09)
         now = time.monotonic() * 1000
-        if self.last is not None and self.last[0] != screen:
-            self.slide = (getattr(app, 'transition_direction', 1), self.last_layer(), now)
+        view, last_view = self.minigame_view if screen == 'minigames' else (), self.last_view
+        self.last_view = view
+        if self.last is not None and (self.last[0] != screen or view != last_view):
+            # (Mini-Games' own pages slide too, on going in and back on coming out: owner, 2026-12-30)
+            direction = (getattr(app, 'transition_direction', 1) if self.last[0] != screen
+                         else 1 if len(view) > len(last_view) else -1)
+            self.slide = (direction, self.last_layer(), now)
             self.lift_from = lifted
         flat = self.flat is not None and drawn is not None      # (`drawn`: the whole picture, backdrop and all)
         self.last = (screen, layer, self.choice.picker) if flat else (screen, layer)

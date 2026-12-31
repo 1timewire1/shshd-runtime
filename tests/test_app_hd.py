@@ -141,13 +141,39 @@ class AppScreenTests(unittest.TestCase):
             dict(dict(game='shs', record='one', episode='One', key=f'k{index}', place=f'p{index}', name='', best=None, short=''), **row)
             for index, row in enumerate(rows)], **values)
 
+    def after_slide(self, state):
+        """The page's commands once it has slid in."""
+        from exp_runtime.desktop_app_hd import SLIDE_MS
+        self.screens.draw(state)
+        self.screens.slide = (*self.screens.slide[:2], self.screens.slide[2] - SLIDE_MS)
+        self.screens.draw(state)
+        return [command for _, command in self.screens.buttons]
+
+    def test_its_pages_slide_in_and_back_as_the_apps_do(self):
+        # (one screen to the app, so they changed at once; owner, 2026-12-30)
+        state = self.rounds(dict(kind='football'), dict(kind='football'), view=('rounds',))
+        self.commands(state)
+        steps = [(lambda: self.screens.open_minigames('rounds', 'football'), 1),
+                 (lambda: self.screens.open_minigames('rounds', 'football', 'shs', 'one'), 1),
+                 (self.screens.leave_minigames, -1), (self.screens.leave_minigames, -1), (self.screens.leave_minigames, -1)]
+        for step, direction in steps:
+            page, look = self.screens.last[1], pygame.image.tobytes(self.screens.last[1], 'RGBA')
+            step()
+            self.screens.draw(state)
+            self.assertEqual((self.screens.slide[0], self.screens.buttons), (direction, []))
+            self.assertIs(self.screens.slide[1], page)                      # (the page left, as it was)
+            self.assertEqual(pygame.image.tobytes(page, 'RGBA'), look)
+            self.assertTrue(self.after_slide(state))
+            self.assertIsNone(self.screens.slide)
+            self.screens.draw(state)
+            self.assertIsNone(self.screens.slide)                           # (standing still: none)
+
     def test_the_page_offers_endless_and_episode_rounds(self):
         state = self.rounds(dict(kind='football'))
         self.assertEqual(self.commands(state), [('back',), ('mini_page', 'endless'), ('mini_page', 'rounds')])
         self.assertIsNone(self.screens.replay_rows)                         # (the stories' are read as their list opens)
         self.screens.open_minigames('endless')
-        self.screens.draw(state)
-        self.assertEqual([command for _, command in self.screens.buttons], [('back',), ('mini_game', 'a')])
+        self.assertEqual(self.after_slide(state), [('back',), ('mini_game', 'a')])
         self.screens.leave_minigames()
         self.assertEqual(self.screens.minigame_view, ())
 
@@ -159,9 +185,8 @@ class AppScreenTests(unittest.TestCase):
                                                 ('reset_mini_games',)])
         self.assertEqual([row[2] for row in self.screens.minigame_page()[2]], ['1 round in 1 episode', '3 rounds in 2 episodes'])
         self.screens.open_minigames('rounds', 'football')
-        self.screens.draw(state)
         # An episode with one round plays it; one with more has a page of them.
-        self.assertEqual([command for _, command in self.screens.buttons],
+        self.assertEqual(self.after_slide(state),
                          [('back',), ('random_round', 'football'), ('mini_page', 'rounds', 'football', 'shs', 'one'),
                           ('play_replay', 'shs', 'k2')])
         self.assertEqual([row[2] for row in self.screens.minigame_page()[2]], ['Any round of any episode', '2 rounds', 'New Rules \u00b7 Not played yet'])
