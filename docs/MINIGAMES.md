@@ -643,7 +643,7 @@ and scores to pass).
   `verify` follows every way in a library. Run them again when a translated story changes. A New Rules story's word games for
   apps without the arena, and an SHS one's for apps without the word grid, are nobody's rounds here.
 - **Getting there.** `replays.reach` plays the story headlessly along the way (`rounds.Drive`) off the UI thread and checks that
-  the round is the one meant. Nothing is saved for it but the best score; a round further than `SLOW` screens keeps its save too,
+  the round is the one meant. Nothing is saved for it but the best score; a round that took over `SLOW` seconds keeps its save too,
   so the next time is at once. Most take under a quarter of a second on a PC, The Bright Lights' last ones about 20.
 - **Rounds the table lacks** (a Creator story's, High School Story's, a build nobody had) are kept as a story opens them:
 

@@ -311,7 +311,7 @@ class TableTests(StoryCase):
         self.assertEqual(len(self.rows()), 1)                           # (the same round, opened from another place)
 
     def test_a_long_ways_save_is_kept(self):
-        with patch.object(replays, 'SLOW', 0):
+        with patch.object(replays, 'SLOW', -1):
             replays.reach(self.library, self.rows()[0]['key'])
         key = self.rows()[0]['key']
         self.assertFalse(replays.waits(self.library, key))

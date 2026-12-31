@@ -16,6 +16,7 @@ import os
 from pathlib import Path
 import re
 import tempfile
+import time
 
 from . import mini_games, rounds
 from .arcade import END_EPISODE, FIRST_SCRIPT, LINE_CHOICE, Script, read_games, write_json
@@ -36,7 +37,7 @@ KINDS = {'word_game': 'Word Quizzes', 'word_grid': 'Word Grid', 'shs11_memory': 
          RHYME: 'Rhymes and Word Match', 'football': 'Football', 'claire_round': "Claire Hart's Rounds",
          'hss_bubbles': 'Thought Bubbles', 'x360_diss': 'Diss Practice', 'x360_battle': 'Diss Battle',
          'x360_puzzle': 'Jewel Puzzle', 'x360_slot': 'Slot Machine', 'x360_leash': 'Leash'}
-SLOW = 1500                     # screens: past this, a round's save is kept once it's reached (a second or more on a PC)
+SLOW = 2.                       # seconds: a round that took longer to reach keeps its save for the next time
 
 
 def _plural(count, word):
@@ -452,6 +453,7 @@ def waits(library, key):
 def reach(library, key, stop=None):
     """Play round `key`'s story up to it, unseen: the save it opens from. `stop(screens, of)`, called now and then: True to
     give up (rounds.LostWay). One that takes a while to get to is kept for the next time."""
+    began = time.monotonic()
     store, record, found = _round(library, key)
     resources = library.open_episode(record['id'])
     resources.check_addons()
@@ -460,7 +462,7 @@ def reach(library, key, stop=None):
     if place_of(session.pending.name, session) != found.place:
         raise rounds.LostWay('Another game is there')
     state = session.snapshot()
-    if found.screens > SLOW:
+    if time.monotonic() - began > SLOW:
         try:
             store.keep(record['id'], found.place, state, kind=found.kind, way=True)
         except OSError as error:                            # (a full disk: it's reached again the next time)
