@@ -401,11 +401,11 @@ class AppQuestionTests(unittest.TestCase):
         self.app.add_episode_files.assert_called_once_with(['a.exp'], replace_saved=False)
 
     def test_the_result_says_what_was_replaced_kept_and_left_out(self):
-        self.app.library = Mock(last_addons_added=0, last_addons_left=[], last_addons_replaced=[dict(title='Art Pack')], last_replaced=[1, 2], last_kept=[1], last_older=[1], last_carried=[])
+        self.app.library = Mock(last_addons_added=0, last_store_added=False, last_addons_left=[], last_addons_replaced=[dict(title='Art Pack')], last_replaced=[1, 2], last_kept=[1], last_older=[1], last_carried=[])
         self.assertEqual(self.Application.added_text(self.app, 3),
                          'Added 3 episodes. 2 older copies were replaced. 1 older copy with a saved game was kept. '
                          '1 older version was left out: a newer one is here. Replaced: Art Pack.')
-        self.app.library = Mock(last_addons_added=0, last_addons_left=[], last_addons_replaced=[], last_replaced=[], last_kept=[], last_older=[], last_carried=[1])
+        self.app.library = Mock(last_addons_added=0, last_store_added=False, last_addons_left=[], last_addons_replaced=[], last_replaced=[], last_kept=[], last_older=[], last_carried=[1])
         self.assertEqual(self.Application.added_text(self.app, 1),
                          'Added 1 episode. 1 older copy was updated; its saved games carry on.')
 
