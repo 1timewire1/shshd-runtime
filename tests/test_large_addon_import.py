@@ -55,7 +55,8 @@ class LargeAddonImportTests(Library):
         with mock.patch.object(content, 'MAX_ZIP_ADDON_BYTES', len(self.big) + 10):
             with self.assertRaisesRegex(ContentError, 'supported total size'):
                 self.library.add_episodes([path])
-        with mock.patch.object(content.shutil, 'disk_usage', lambda folder: mock.Mock(free=len(self.big))):
+        with (mock.patch.object(content.shutil, 'disk_usage', lambda folder: mock.Mock(free=len(self.big))),
+              mock.patch.object(content.sys, 'platform', 'linux')):            # (Apple's figure is no limit: it's tried)
             with self.assertRaisesRegex(ContentError, 'GB free on that drive'):
                 self.add('Rounds.exp', self.big)
         self.assertIsNone(self.holding('rounds'))

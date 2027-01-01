@@ -274,7 +274,7 @@ class LibraryTests(unittest.TestCase):
             stage.mkdir()
             item = content._LargeInput(source, 100)
             with patch.object(content.shutil, 'disk_usage', return_value=SimpleNamespace(free=10)):
-                with self.assertRaisesRegex(content.ContentError, 'free'):
+                with patch.object(content.sys, 'platform', 'linux'), self.assertRaisesRegex(content.ContentError, 'free'):
                     item.stage(stage)
                 for name in ('ios', 'darwin'):
                     with patch.object(content.sys, 'platform', name):
