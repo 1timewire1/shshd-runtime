@@ -1,6 +1,7 @@
 """Exercise the actual MCP stdio transport and filesystem edit boundaries."""
 import asyncio
 from importlib.util import find_spec
+import inspect
 import json
 import os
 from pathlib import Path
@@ -136,7 +137,9 @@ class CreatorMCPTests(unittest.IsolatedAsyncioTestCase):
                         self.assertIn('project_export_exp', {tool.name for tool in tools.tools})
                         for tool in tools.tools:
                             self.assertRegex(tool.name, r'^[a-z]+(?:_[a-z]+)+$')
-                            self.assertLess(len(tool.description.encode()), 1000)
+                            # Python before 3.13 keeps a docstring's indentation: counted on every version
+                            text = inspect.cleandoc(tool.description)
+                            self.assertLess(len(text.encode()) + 8 * text.count('\n'), 1000, tool.name)
                             self.assertLess(len(json.dumps(tool.inputSchema).encode()), 5000)
                             self.assertIsNotNone(tool.annotations.readOnlyHint)
                             self.assertIsNotNone(tool.annotations.destructiveHint)

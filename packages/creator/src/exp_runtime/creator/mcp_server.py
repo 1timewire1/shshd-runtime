@@ -81,11 +81,11 @@ def create_server(root):
         date_first, three_word_games, big_pickers; CoD's narration_portrait)/journal (quest journal stats, at most eight
         {label, key, prefix}: owner-0 properties; quests are Set quest nodes)/optional_art ({"shshw" or "shsdsi":
         {"own picture": add-on picture}}: a DSi location by its left screen)/calendars (see calendar_preview and
-        schema_get's Calendar notes)/description (info card text, up to 2000 characters; other
-        languages in locales[code].description)/price (the card's price line, up to 40 characters)/
-        series (its name: parts share a pack_id, in episode_id order)/
-        speaker_names (CoD: {speaker name: blue/pink/gray/person}, for the SHS look)/corrections ({field key: [as
-        written, corrected]}, Story Corrections). Use project_get's revision."""
+        schema_get's Calendar notes)/description (info card text, to 2000 characters; other
+        languages: locales[code].description)/price (the card's price line, to 40)/series (name;
+        parts share a pack_id, in episode_id order)/speaker_names (CoD: {speaker name:
+        blue/pink/gray/person}, for the SHS look)/corrections ({field key: [as written,
+        corrected]}, Story Corrections). Use project_get's revision."""
         return workspace.update(path, revision, changes)
 
     @edit_tool(name='graph_edit_node')
