@@ -15,6 +15,16 @@ from test_episode_index import record
 from test_episode_picker import library_with
 
 
+def most_apart(one, other):
+    """The widest step of any colour between two pictures of a size (numpy, which pygame.surfarray needs, isn't in CI)."""
+    found = 0
+    for brighter, darker in ((one, other), (other, one)):
+        left = brighter.copy()
+        left.blit(darker, (0, 0), special_flags=pygame.BLEND_RGB_SUB)
+        found = max(found, max(pygame.image.tobytes(left, 'RGB')))
+    return found
+
+
 class ListTests(unittest.TestCase):
     def setUp(self):
         pygame.display.init()
@@ -157,14 +167,14 @@ class ListTests(unittest.TestCase):
                 app = SimpleNamespace(screen='games', pressed=None, busy=False, message='', update_prompt=None)
                 for app.screen, passed in (('games', 1.), ('choice', .05), ('choice', 1.), ('choice', .1), ('choice', .1),
                                            ('games', .05), ('games', 1.), ('games', .1)):
-                    shown.append(pygame.surfarray.array3d(screens.draw(app)).astype(int))
+                    shown.append(screens.draw(app).convert(24))
                     laid.append(screens.flat is not None)
                     clock[0] += passed
                 looks.append(shown)
                 self.assertEqual(laid, [False] * 4 + [flat] + [False] * 3)
         for n, (one, other) in enumerate(zip(*looks)):
-            self.assertLessEqual(abs(one - other).max(), 4, n)              # (blended in one step or in two)
-        self.assertTrue((looks[0][5] == looks[1][5]).all())                 # sliding out: the kiwi stays put behind it
+            self.assertLessEqual(most_apart(one, other), 4, n)              # (blended in one step or in two)
+        self.assertEqual(most_apart(looks[0][5], looks[1][5]), 0)           # sliding out: the kiwi stays put behind it
 
     def test_the_list_under_an_open_card_is_kept_until_it_changes(self):
         # (An episode's mini-games scrolling over it: 23 ms a frame on the g54, 2026-12-30)

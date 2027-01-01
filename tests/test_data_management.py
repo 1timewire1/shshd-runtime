@@ -715,6 +715,7 @@ class LibraryActionTests(unittest.TestCase):
 
     def test_a_backup_from_a_newer_version_is_listed_greyed_with_why(self):
         # Audit SYNC-9: it was left out of the list without a word.
+        from datetime import datetime
         import zipfile
         from exp_runtime.desktop_app_hd import AppOptions
         app = self.game_backup_app()
@@ -724,14 +725,15 @@ class LibraryActionTests(unittest.TestCase):
         def put(name, **manifest):
             with zipfile.ZipFile(folder / name, 'w') as bundle:
                 bundle.writestr('manifest.json', json.dumps(manifest))
-        put('newer.zip', format='shshd-progress', version=99, game='shs', created='2027-01-02T03:04:05', saved={'odd': 1})
+        year = datetime.now().year + 1                                      # (this year's isn't shown)
+        put('newer.zip', format='shshd-progress', version=99, game='shs', created=f'{year}-01-02T03:04:05', saved={'odd': 1})
         put('other game.zip', format='shshd-progress', version=99, game='cod', created=5)
         put('someone else.zip', format='their own', version=99, game='shs')
         (folder / 'broken.zip').write_bytes(b'PK')
         app.show_backups()                                                  # (the newer one alone: still a page)
         rows = app.shell.pause.show_rows.call_args.args[2]
         self.assertEqual([(row[0], row[2]) for row in rows], [('restore_newer', 'off')])
-        self.assertIn('Jan 2, 2027, 3:04 AM', rows[0][1])
+        self.assertIn(f'Jan 2, {year}, 3:04 AM', rows[0][1])
         self.assertIn('newer version', rows[0][3])
         own, _ = app.back_up_progress(app.library, app.player_data())
         app.show_backups()

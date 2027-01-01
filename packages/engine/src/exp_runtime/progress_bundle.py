@@ -185,7 +185,11 @@ def _swap_in(directory, stage, names, gone):
     for name in before:
         (old / name).parent.mkdir(parents=True, exist_ok=True)
         if name in names:
-            shutil.copy2(before[name], old / name)
+            shutil.copyfile(before[name], old / name)
+            try:
+                shutil.copystat(before[name], old / name)
+            except OSError:
+                pass                                                   # a storage that takes no date still takes the save
     done = []
     try:
         for name in names:
